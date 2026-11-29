@@ -131,17 +131,17 @@
     "@commitlint/cli": "21.2.4",
     "@commitlint/config-conventional": "21.2.4",
     "@playwright/test": "1.65.1",
-    "@types/node": "26.6.6",
-    "@vitest/coverage-v8": "5.1.1",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
     "chokidar": "5.0.0",
     "esbuild": "0.28.2",
     "eslint": "10.15.0",
     "husky": "9.1.7",
-    "marked": "18.2.1",
+    "marked": "18.3.0",
     "prettier": "3.10.1",
     "shiki": "4.6.0",
     "typescript": "7.0.2",
-    "vitest": "5.1.1",
+    "vitest": "5.1.2",
     "ws": "8.23.0"
   }
 }
