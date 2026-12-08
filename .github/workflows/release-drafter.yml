@@ -16,14 +16,42 @@ jobs:
   draft_release:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Release Drafter would otherwise pick the version from PR labels and
+      # the last published release, which drifted from what changesets
+      # publishes (it kept drafting v1.1.2 after 2.0.0 shipped). Ask
+      # changesets instead: the pending changesets' version, or the
+      # packages' current one once the version PR has merged.
+      - name: Resolve the version changesets will publish
+        id: version
+        run: |
+          set -euo pipefail
+          cli="$(node -p "require('./package.json').devDependencies['@changesets/cli']")"
+          npx -y "@changesets/cli@$cli" status --output=changeset-status.json
+          resolved="$(node scripts/release-drafter-version.mjs changeset-status.json)"
+          echo "$resolved" | tee -a "$GITHUB_OUTPUT"
+          version="$(echo "$resolved" | sed -n 's/^version=//p')"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version is already tagged: nothing to draft until a changeset lands."
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # publish: false is explicit on purpose. A published release fires
       # publish.yml, which ships to npm — and a release can appear within a
       # minute of a push, long before CI has reported. Pinning this means a
       # future default change cannot turn a draft into a release. Releasing
       # stays a deliberate act.
       - uses: release-drafter/release-drafter@v7
+        if: steps.version.outputs.released == 'false'
         with:
           commitish: main
           publish: false
+          version: ${{ steps.version.outputs.version }}
+          prerelease: ${{ steps.version.outputs.prerelease }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
