@@ -1,5 +1,13 @@
 # @coherent.js/tooling
 
+## 2.0.1
+
+### Patch Changes
+
+- Move the language server to `vscode-languageserver` 10.1.2 and `vscode-languageserver-textdocument` 1.0.16.
+  
+  - **tooling:** both dependencies are pinned to exact versions, so the patch releases they picked up on `main` only reach users through a new tooling release. The language server's behaviour is unchanged.
+
 ## 2.0.0
 
 ### Major Changes
