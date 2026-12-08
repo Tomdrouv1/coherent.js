@@ -76,9 +76,9 @@
   },
   "devDependencies": {
     "@types/vscode": "1.125.0",
-    "@vscode/vsce": "4.1.0",
+    "@vscode/vsce": "4.1.1",
     "esbuild": "0.28.2",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "typescript": "5.9.3"
   },
   "scripts": {
