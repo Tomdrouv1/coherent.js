@@ -7,7 +7,8 @@
 - cc049be: Stop the router warning about the deprecated `url.parse()` on its first request.
   
   - **Fixed:** the router read each request's path and query with `url.parse()`, so every app that used it printed Node's DEP0169 deprecation warning. It now splits the request target itself and parses the query with `querystring`, which is what `url.parse()` called.
-  - Routing is unchanged. The path is still matched as sent: `//evil.com/x` does not reach a `/x` route and `/public/../admin` does not reach `/admin`, where the WHATWG `URL` parser would have resolved both. Repeated query keys still arrive as an array, and `req.query` still has no prototype.
+  - Routing is unchanged: the new parser is a port of what `url.parse()` did to the path and query, checked against `url.parse()` itself on generated targets. The path is still matched as sent: `//evil.com/x` does not reach a `/x` route and `/public/../admin` does not reach `/admin`, where the WHATWG `URL` parser would have resolved both. A target that is not a plain path is still percent-encoded the same way (`http://h/a'b` reads as `/a%27b`), and `//user@host/x` still reads as `/x`. Repeated query keys still arrive as an array, and `req.query` still has no prototype.
+  - Targets `url.parse()` threw on, such as an absolute-form target with a malformed host, are now routed by their path.
 
 ## 2.0.0
 
