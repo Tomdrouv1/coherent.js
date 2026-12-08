@@ -100,7 +100,7 @@
     "mongodb": ">=5.0.0 < 7.0.0",
     "mysql2": ">=3.0.0 < 4.0.0",
     "pg": ">=8.8.0 < 9.0.0",
-    "sqlite3": ">=5.1.0 < 6.0.0"
+    "sqlite3": ">=5.1.0 < 7.0.0"
   },
   "peerDependenciesMeta": {
     "express": {
@@ -127,7 +127,6 @@
   },
   "devDependencies": {
     "@changesets/cli": "3.0.3",
-    "@codecov/vite-plugin": "2.0.1",
     "@commitlint/cli": "21.2.4",
     "@commitlint/config-conventional": "21.2.4",
     "@playwright/test": "1.65.1",
