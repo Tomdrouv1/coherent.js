@@ -20,6 +20,27 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 // so its loopback socket address says nothing about the real client.
 const FORWARDING_HEADERS = ['forwarded', 'x-forwarded-for', 'x-real-ip', 'x-forwarded-host'];
 
+// Host names a local page is served under. Checking Host (and Origin) stops
+// DNS rebinding: a site the developer visits re-points its own domain to
+// 127.0.0.1, so its requests reach this server from a loopback socket, but
+// they still carry that domain in Host and Origin.
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function isLocalHost(host) {
+  if (typeof host !== 'string') return false;
+  const match = /^(\[[^\]]+\]|[^:]+)(?::\d+)?$/.exec(host.toLowerCase());
+  return Boolean(match) && LOCAL_HOSTNAMES.has(match[1]);
+}
+
+function isLocalOrigin(origin) {
+  try {
+    const url = new URL(origin);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && isLocalHost(url.host);
+  } catch {
+    return false;
+  }
+}
+
 const BLOCKED_MODULES = new Set([
   'fs', 'child_process', 'net', 'http', 'http2', 'https', 'os', 'path', 'cluster',
   'worker_threads', 'dgram', 'tls', 'dns', 'readline', 'vm', 'crypto', 'module',
@@ -37,15 +58,18 @@ export function playgroundEnabled(env = process.env) {
 }
 
 /**
- * Whether a request came straight from this machine: a loopback socket
- * address and no proxy forwarding headers. Uses the socket address, not
- * `req.ip`, which `trust proxy` lets the client set.
+ * Whether a request came straight from this machine, from a page served
+ * by it: a loopback socket address, no proxy forwarding headers, a local
+ * Host header and, when present, a local Origin. Uses the socket address,
+ * not `req.ip`, which `trust proxy` lets the client set.
  */
 export function isDirectLocalRequest(req) {
   const address = req.socket?.remoteAddress;
   if (!address || !LOOPBACK.has(address)) return false;
   const headers = req.headers ?? {};
-  return !FORWARDING_HEADERS.some((name) => headers[name] !== undefined);
+  if (FORWARDING_HEADERS.some((name) => headers[name] !== undefined)) return false;
+  if (!isLocalHost(headers.host)) return false;
+  return headers.origin === undefined || isLocalOrigin(headers.origin);
 }
 
 /**

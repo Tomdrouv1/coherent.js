@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import { playgroundEnabled, isDirectLocalRequest, findBlockedUsage } from '../website/src/playground-guard.js';
 
-const req = (remoteAddress, headers = {}) => ({ socket: { remoteAddress }, headers });
+const req = (remoteAddress, headers = { host: 'localhost:3000' }) => ({ socket: { remoteAddress }, headers });
 
 describe('playgroundEnabled', () => {
   it('is off in production', () => {
@@ -35,9 +35,28 @@ describe('isDirectLocalRequest', () => {
   });
 
   it('rejects loopback requests that came through a proxy', () => {
-    expect(isDirectLocalRequest(req('127.0.0.1', { 'x-forwarded-for': '203.0.113.7' }))).toBe(false);
-    expect(isDirectLocalRequest(req('127.0.0.1', { forwarded: 'for=203.0.113.7' }))).toBe(false);
-    expect(isDirectLocalRequest(req('::1', { 'x-real-ip': '203.0.113.7' }))).toBe(false);
+    expect(isDirectLocalRequest(req('127.0.0.1', { host: 'localhost:3000', 'x-forwarded-for': '203.0.113.7' }))).toBe(false);
+    expect(isDirectLocalRequest(req('127.0.0.1', { host: 'localhost:3000', forwarded: 'for=203.0.113.7' }))).toBe(false);
+    expect(isDirectLocalRequest(req('::1', { host: 'localhost:3000', 'x-real-ip': '203.0.113.7' }))).toBe(false);
+  });
+});
+
+describe('isDirectLocalRequest against DNS rebinding', () => {
+  it('accepts local Host and Origin values', () => {
+    expect(isDirectLocalRequest(req('127.0.0.1', { host: '127.0.0.1:3000', origin: 'http://127.0.0.1:3000' }))).toBe(true);
+    expect(isDirectLocalRequest(req('::1', { host: '[::1]:3000', origin: 'http://[::1]:3000' }))).toBe(true);
+    expect(isDirectLocalRequest(req('127.0.0.1', { host: 'localhost' }))).toBe(true);
+  });
+
+  it('rejects a rebound domain in Host', () => {
+    expect(isDirectLocalRequest(req('127.0.0.1', { host: 'attacker.example:3000' }))).toBe(false);
+    expect(isDirectLocalRequest(req('127.0.0.1', { host: 'localhost.attacker.example' }))).toBe(false);
+    expect(isDirectLocalRequest(req('127.0.0.1', {}))).toBe(false);
+  });
+
+  it('rejects a foreign Origin', () => {
+    expect(isDirectLocalRequest(req('127.0.0.1', { host: 'localhost:3000', origin: 'https://attacker.example' }))).toBe(false);
+    expect(isDirectLocalRequest(req('127.0.0.1', { host: 'localhost:3000', origin: 'null' }))).toBe(false);
   });
 });
 
