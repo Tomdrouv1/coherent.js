@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-09
+
+Published packages: `@coherent.js/database` and `@coherent.js/cli` 2.1.0, `@coherent.js/api` and `@coherent.js/tooling` 2.0.1. The other packages stay at 2.0.0.
+
+### Changed
+
+- **database:** The optional `mongodb` peer range is now `>=7.8.0 <8.0.0`, and `sqlite3` accepts 6.x (`>=5.1.0 <7.0.0`).
+- **cli:** `coherent create` scaffolds MongoDB projects with `mongodb@^7.8.0`; `glob` moves to 15.
+- **tooling:** The language server moves to `vscode-languageserver` 10.1.2 and `vscode-languageserver-textdocument` 1.0.16.
+
+### Fixed
+
+- **api:** The router no longer prints Node's DEP0169 `url.parse()` deprecation warning. Request targets are read exactly as before.
+
+### Security
+
+- **api:** A malformed absolute-form request target made `url.parse()` throw inside the router and could stop a server created with `router.createServer()`. Such targets are now routed by their path (2.0.1).
+- **database:** MongoDB drivers below 7.8.0 are affected by GHSA-qmhq-mh7j-xr7c and, from 6.11 to below 6.22, by GHSA-77w5-j825-v4qm. The peer range now requires 7.8.0.
+- **website:** The documentation site's local dev server ran playground code for any client that reached it (GHSA-pc5q-fv2r-vp48). Code execution is now disabled in production and restricted to direct local requests, and the server binds to `127.0.0.1` by default. No published package was affected.
+
 ## [2.0.0] - 2026-09-26
 
 The [upgrade guide](/docs/migration/upgrading-from-1.1.md) lists every breaking change and what to do about it.
