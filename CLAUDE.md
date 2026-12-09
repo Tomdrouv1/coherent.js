@@ -119,6 +119,22 @@ The framework includes built-in performance monitoring and optimization:
 
 ## Development Guidelines
 
+### Dependency Check at Session Start
+At the start of every new session, before other work, check the dependencies so they can be kept up to date:
+
+1. Run `pnpm audit --audit-level high` (the same gate as the Security Checks workflow) and `pnpm outdated -r`.
+2. Check the open Dependabot PRs (`gh api repos/Tomdrouv1/coherent.js/pulls`) so you don't duplicate one: Dependabot already opens weekly minor/patch PRs, but ignores majors and `@types/vscode`.
+3. Report the findings to the user in a few lines: advisories first (package, severity, fixed version), then outdated packages split into patch/minor and major.
+4. Propose the updates; don't apply them silently or mix them into the task at hand:
+   - Security fixes first, in their own `fix(deps): …` PR. A red audit on `main` fails every PR's checks.
+   - Patch/minor bumps grouped in one `chore(deps): …` PR, unless Dependabot already covers them.
+   - Each major bump in its own PR, after reading its changelog and running `pnpm build`, `pnpm test` and `pnpm lint`.
+   - Don't run `pnpm security:update` (`pnpm update --latest`) blindly: it bumps every major at once.
+
+Keep these in place, they exist for audit reasons:
+- The `overrides` in `pnpm-workspace.yaml` (e.g. `tar: '^8.1.5'`) and the patches in `patches/` (`sqlite3@…`, `node-gyp@…`). The patches are pinned to exact versions: bumping sqlite3 or node-gyp means regenerating the patch (`pnpm patch`), or dropping it with its override only once upstream no longer needs it.
+- `@types/vscode` is bumped by hand together with `engines.vscode` in `packages/vscode-extension`.
+
 ### Code Style
 - Use ESM imports/exports exclusively
 - Target Node.js 22.12+ features (the `engines` floor)
