@@ -50,7 +50,7 @@ const BLOCKED_GLOBALS = ['process.exit', 'process.kill', 'process.env', 'process
 // Module specifiers: `from '…'`, `import '…'`, `import('…')`, `require('…')`.
 const SPECIFIER_PATTERN = /(?:\bfrom|\bimport\s*\(?|\brequire\s*\()\s*(['"`])([^'"`]+)\1/g;
 // Any string literal naming a `node:` built-in, wherever it appears.
-const NODE_LITERAL_PATTERN = /(['"`])(node:[^'"`]*)\1/;
+const NODE_LITERAL_PATTERN = /(['"`])node:([^'"`]*)\1/g;
 
 /** Whether the playground may run code at all in this environment. */
 export function playgroundEnabled(env = process.env) {
@@ -78,10 +78,11 @@ export function isDirectLocalRequest(req) {
  * boundary (see above).
  */
 export function findBlockedUsage(code) {
-  const nodeLiteral = code.match(NODE_LITERAL_PATTERN);
-  if (nodeLiteral) return `Import of '${nodeLiteral[2]}' is not allowed.`;
+  for (const match of code.matchAll(NODE_LITERAL_PATTERN)) {
+    if (BLOCKED_MODULES.has(match[2].split('/')[0])) return `Import of 'node:${match[2]}' is not allowed.`;
+  }
   for (const match of code.matchAll(SPECIFIER_PATTERN)) {
-    const mod = match[2].split('/')[0];
+    const mod = match[2].replace(/^node:/, '').split('/')[0];
     if (BLOCKED_MODULES.has(mod)) return `Import of '${match[2]}' is not allowed.`;
   }
   for (const blocked of BLOCKED_GLOBALS) {

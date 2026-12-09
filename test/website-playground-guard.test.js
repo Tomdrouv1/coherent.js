@@ -6,6 +6,9 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { playgroundEnabled, isDirectLocalRequest, findBlockedUsage } from '../website/src/playground-guard.js';
 
 const req = (remoteAddress, headers = { host: 'localhost:3000' }) => ({ socket: { remoteAddress }, headers });
@@ -84,6 +87,20 @@ describe('findBlockedUsage', () => {
 
   it('blocks listed globals', () => {
     expect(findBlockedUsage('console.log(process.env.HOME)')).toMatch(/process\.env/);
+  });
+
+  it('allows harmless node: built-ins the examples use', () => {
+    expect(findBlockedUsage("import { fileURLToPath } from 'node:url';")).toBeNull();
+  });
+
+  it('passes every example file in examples/', () => {
+    // express-integration.js starts a server and reads process.env, which the
+    // check refused before this change too.
+    const dir = fileURLToPath(new URL('../examples/', import.meta.url));
+    const files = readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'express-integration.js');
+    for (const name of files) {
+      expect(findBlockedUsage(readFileSync(join(dir, name), 'utf8')), name).toBeNull();
+    }
   });
 
   it('allows Coherent.js imports and plain code', () => {
