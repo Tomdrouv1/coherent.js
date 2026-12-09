@@ -26,17 +26,8 @@ categories:
 change-template: '- $TITLE @$AUTHOR (#$NUMBER)'
 change-title-escapes: '\<*_&' # You can add # and @ to disable mentions, and add ` to disable code blocks.
 
-version-resolver:
-  major:
-    labels:
-      - 'major'
-  minor:
-    labels:
-      - 'minor'
-  patch:
-    labels:
-      - 'patch'
-  default: patch
+# No version-resolver: the workflow passes the version changesets will
+# publish (scripts/release-drafter-version.mjs), so PR labels no longer pick it.
 
 template: |
   ## Changes
