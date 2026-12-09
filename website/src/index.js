@@ -14,6 +14,7 @@ import {
 import { marked } from 'marked';
 import { containedPath, escapeHtml, findDoc, stripTags } from './docs-path.js';
 import { loadChangelog } from './changelog.js';
+import { playgroundEnabled, isDirectLocalRequest, findBlockedUsage } from './playground-guard.js';
 import { rateLimit } from 'express-rate-limit';
 import { createHighlighter } from 'shiki';
 
@@ -508,29 +509,31 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     res.json(index);
   });
 
-  // Playground execution. Each request spawns a node process, so this limit is
-  // much tighter.
+  // Playground execution. Runs the submitted code in a child node process,
+  // which is arbitrary command execution for whoever can reach it, so it is a
+  // local development tool: off in production and only answered for requests
+  // made directly from this machine. See playground-guard.js.
+  // Each request spawns a node process, so this limit is much tighter.
   const playgroundLimiter = rateLimit({
     windowMs: 60_000,
     limit: 20,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
   });
+  const playgroundOn = playgroundEnabled();
   app.post('/__playground/run', playgroundLimiter, express.json({ limit: '100kb' }), (req, res) => {
+    if (!playgroundOn) {
+      return res.status(404).json({ code: 1, stderr: 'Server-side code execution is disabled in production. Run the website locally (pnpm website:dev) to execute code.' });
+    }
+    if (!isDirectLocalRequest(req)) {
+      return res.status(403).json({ code: 1, stderr: 'Server-side code execution is only available from localhost.' });
+    }
     const { code } = req.body ?? {};
-    if (!code) return res.status(400).json({ code: 1, stderr: 'No code provided' });
+    if (typeof code !== 'string' || !code) return res.status(400).json({ code: 1, stderr: 'No code provided' });
     if (code.length > 102400) return res.status(400).json({ code: 1, stderr: 'Code exceeds maximum size (100KB)' });
 
-    const blockedModules = ['fs', 'child_process', 'net', 'http', 'https', 'os', 'path', 'cluster', 'worker_threads', 'dgram', 'tls', 'dns', 'readline', 'vm', 'crypto'];
-    const blockedGlobals = ['process.exit', 'process.kill', 'process.env', 'process.chdir'];
-    const importPattern = /import\s*\(?[^)]*['"](?!@coherent\.js\/)([^'"]+)['"]/g;
-    for (const match of [...code.matchAll(importPattern)]) {
-      const mod = match[1].split('/')[0];
-      if (blockedModules.includes(mod)) return res.status(400).json({ code: 1, stderr: `Import of '${mod}' is not allowed.` });
-    }
-    for (const blocked of blockedGlobals) {
-      if (code.includes(blocked)) return res.status(400).json({ code: 1, stderr: `Use of '${blocked}' is not allowed.` });
-    }
+    const blocked = findBlockedUsage(code);
+    if (blocked) return res.status(400).json({ code: 1, stderr: blocked });
 
     // Snippets may end in a top-level `return` (the default one returns App()),
     // which only parses inside a function, so they run wrapped. Example files
@@ -565,8 +568,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     apiRouter.handle(req, res).catch(next);
   });
 
-  app.listen(port, () => {
-    console.log(`Coherent.js website running at http://localhost:${port}`);
+  // Loopback by default: this server is for local development and its
+  // playground runs code. HOST=0.0.0.0 exposes it on the network.
+  const host = process.env.HOST || '127.0.0.1';
+  app.listen(port, host, () => {
+    console.log(`Coherent.js website running at http://${host === '127.0.0.1' ? 'localhost' : host}:${port}`);
+    if (!playgroundOn) console.log('  Playground code execution: disabled (NODE_ENV=production)');
     console.log('  Stack: Express + @coherent.js/integrations/express + @coherent.js/api + @coherent.js/core SSR');
   });
 }
