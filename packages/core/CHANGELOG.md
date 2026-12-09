@@ -1,5 +1,11 @@
 # @coherent.js/core
 
+## 2.1.1
+
+### Patch Changes
+
+- All `@coherent.js/*` packages now share one version and are always released together. They had drifted apart on npm (core and most packages at 2.0.0, api and tooling at 2.0.1, cli and database at 2.1.0); from 2.1.1 on, install the same version of every package you use.
+
 ## 2.0.0
 
 ### Major Changes
