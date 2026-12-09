@@ -26,13 +26,18 @@ allowBuilds:
 # `pnpm audit`. Each pin is re-derived against the current lockfile and kept
 # within the existing major where one is available, to avoid breaking changes.
 overrides:
-  # node-tar path traversal, decompression DoS and PAX crashes — fixed in 7.5.21.
-  # Later advisories are fixed only in tar 8, which can't be pinned: it drops
-  # Node streams and the `sync` option, and both consumers break on it
-  # (node-gyp pipes into `tar.extract()`, sqlite3's deps/extract.js passes
-  # `sync: true`; both get a Promise back). node-gyp 13.1 and sqlite3 6.0.1
-  # still ask for `^7.5`.
-  'tar@<7.5.21': '^7.5.21'
+  # node-tar: every open advisory (symlink escapes, PAX header injection,
+  # decompression and path-reservation DoS) is fixed only in tar 8, which drops
+  # Node streams and the `sync` option. Its only consumer here is sqlite3, and
+  # only when no prebuilt binary fits and it builds from source:
+  # - sqlite3's own deps/extract.js unpacks the bundled SQLite source with
+  #   `tar.extract({ sync: true })`. patches/sqlite3@6.0.1.patch moves it to
+  #   tar 8's extractSync(); remove both once sqlite3 ships on tar 8.
+  # - sqlite3's optional node-gyp 12 pipes into `tar.extract()`, which no
+  #   longer accepts a stream (node-gyp 13.1 still asks for tar ^7.5). It is
+  #   dropped: pnpm and npm run lifecycle scripts with their own bundled
+  #   node-gyp, so `node-gyp rebuild` still works when prebuild-install misses.
+  tar: '^8.1.5'
   # rollup arbitrary file write via path traversal — fixed in 4.59.0.
   rollup: '^4.59.0'
   # vite server.fs.deny bypass — scope to the affected 7.0–7.3.1 line so the
@@ -167,3 +172,7 @@ overrides:
   # which asks for 11 itself.
   'minimatch@>=11.0.0 <11.0.10': '^11.0.10'
   '@vscode/vsce>minimatch': '^11.0.10'
+
+patchedDependencies:
+  node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
+  sqlite3@6.0.1: patches/sqlite3@6.0.1.patch

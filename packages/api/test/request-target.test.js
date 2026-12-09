@@ -9,6 +9,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
+import { parse as legacyParse } from 'node:url';
 import { SimpleRouter } from '../src/router.js';
 import { parseRequestTarget } from '../src/request-target.js';
 
@@ -29,6 +30,23 @@ describe('parseRequestTarget', () => {
     ['http://host?x=1', '/'],
     ['*', '*'],
     ['', null],
+    // Not a plain path, so url.parse escaped it.
+    ["http://h/a'b", '/a%27b'],
+    ['http://h/a{b}|c^d`e<f>g"h', '/a%7Bb%7D%7Cc%5Ed%60e%3Cf%3Eg%22h'],
+    ['/a b', '/a%20b'],
+    ["/a b'c", '/a%20b%27c'],
+    ["/a@b'c", '/a@b%27c'],
+    ["/a'b#h", '/a%27b'],
+    // A plain path is left as sent.
+    ["/a'b", "/a'b"],
+    ['/a{b}|c', '/a{b}|c'],
+    // Credentials end at the host, like any absolute-form target.
+    ['//u@h/x', '/x'],
+    ['http://u:p@h/x', '/x'],
+    ['http://h:bad/x', '/:bad/x'],
+    ['http://[::1]:8080/x', '/x'],
+    ['  /trimmed  ', '/trimmed'],
+    ['http://?x=1', null],
   ])('reads the pathname of %j as %j', (target, pathname) => {
     expect(parseRequestTarget(target).pathname).toBe(pathname);
   });
@@ -56,6 +74,54 @@ describe('parseRequestTarget', () => {
 
   it('gives an empty query when there is none', () => {
     expect({ ...parseRequestTarget('/s').query }).toEqual({});
+  });
+
+  // Compare against url.parse itself on generated targets. Targets url.parse
+  // threw on (a malformed host or credentials) are skipped: there is no
+  // reading of theirs to match.
+  it('matches url.parse on generated targets', () => {
+    const alphabet = [...'ab/?#@:.\\\'{}|^`<>" \t\r\n%~;=&[]+09\u00a0'];
+    const prefixes = [
+      '',
+      '/',
+      '//',
+      '///',
+      'http://',
+      'HTTPS://h',
+      'foo:',
+      'javascript:',
+      'http://[::1]',
+      '//u@h',
+      ' ',
+      'file:///',
+      'ws://h:80',
+    ];
+    let seed = 42;
+    const next = (n) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % n;
+    };
+    const mismatches = [];
+    for (let i = 0; i < 20000; i++) {
+      let target = prefixes[next(prefixes.length)];
+      for (let j = next(12); j > 0; j--)
+        target += alphabet[next(alphabet.length)];
+      let legacy;
+      try {
+        legacy = legacyParse(target, true);
+      } catch {
+        continue;
+      }
+      const ours = parseRequestTarget(target);
+      if (
+        ours.pathname !== legacy.pathname ||
+        JSON.stringify({ ...ours.query }) !==
+          JSON.stringify({ ...legacy.query })
+      ) {
+        mismatches.push(target);
+      }
+    }
+    expect(mismatches).toEqual([]);
   });
 });
 
@@ -103,6 +169,12 @@ describe.each(modes)('router request targets (%s)', (_mode, options) => {
     const r = new SimpleRouter(options);
     r.get('/abs', (req) => ({ x: req.query.x }));
     expect((await send(r, 'http://host/abs?x=1')).body).toEqual({ x: '1' });
+  });
+
+  it('escapes an absolute-form path as url.parse did', async () => {
+    const r = new SimpleRouter(options);
+    r.get('/a%27b', () => ({ reached: true }));
+    expect((await send(r, "http://h/a'b")).body).toEqual({ reached: true });
   });
 
   it('delivers repeated query keys as an array', async () => {
