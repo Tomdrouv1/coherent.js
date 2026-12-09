@@ -334,7 +334,9 @@ ${stderr || '(no errors)'}`;
     });
     
     if (!response.ok) {
-      throw new Error(`Server error: ${response.statusText}`);
+      // The server explains refusals (production, non-local request) in stderr.
+      const detail = await response.json().then((body) => body?.stderr, () => null);
+      throw new Error(detail || `Server error: ${response.status} ${response.statusText}`);
     }
     
     const result = await response.json();
