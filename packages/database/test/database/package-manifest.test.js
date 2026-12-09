@@ -47,7 +47,7 @@ describe('package manifest', () => {
 
   it('does not accept driver majors the adapters were not written for', () => {
     expect(manifest.peerDependencies).toMatchObject({
-      mongodb: '>=5.0.0 <7.0.0',
+      mongodb: '>=7.8.0 <8.0.0',
       mysql2: '>=3.23.1 <4.0.0',
       pg: '>=8.8.0 <9.0.0',
       sqlite3: '>=5.1.0 <7.0.0',
