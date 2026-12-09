@@ -584,7 +584,7 @@ export function getDatabaseDependencies(dbType) {
       '@coherent.js/database': cliRange,
     },
     mongodb: {
-      mongodb: '^6.9.0',
+      mongodb: '^7.8.0',
       '@coherent.js/database': cliRange,
     },
   };
