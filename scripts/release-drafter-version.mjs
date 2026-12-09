@@ -8,7 +8,7 @@
  *
  * - With pending changesets (the status file from `changeset status --output`
  *   lists bumped @coherent.js/* packages): the highest new version among them.
- *   The packages are linked, so they share it.
+ *   The packages are fixed (one shared version), so they all carry it.
  * - Without (the version PR has merged, or nothing is pending): the highest
  *   version among the published @coherent.js/* package.json files.
  *

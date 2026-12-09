@@ -2,10 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { Island } from '@coherent.js/core';
 
-// Framework version shown in the hero badge — sourced from the monorepo root
-// package.json so it can't drift from the released version.
+// Framework version shown in the hero badge, read from @coherent.js/core's
+// package.json: changesets bumps it on every release (all @coherent.js/*
+// packages share one version), while the private monorepo root is never bumped.
 const { version } = JSON.parse(
-  readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')
+  readFileSync(
+    new URL('../../../packages/core/package.json', import.meta.url),
+    'utf8'
+  )
 );
 const versionBadgeUrl = `https://img.shields.io/badge/version-${version.replace(/-/g, '--')}-blue`;
 
