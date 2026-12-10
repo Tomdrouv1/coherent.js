@@ -18,8 +18,6 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import Koa from 'koa';
-import { setupCoherent as setupKoa } from '../../integrations/src/koa/index.js';
 import { scaffoldProject } from '../src/generators/project-scaffold.js';
 
 const require = createRequire(import.meta.url);
@@ -167,65 +165,3 @@ describe.each(['express', 'fastify', 'koa'])(
     });
   }
 );
-
-describe('generated Koa JWT middleware', () => {
-  it('answers with JSON objects under the generated setupCoherent() options', async () => {
-    const dir = await mkdtemp(
-      join(tmpdir(), 'coherent-explicit-render-koa-auth-')
-    );
-    tempDirs.push(dir);
-    await scaffoldProject(dir, {
-      name: 'explicit-render-koa-auth',
-      template: 'basic',
-      runtime: 'koa',
-      database: 'sqlite',
-      auth: 'jwt',
-      packages: [],
-      skipInstall: true,
-      skipGit: true,
-    });
-    stubPackage(
-      dir,
-      'jsonwebtoken',
-      'export default { sign: () => "t", verify: () => { throw new Error("bad"); } };'
-    );
-    process.env.JWT_SECRET = 'test-secret';
-
-    try {
-      const { authMiddleware, sendJson } = await import(
-        pathToFileURL(join(dir, 'src/middleware/auth.js')).href
-      );
-      // sendJson hands Koa the object itself: no pre-serialized string
-      expect(
-        readFileSync(join(dir, 'src/middleware/auth.js'), 'utf8')
-      ).not.toContain('JSON.stringify(body)');
-
-      // Same Coherent setup as the generated src/index.js (explicit rendering only)
-      const app = new Koa();
-      setupKoa(app, { template: '<!DOCTYPE html>{{content}}' });
-      app.use(authMiddleware);
-      app.use((ctx) => sendJson(ctx, 200, { user: ctx.state.user }));
-      const server = app.listen(0, '127.0.0.1');
-      globalThis.__scaffoldServers.push(server);
-      await new Promise((resolve) => server.once('listening', resolve));
-      const baseUrl = `http://127.0.0.1:${server.address().port}`;
-
-      const anonymous = await fetch(`${baseUrl}/api/protected/x`);
-      expect(anonymous.status).toBe(401);
-      expect(anonymous.headers.get('content-type')).toMatch(
-        /^application\/json/
-      );
-      expect(await anonymous.json()).toEqual({ error: 'No token provided' });
-
-      const forged = await fetch(`${baseUrl}/api/protected/x`, {
-        headers: { authorization: 'Bearer forged' },
-      });
-      expect(forged.status).toBe(401);
-      expect(await forged.json()).toEqual({
-        error: 'Invalid or expired token',
-      });
-    } finally {
-      delete process.env.JWT_SECRET;
-    }
-  });
-});

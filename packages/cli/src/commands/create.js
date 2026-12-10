@@ -2,7 +2,7 @@
  * Create command - Scaffolds new Coherent.js projects
  */
 
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import prompts from 'prompts';
 import ora from 'ora';
 import picocolors from 'picocolors';
@@ -15,16 +15,6 @@ import {
 } from '../generators/project-scaffold.js';
 import { validateProjectName } from '../utils/validation.js';
 import { isInteractive, requireInteractive } from '../utils/interactive.js';
-
-// Helper function to get default Docker port for database
-function getDefaultDockerPort(database) {
-  const ports = {
-    postgres: 5432,
-    mysql: 3306,
-    mongodb: 27017,
-  };
-  return ports[database] || 5432;
-}
 
 /**
  * Run `command` in `cwd` attached to this process (same process group,
@@ -50,17 +40,15 @@ export const createCommand = new Command('create')
   .argument('[name]', 'project name')
   .option('-t, --template <template>', 'project template', 'basic')
   .option('--runtime <runtime>', 'runtime framework', 'koa')
-  .option('--database <database>', 'database type')
-  .option('--auth <auth>', 'authentication type')
   .option('--language <language>', 'language', 'javascript')
   .option('--skip-install', 'skip npm install')
   .option('--skip-git', 'skip git initialization')
   .option('--skip-prompts', 'skip interactive prompts')
-  .option('--use-docker', 'include Docker configuration for database')
-  .option('--docker-db-port <port>', 'Docker database port')
-  .option('--docker-db-name <name>', 'Docker database name')
-  .option('--docker-db-user <user>', 'Docker database user')
-  .option('--docker-db-password <password>', 'Docker database password')
+  // Removed in 3.0 with @coherent.js/database. Still parsed (hidden) so that
+  // an old script gets the reason and a pointer instead of "unknown option".
+  .addOption(new Option('--database <database>').hideHelp())
+  .addOption(new Option('--auth <auth>').hideHelp())
+  .addOption(new Option('--use-docker').hideHelp())
   .action(async (name, options) => {
     let projectName = name;
 
@@ -131,7 +119,7 @@ export const createCommand = new Command('create')
             {
               title: '🌐 Full Stack',
               value: 'fullstack',
-              description: 'API + SSR with database and auth options',
+              description: 'SSR app with the API package',
             },
           ],
           initial: 0,
@@ -148,8 +136,6 @@ export const createCommand = new Command('create')
 
     // Collect additional configuration options
     let runtime = options.runtime || 'built-in';
-    let database = options.database || null;
-    let auth = options.auth || null;
     let packages = [];
     let language = options.language || 'javascript';
 
@@ -226,53 +212,6 @@ export const createCommand = new Command('create')
 
     // Fullstack template gets additional options
     if (template === 'fullstack') {
-      // Database selection
-      if (!options.skipPrompts) {
-        const dbResponse = await prompts({
-          type: 'select',
-          name: 'database',
-          message: 'Which database would you like to use?',
-          choices: [
-            {
-              title: '🐘 PostgreSQL',
-              value: 'postgres',
-              description: 'Powerful, open source relational database',
-            },
-            {
-              title: '🐬 MySQL',
-              value: 'mysql',
-              description: 'Popular open source relational database',
-            },
-            {
-              title: '📦 SQLite',
-              value: 'sqlite',
-              description: 'Lightweight, file-based database',
-            },
-            {
-              title: '🍃 MongoDB',
-              value: 'mongodb',
-              description: 'NoSQL document database',
-            },
-            {
-              title: '❌ None',
-              value: 'none',
-              description: 'Skip database setup',
-            },
-          ],
-          initial: 0,
-        });
-
-        if (!dbResponse.database) {
-          console.log(picocolors.yellow('👋 Project creation cancelled'));
-          process.exit(0);
-        }
-
-        database = dbResponse.database === 'none' ? null : dbResponse.database;
-      } else {
-        // Use database from CLI options when skip-prompts is enabled
-        database = options.database || null;
-      }
-
       // Optional packages
       if (!options.skipPrompts) {
         const pkgResponse = await prompts({
@@ -325,41 +264,6 @@ export const createCommand = new Command('create')
         // Use sensible defaults when skip-prompts is enabled
         packages = template === 'fullstack' ? ['api'] : [];
       }
-
-      // Auth scaffolding needs the generated UserModel, so it requires a SQL
-      // database; session routes are only generated for express.
-      if (!options.skipPrompts && database && database !== 'mongodb') {
-        const authChoices = [
-          {
-            title: '🔑 JWT Authentication',
-            value: 'jwt',
-            description: 'Token-based auth with jsonwebtoken',
-          },
-          ...(runtime === 'express'
-            ? [
-                {
-                  title: '🍪 Session Authentication',
-                  value: 'session',
-                  description: 'Cookie-based session auth',
-                },
-              ]
-            : []),
-          {
-            title: '❌ None',
-            value: 'none',
-            description: 'Skip authentication setup',
-          },
-        ];
-        const authResponse = await prompts({
-          type: 'select',
-          name: 'auth',
-          message: 'Would you like to include authentication scaffolding?',
-          choices: authChoices,
-          initial: 0,
-        });
-
-        auth = authResponse.auth === 'none' ? null : authResponse.auth;
-      }
     } else if (template === 'basic' && !options.skipPrompts) {
       // Basic template gets simplified package selection
       const pkgResponse = await prompts({
@@ -397,8 +301,9 @@ export const createCommand = new Command('create')
     // Validate every option before anything is created on disk
     const problems = validateScaffoldOptions({
       runtime,
-      database,
-      auth,
+      database: options.database,
+      auth: options.auth,
+      dockerConfig: options.useDocker,
       packages,
       language,
     });
@@ -444,63 +349,6 @@ export const createCommand = new Command('create')
       packageManager = pmResponse.packageManager;
     }
 
-    // Docker configuration for database - handle both interactive and non-interactive modes
-    let dockerConfig = null;
-    if (database && database !== 'sqlite' && !options.skipPrompts) {
-      const dockerResponse = await prompts({
-        type: 'confirm',
-        name: 'useDocker',
-        message:
-          'Would you like to include Docker configuration for the database?',
-        initial: true,
-      });
-
-      if (dockerResponse.useDocker) {
-        // Get Docker configuration details
-        const dockerDetailsResponse = await prompts([
-          {
-            type: 'number',
-            name: 'dbPort',
-            message: 'What port should the database use?',
-            initial: getDefaultDockerPort(database),
-          },
-          {
-            type: 'text',
-            name: 'dbName',
-            message: 'What should the database be named?',
-            initial: 'coherent_db',
-          },
-          {
-            type: 'text',
-            name: 'dbUser',
-            message: 'What should the database user be?',
-            initial: 'coherent_user',
-          },
-          {
-            type: 'text',
-            name: 'dbPassword',
-            message: 'What should the database password be?',
-            initial: 'coherent_pass',
-          },
-        ]);
-
-        dockerConfig = {
-          port: dockerDetailsResponse.dbPort || getDefaultDockerPort(database),
-          name: dockerDetailsResponse.dbName,
-          user: dockerDetailsResponse.dbUser,
-          password: dockerDetailsResponse.dbPassword,
-        };
-      }
-    } else if (database && database !== 'sqlite' && options.useDocker) {
-      // Use CLI flags or defaults for non-interactive mode
-      dockerConfig = {
-        port: options.dockerDbPort || getDefaultDockerPort(database),
-        name: options.dockerDbName || 'coherent_db',
-        user: options.dockerDbUser || 'coherent_user',
-        password: options.dockerDbPassword || 'coherent_pass',
-      };
-    }
-
     const spinner = ora('Scaffolding project...').start();
     let createdProjectDir = false;
 
@@ -514,12 +362,9 @@ export const createCommand = new Command('create')
         name: projectName,
         template,
         runtime,
-        database,
-        auth,
         packages,
         language,
         packageManager,
-        dockerConfig,
         skipInstall: options.skipInstall,
         skipGit: options.skipGit,
         onProgress: (msg) => {
@@ -548,15 +393,6 @@ export const createCommand = new Command('create')
         )
       );
       console.log(picocolors.gray('  Runtime:'), picocolors.white(runtime));
-      if (database) {
-        console.log(picocolors.gray('  Database:'), picocolors.white(database));
-      }
-      if (auth) {
-        console.log(
-          picocolors.gray('  Auth:'),
-          picocolors.white(auth.toUpperCase())
-        );
-      }
       if (packages.length > 0) {
         const formattedPackages = packages
           .map((p) => `@coherent.js/${p}`)
@@ -575,50 +411,12 @@ export const createCommand = new Command('create')
       console.log(picocolors.gray(`    src/`));
       console.log(picocolors.gray(`      index${fileExt}`));
       console.log(picocolors.gray(`      components/`));
-      if (database) {
-        console.log(picocolors.gray(`      db/`));
-      }
-      if (auth || packages.includes('api')) {
+      if (packages.includes('api')) {
         console.log(picocolors.gray(`      api/`));
       }
       console.log(picocolors.gray(`    public/`));
       console.log(picocolors.gray(`    package.json`));
-      if (database) {
-        console.log(
-          picocolors.gray(`    .env.example`),
-          picocolors.yellow('<-- Configure this!')
-        );
-      }
       console.log();
-
-      // Environment variables reminder
-      const needsEnvConfig = database && database !== 'sqlite';
-      const envVars = [];
-      if (needsEnvConfig) {
-        if (database === 'mongodb') {
-          envVars.push('MONGODB_URI');
-        } else {
-          envVars.push(
-            'DB_HOST',
-            'DB_PORT',
-            'DB_NAME',
-            'DB_USER',
-            'DB_PASSWORD'
-          );
-        }
-      }
-      if (auth === 'jwt') {
-        envVars.push('JWT_SECRET');
-      }
-      if (auth === 'session') {
-        envVars.push('SESSION_SECRET');
-      }
-
-      if (envVars.length > 0) {
-        console.log(picocolors.yellow('Environment variables to configure:'));
-        envVars.forEach((v) => console.log(picocolors.gray(`  ${v}`)));
-        console.log();
-      }
 
       // Numbered next steps
       console.log(picocolors.cyan('Next steps:'));
@@ -628,14 +426,6 @@ export const createCommand = new Command('create')
         picocolors.gray(`cd ${projectName}`)
       );
       stepNum++;
-
-      if (needsEnvConfig) {
-        console.log(
-          picocolors.white(`  ${stepNum}.`),
-          picocolors.gray('Edit .env with your database credentials')
-        );
-        stepNum++;
-      }
 
       // Show commands for selected package manager
       const pmCommands = {

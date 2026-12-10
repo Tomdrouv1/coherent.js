@@ -141,7 +141,7 @@ Numbers vary with hardware; compare runs on the same machine.
 | State management | `@coherent.js/state` |
 | Forms & validation | `@coherent.js/forms` |
 | SEO (meta tags, sitemap, JSON-LD) | `@coherent.js/seo` |
-| Database ORM | `@coherent.js/database` |
+| Database | Bring your own ([guide](docs/data/bring-your-own-database.md)) |
 | API routing & middleware | `@coherent.js/api` |
 | Internationalization | `@coherent.js/i18n` |
 | Testing utilities | `@coherent.js/tooling/testing` |
@@ -194,7 +194,6 @@ export default {
 - `@coherent.js/client` - Client utilities
 
 ### **Features**
-- `@coherent.js/database` - Database adapters
 - `@coherent.js/forms` - Form utilities
 - `@coherent.js/devtools` - Development tools
 

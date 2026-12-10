@@ -136,33 +136,6 @@ export interface GenerateApiOptions {
   directory?: string;
   typescript?: boolean;
   validation?: boolean;
-  auth?: boolean;
-  database?: boolean;
-}
-
-/** Model generation options */
-export interface GenerateModelOptions {
-  name: string;
-  fields: ModelField[];
-  directory?: string;
-  typescript?: boolean;
-  database?: 'postgresql' | 'mysql' | 'sqlite' | 'mongodb';
-  migration?: boolean;
-}
-
-/** Model field definition */
-export interface ModelField {
-  name: string;
-  type: 'string' | 'number' | 'boolean' | 'date' | 'json' | 'array';
-  required?: boolean;
-  unique?: boolean;
-  index?: boolean;
-  default?: any;
-  length?: number;
-  relation?: {
-    type: 'hasOne' | 'hasMany' | 'belongsTo' | 'belongsToMany';
-    model: string;
-  };
 }
 
 // ============================================================================
@@ -244,14 +217,6 @@ export interface CoherentConfig {
     config?: any;
   };
 
-  // Database settings
-  database?: {
-    type: 'postgresql' | 'mysql' | 'sqlite' | 'mongodb';
-    connection: any;
-    migrations: string;
-    models: string;
-  };
-
   // Testing settings
   testing?: {
     framework: 'jest' | 'vitest';
@@ -274,7 +239,6 @@ export interface CoherentConfig {
     components: string;
     pages: string;
     api: string;
-    models: string;
     tests: string;
   };
 }
@@ -421,7 +385,7 @@ export function createCLI(): Promise<void>;
 /** `coherent create` — scaffold a new project */
 export const createCommand: CoherentCommand;
 
-/** `coherent generate` — scaffold components, pages, APIs and models */
+/** `coherent generate` — scaffold components, pages and APIs */
 export const generateCommand: CoherentCommand;
 
 /** `coherent build` — build a project for production */
