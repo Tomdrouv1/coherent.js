@@ -1,5 +1,24 @@
 # @coherent.js/core
 
+## 2.2.0
+
+### Minor Changes
+
+- e1ca163: Deprecate the parts of `@coherent.js/core` that leave the package in 3.0.
+  
+  Core 3.0 keeps fourteen exports: `render`, `renderToStream`, `Island`, `escapeHtml`, `dangerouslySetInnerContent`, `isTrustedContent`, `memo`, `createErrorBoundary`, `validateComponent`, `VERSION`, and the partial-update helpers `partial`, `isPartialRequest`, `renderPartialStream` and `PARTIAL_HEADER`. The other 77 exports and the default export now emit a `DeprecationWarning` (code `COHERENT_DEP_V3`) on first use, once per export and per process, naming the replacement. Behaviour is unchanged. `node --no-deprecation` silences the warnings, `--throw-deprecation` makes them fatal, and the types mark each one `@deprecated`.
+  
+  The integrations and dev tools no longer trigger these warnings on behalf of their users, and `coherent generate component` / `coherent generate page` now emit plain functions instead of `createComponent()`.
+- ddb0b53: Add a JSON Schema of the Coherent tree, exported as `@coherent.js/core/schema.json`, and generate the node types (`CoherentNode`, `CoherentElement`, `ElementProps`, `ClassValue`, ...) from it. New `Json*` types (`JsonCoherentNode`, `JsonElementProps`, ...) describe exactly the trees JSON can carry. Trees that typechecked before still do; `HTMLAttributes` is now an alias of `ElementProps`, the standalone `AttributeValue` type no longer includes `object` (a scalar, function or trusted-content marker; object values are still accepted inside `ElementProps`), and `CoherentElement` no longer lists tag names (use `StrictCoherentElement` for per-tag attributes).
+  
+  `render()` and `renderToStream()` now accept booleans, trusted-content markers and `lazy()` values at the root of the tree and in a root array, as they already did in children (`render([cond && header, main])` used to throw "Invalid component structure").
+- c144044: Drop script URLs from every render, and add an `untrusted` render mode for trees that come from data.
+  
+  - **Changed:** a `javascript:` or `vbscript:` URL in a URL attribute (`href`, `src`, `action`, `formaction`, `xlink:href`, `poster`...) is no longer rendered: the attribute is left out, with a one-time warning outside production. They used to be emitted as given, so `{ a: { href: userInput } }` could run script on click. Tabs, newlines and leading spaces that browsers ignore are ignored too (`"\n java\tscript:"` is caught). This includes the `href: 'javascript:void(0)'` idiom, which now renders an `<a>` without `href` (no longer focusable): use a `<button>`, or `href: '#'` with a handler. To keep a script URL you wrote yourself, pass it through `dangerouslySetInnerContent()`.
+  - **Added:** `render(tree, { untrusted: true })` (and `renderToStream`) for trees built from JSON, user input or a model's output. Instead of rendering, it throws on what such a tree can only have been planted with: `html` content, `on*` attributes, directive attributes that client libraries run as code (`x-*`, `v-*`, `hx-*`, `@click`, `:href`, `data-coherent-*`, `data-state`), function components or values, trusted-content markers, URLs other than http, https, mailto, tel or relative, `srcdoc`, and tags that run script or load other documents (`script`, `style`, `iframe`, `object`, `embed`, `base`, `link`, `meta`, `template`, SVG `animate`/`set`...). Text and attribute values are escaped as usual. Renders cached with `enableCache` are keyed separately for the two modes.
+  - Attribute values marked with `dangerouslySetInnerContent()` now render their content (escaped) instead of `[object Object]`.
+- ec42e7b: Server-driven partial updates. Core adds `partial()`, `isPartialRequest()` and `renderPartialStream()`: a route answers with `<template>` partials that name the element id to update and how (`morph`, `inner`, `replace`, `append`, `prepend`, `remove`). The new `@coherent.js/client/partial` entry (about 3 KB gzipped, no dependency) applies them while the response streams in, morphing so focus and typed input survive, and handles `data-coherent-get`, `data-coherent-post`, `<form data-coherent-partial>` and `data-coherent-trigger="load"` (server islands). See docs/client/partial-updates.md.
+
 ## 2.1.1
 
 ### Patch Changes
