@@ -101,7 +101,7 @@ if (!validate(tree)) throw new Error('Not a Coherent tree');
 
 It is stricter than `render()` in one place: an element object holds exactly one tag (`{ div: ... }`), siblings go in an array.
 
-The node types (`CoherentNode`, `CoherentElement`, `ElementProps`, ...) are generated from this schema. `JsonCoherentNode` and the other `Json*` types are exactly what the schema accepts; the plain names add what only JavaScript has (functions, components, `undefined`, trusted content). Validation is not sanitization: render a tree from untrusted input with the untrusted render mode as well.
+The node types (`CoherentNode`, `CoherentElement`, `ElementProps`, ...) are generated from this schema. `JsonCoherentNode` and the other `Json*` types are exactly what the schema accepts; the plain names add what only JavaScript has (functions, components, `undefined`, trusted content). Validate a model's output with the schema before rendering it even when the schema was passed as its structured-output `format`: grammar converters (llama.cpp's, which Ollama uses) ignore keywords such as `propertyNames`, `minProperties` and `maxProperties`, so a constrained model can still produce a tree the schema refuses. Validation is not sanitization either: render a tree from untrusted input with the untrusted render mode as well.
 
 ## Exports overview
 

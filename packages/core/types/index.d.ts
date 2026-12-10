@@ -6,7 +6,7 @@
  */
 
 // Re-export strict element types.
-export * from './elements';
+export * from './elements.js';
 
 // ============================================================================
 // Node Types
@@ -16,7 +16,7 @@ export * from './elements';
 // generated from schema/coherent-node.schema.json: edit the schema, or
 // runtime.d.ts for JavaScript-only values, then run `pnpm types:generate`.
 
-export * from './node.generated';
+export * from './node.generated.js';
 export type {
   RuntimeCoherentNode,
   RuntimeElementValue,
@@ -25,8 +25,8 @@ export type {
   RuntimeHtmlContent,
   RuntimeClassValue,
   RuntimeStyleValue,
-} from './runtime';
-import type { CoherentNode, CoherentElement, ElementProps, Scalar, TextContent } from './node.generated';
+} from './runtime.js';
+import type { CoherentNode, CoherentElement, ElementProps, Scalar, TextContent } from './node.generated.js';
 
 /** Primitive values that can be rendered as HTML */
 export type Primitive = Scalar | undefined;

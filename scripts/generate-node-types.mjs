@@ -295,7 +295,7 @@ export function generate(schema) {
     ` * Json* types are exactly what the schema accepts. The plain names add the\n` +
     ` * JavaScript-only values declared in ./runtime.d.ts.\n` +
     ` */\n\n` +
-    `import type {\n${RUNTIME_EXTENSIONS.map((d) => `  Runtime${d},`).join('\n')}\n} from './runtime';\n\n` +
+    `import type {\n${RUNTIME_EXTENSIONS.map((d) => `  Runtime${d},`).join('\n')}\n} from './runtime.js';\n\n` +
     `// ${'='.repeat(76)}\n// Runtime types: what render() accepts from JavaScript\n// ${'='.repeat(76)}\n\n` +
     emitFlavor(defs, { prefix: '', runtime: true }) +
     `// ${'='.repeat(76)}\n// JSON types: what the schema accepts\n// ${'='.repeat(76)}\n\n` +

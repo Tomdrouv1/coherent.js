@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://unpkg.com/@coherent.js/core/schema/coherent-node.schema.json",
   "title": "Coherent.js node",
-  "description": "A tree that render() accepts, limited to what JSON can carry: no functions, lazy values or trusted-content markers. The TypeScript types in types/node.generated.d.ts are generated from this file (pnpm types:generate); the runtime-only additions live in types/runtime.d.ts.",
+  "description": "A tree that render() accepts, limited to what JSON can carry: no functions, lazy values or trusted-content markers. The TypeScript types in types/node.generated.d.ts are generated from this file (pnpm types:generate); the runtime-only additions live in types/runtime.d.ts. JSON Schema can't bound nesting depth: render() refuses trees nested deeper than its maxDepth option (100 by default).",
   "$ref": "#/$defs/CoherentNode",
   "$defs": {
     "CoherentNode": {

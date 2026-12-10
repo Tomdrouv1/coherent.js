@@ -15,7 +15,7 @@ import type {
   RuntimeHtmlContent,
   RuntimeClassValue,
   RuntimeStyleValue,
-} from './runtime';
+} from './runtime.js';
 
 // ============================================================================
 // Runtime types: what render() accepts from JavaScript

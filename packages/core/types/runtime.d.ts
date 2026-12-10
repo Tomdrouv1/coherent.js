@@ -14,13 +14,13 @@ import type {
   ElementValue,
   ClassValue,
   Scalar,
-} from './node.generated';
+} from './node.generated.js';
 import type {
   CoherentComponent,
   ContextProvider,
   TrustedContent,
-} from './index';
-import type { StrictCoherentElement } from './elements';
+} from './index.js';
+import type { StrictCoherentElement } from './elements.js';
 
 /**
  * Functions are called with no arguments and their result rendered;
