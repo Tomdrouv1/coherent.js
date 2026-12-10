@@ -30,11 +30,13 @@
             "pattern": "^/[^\\s?#]*$"
           },
           "methods": {
-            "description": "GET when the route has a view or a load, POST when it has an action.",
+            "description": "GET when the route has a view, a load or events, POST when it has an action.",
             "type": "array",
             "minItems": 1,
             "maxItems": 2,
-            "items": { "enum": ["GET", "POST"] }
+            "items": {
+              "enum": ["GET", "POST"]
+            }
           },
           "params": {
             "description": "JSON Schema of the path parameters. Values are coerced from strings.",
@@ -44,11 +46,17 @@
             "description": "JSON Schema of the submitted form or JSON body. Needs POST.",
             "type": "object"
           },
+          "events": {
+            "description": "The route streams server-sent events on GET (text/event-stream). Needs GET.",
+            "const": true
+          },
           "meta": {
             "description": "Free JSON. title is the page title.",
             "type": "object",
             "properties": {
-              "title": { "type": "string" }
+              "title": {
+                "type": "string"
+              }
             }
           }
         }

@@ -7,11 +7,13 @@
 
 == . ==
 BODY_ID
+DEFER_SCRIPT_HASH
 HttpError
 LOCATION_HEADER
 REDIRECT_HEADER
 TITLE_HEADER
 auth
+channel
 createApp
 fail
 httpError

@@ -54,7 +54,7 @@ export function toNodeHandler(app, { origin, fallthrough = true } = {}) {
         next();
         return;
       }
-      const response = await app.fetch(toRequest(req, origin));
+      const response = await app.fetch(toRequest(req, origin, res));
       await send(res, response, req.method === 'HEAD');
     } catch (error) {
       if (typeof next === 'function') {
@@ -69,8 +69,15 @@ export function toNodeHandler(app, { origin, fallthrough = true } = {}) {
   };
 }
 
-/** @param {import('node:http').IncomingMessage} req */
-export function toRequest(req, origin) {
+/**
+ * @param {import('node:http').IncomingMessage} req
+ * @param {string} [origin]
+ * @param {import('node:http').ServerResponse} [res] - when given, the
+ *   request's signal also aborts when the client closes the connection before
+ *   the response ends (a GET's request is complete at once, so the request
+ *   alone cannot tell: an event stream needs this).
+ */
+export function toRequest(req, origin, res) {
   const base = origin ?? `http://${req.headers.host ?? 'localhost'}`;
   const url = new URL(req.url ?? '/', base);
   const headers = new Headers();
@@ -82,6 +89,9 @@ export function toRequest(req, origin) {
   const controller = new globalThis.AbortController();
   req.on('close', () => {
     if (!req.complete) controller.abort();
+  });
+  res?.on('close', () => {
+    if (!res.writableFinished) controller.abort();
   });
   return new Request(url, {
     method: req.method,
@@ -105,6 +115,32 @@ export async function send(res, response, head = false) {
     res.end();
     return;
   }
-  for await (const chunk of response.body) res.write(chunk);
-  res.end();
+  // Stop reading when the client is gone (an endless event stream would
+  // otherwise run forever), and wait for 'drain' when the socket is full.
+  const reader = response.body.getReader();
+  let gone = false;
+  const closed = new Promise((resolve) =>
+    res.once('close', () => {
+      gone = true;
+      resolve({ done: true });
+    })
+  );
+  try {
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), closed]);
+      if (done || gone) break;
+      if (!res.write(value)) {
+        await Promise.race([
+          new Promise((resolve) => res.once('drain', resolve)),
+          closed,
+        ]);
+      }
+    }
+  } finally {
+    if (gone) {
+      reader.cancel().catch(() => {});
+    } else {
+      res.end();
+    }
+  }
 }

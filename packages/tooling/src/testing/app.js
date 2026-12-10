@@ -31,6 +31,7 @@ export function createAppClient(app, { origin = 'http://localhost' } = {}) {
       partial = false,
       referer,
       headers: extra,
+      stream = false,
     } = options;
     const headers = new Headers(extra);
     if (cookies.size > 0) {
@@ -80,13 +81,14 @@ export function createAppClient(app, { origin = 'http://localhost' } = {}) {
       response,
       status: response.status,
       headers: response.headers,
-      text: await response.text(),
+      // An event stream never ends: with `stream`, read response.body yourself.
+      text: stream ? undefined : await response.text(),
     };
   }
 
   return {
     request,
-    /** GET a path. Options: partial, referer, headers. */
+    /** GET a path. Options: partial, referer, headers, stream. */
     get: (path, options) => request(path, { ...options, method: 'GET' }),
     /** POST a form (an object or FormData) as a browser would. */
     post: (path, form = {}, options) => request(path, { ...options, form }),

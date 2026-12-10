@@ -7,6 +7,9 @@ import {
   requireUser,
   memoryStore,
   validateManifest,
+  channel,
+  partial,
+  DEFER_SCRIPT_HASH,
 } from '@coherent.js/app';
 import { serve, toNodeHandler } from '@coherent.js/app/node';
 
@@ -66,3 +69,30 @@ void handler;
 
 // @ts-expect-error unknown route keys are refused
 createApp({ routes: [{ path: '/', lod: () => null }] });
+
+// Deferred parts and server-sent events.
+const updates = channel<number>();
+createApp<{ db: Db }>({
+  routes: [
+    {
+      path: '/live',
+      load: () => ({ slow: Promise.resolve(42) }),
+      view: (ctx) =>
+        ctx.defer(
+          ctx.data.slow as Promise<number>,
+          (n) => ({ p: { text: String(n.toFixed(0)) } }),
+          { fallback: 'Loading…', error: (e: unknown) => String(e) }
+        ),
+      async *events(ctx) {
+        yield 'hello';
+        yield { event: 'tick', data: { n: 1 }, id: 1 };
+        for await (const n of updates.subscribe(ctx.signal)) {
+          yield partial('count', { span: { text: String(n) } });
+        }
+      },
+    },
+  ],
+});
+updates.publish(1);
+const csp: string = `script-src 'self' ${DEFER_SCRIPT_HASH}`;
+void csp;

@@ -93,6 +93,13 @@ res.end();
 | `data-coherent-reset` (on such a form)             | clear the form once the request succeeded                    |
 | `data-coherent-trigger="load"` (with `-get`)       | request at once; the content is the fallback (server island) |
 | `data-coherent-morph="skip"`                       | morphing leaves this element alone (e.g. a hydrated island)  |
+| `data-coherent-events="/url"`                      | listen to the URL's server-sent events, apply `partial` ones |
+
+`data-coherent-events` opens an `EventSource` (an empty value means the
+current page) and applies each event named `partial` as a partial response.
+The stream closes when its element leaves the page, so a partial navigation
+to another page ends it. `@coherent.js/app` routes produce these with
+`events` (see the app README).
 
 Forms are sent as a native submit would be: `action`, `method` and
 `enctype`, overridden by the submit button's `formaction`, `formmethod` and

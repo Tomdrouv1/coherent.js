@@ -3,7 +3,7 @@
  * answers Web-standard Fetch requests.
  */
 
-import type { RuntimeCoherentNode } from '@coherent.js/core';
+import type { RuntimeCoherentNode, PartialNode } from '@coherent.js/core';
 
 export { partial } from '@coherent.js/core';
 
@@ -43,6 +43,24 @@ export type Context<Extra extends object = Record<string, unknown>> = Extra & {
   isPartial: boolean;
   /** Added to the final response (Set-Cookie is appended). */
   headers: Headers;
+  /** Aborted when the client goes away: pass it to what an events generator awaits. */
+  signal: AbortSignal;
+  /**
+   * Render a slow part of the page later: returns a placeholder (the
+   * fallback), and streams `view(value)` into it once `promise` settles.
+   * Without JavaScript in the browser the fallback stays.
+   */
+  defer<T>(
+    promise: T | Promise<T>,
+    view: (value: Awaited<T>) => View | string,
+    options?: {
+      fallback?: View | string;
+      /** Element of the placeholder, default 'div'. */
+      tag?: string;
+      /** Rendered when the promise rejects or view throws (default: nothing). */
+      error?: View | string | ((error: unknown) => View | string);
+    }
+  ): View;
   /** What load() returned. */
   data: Record<string, any>;
   form: FormState;
@@ -84,9 +102,24 @@ export interface Route<Extra extends object = any> {
   input?: JsonSchema;
   /** Answers POST: return redirect(), fail(), partials, a Response or data. */
   action?: (ctx: Context<Extra>) => unknown | Promise<unknown>;
+  /**
+   * Server-sent events on GET (for requests that accept text/event-stream
+   * when the route also has a view). Yield partial() nodes, strings or
+   * events; stop when ctx.signal aborts.
+   */
+  events?: (
+    ctx: Context<Extra>
+  ) => AsyncIterable<ServerEvent> | Promise<AsyncIterable<ServerEvent>>;
   /** Free JSON published in the manifest. `title` is the page title. */
   meta?: { title?: string; [key: string]: unknown };
 }
+
+/** What an events generator yields. */
+export type ServerEvent =
+  | PartialNode
+  | PartialNode[]
+  | string
+  | { event?: string; data: unknown; id?: string | number; retry?: number };
 
 export interface AppDefinition<Extra extends object = any> {
   routes: Route<Extra>[];
@@ -110,6 +143,7 @@ export interface ManifestRoute {
   methods: Array<'GET' | 'POST'>;
   params?: JsonSchema;
   input?: JsonSchema;
+  events?: true;
   meta?: { title?: string; [key: string]: unknown };
 }
 
@@ -188,6 +222,23 @@ export function session(options: {
 export function auth(adapter: {
   findUser(id: any, ctx: Context): unknown | Promise<unknown>;
 }): Middleware;
+
+export interface Channel<T = unknown> {
+  publish(message: T): void;
+  /** Messages published from now on, until signal aborts or the loop breaks. */
+  subscribe(signal?: AbortSignal): AsyncIterable<T>;
+  readonly size: number;
+}
+
+/**
+ * In-process publish/subscribe for events generators. One process only:
+ * replace it with the same two methods over Redis or Postgres NOTIFY when
+ * the app runs on several instances.
+ */
+export function channel<T = unknown>(options?: { buffer?: number }): Channel<T>;
+
+/** CSP source that allows the inline script of ctx.defer(): script-src 'self' <hash>. */
+export const DEFER_SCRIPT_HASH: string;
 
 /** Redirects anonymous visitors to loginPath?next=<path>. */
 export function requireUser(options?: { loginPath?: string }): Middleware;

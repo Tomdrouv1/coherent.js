@@ -105,6 +105,89 @@ focus, scroll and typed text survive. Three headers complete it:
 
 Without JavaScript the same routes serve full pages and real redirects.
 
+## Slow parts of a page: `ctx.defer()`
+
+```js
+{
+  path: '/products/:id',
+  // Not awaited: the page does not wait for the reviews.
+  load: async ({ params }) => ({
+    product: await getProduct(params.id),
+    reviews: getReviews(params.id),
+  }),
+  view: (ctx) => ({ main: { children: [
+    ProductCard(ctx.data.product),
+    ctx.defer(ctx.data.reviews, Reviews, {
+      fallback: { p: { text: 'Loading reviews…' } },
+      error: { p: { text: 'Reviews are unavailable.' } },
+    }),
+  ] } }),
+}
+```
+
+The page is sent at once with the fallback in a placeholder. Each deferred
+part follows in the same response as soon as it settles, in the order they
+settle, as a partial and a small inline script that moves it into place. It
+works without `@coherent.js/client`, and on partial navigations the client
+applies the parts itself. A part that fails is reported to `onError` and
+renders its `error` option, or nothing: one slow service never breaks the
+page.
+
+- Without JavaScript in the browser the fallback stays: defer secondary
+  content, not the content the page is for.
+- The inline script is constant, so a Content-Security-Policy can allow it by
+  hash: `script-src 'self' ${DEFER_SCRIPT_HASH}`.
+- A promise created in `load` and left alone while `load` awaits something
+  else can reject unhandled before the view takes it, as in any JavaScript:
+  create the slow promises last.
+
+## Live updates: `events`
+
+A route's `events` is an async generator. A GET that accepts
+`text/event-stream` (EventSource sends it) gets what it yields as server-sent
+events; when the route has no view, every GET does.
+
+```js
+const changes = channel();
+
+{
+  path: '/todos',
+  view: TodosPage, // its root has data-coherent-events="/todos"
+  async action({ db, user, input }) {
+    await db.todos.create(user.id, input.title);
+    changes.publish(user.id);
+    return redirect('/todos');
+  },
+  async *events({ db, user, signal }) {
+    for await (const userId of changes.subscribe(signal)) {
+      if (userId === user.id) yield partial('todos', TodoList(await db.todos.list(user.id)));
+    }
+  },
+}
+```
+
+- Yield `partial()` nodes (sent as `partial` events, which
+  `data-coherent-events` in `@coherent.js/client/partial` applies), strings,
+  or `{ event, data, id, retry }` objects (non-string data is sent as JSON).
+- Middleware runs first, so `requireUser()` protects a stream like a page.
+- `ctx.signal` aborts when the client disconnects: pass it to whatever the
+  generator waits on. A comment is sent every 15 seconds so proxies keep the
+  connection open. On reconnection, `Last-Event-ID` is in
+  `ctx.request.headers`.
+- `channel()` is publish/subscribe inside one process. With several
+  instances, use anything with the same `publish` and `subscribe(signal)`
+  over Redis, Postgres `LISTEN/NOTIFY` and so on.
+
+### Why no WebSockets
+
+The Fetch API has no standard way for a server to accept a WebSocket: Deno
+has `Deno.upgradeWebSocket(request)`, Bun has `server.upgrade(request)`, and
+Node has no WebSocket server at all (it needs the `ws` package). A `socket`
+key would make the app runtime-specific and add a dependency. Server-sent
+events plus form posts cover live pages, notifications and progress; for a
+real two-way channel (a game, collaborative editing), attach `ws` to the
+same `node:http` server next to `toNodeHandler(app)`.
+
 ## Sessions and login
 
 `session({ secret, store, cookie, maxAge, sameSite, secure })` keeps a random
@@ -153,20 +236,21 @@ await browser.post('/register', { email: 'ada@example.com', password: 'correct h
 const { status, text } = await browser.get('/todos');
 ```
 
-The client keeps cookies and sends `Origin` on posts like a browser.
+The client keeps cookies and sends `Origin` on posts like a browser. Pass
+`stream: true` to read an event stream from `response.body` yourself.
 
 ## Demo
 
 `demo/` is a todo app with accounts: sign up, log in, create, toggle and
-delete todos with partial updates, and the same flows without JavaScript.
+delete todos with partial updates, the same flows without JavaScript, and
+the list kept in sync across a user's tabs with server-sent events.
 Run it with `pnpm build && pnpm --filter @coherent.js/app demo`; its tests
 are in `test/demo.test.js`.
 
 ## Limits
 
 - One action per route: several forms on a page post to several routes.
-- No streaming, Server-Sent Events or WebSockets in `{ load, view }`; a route
-  can still return any Response.
+- No WebSockets (see above); a route can still return any Response.
 - Uploads are read in memory, up to `maxBodySize`.
 - `meta`, `params` and `input` must be plain JSON, since the manifest
   publishes them: write regular expressions as strings.

@@ -462,6 +462,62 @@ function fakeFormData(entries) {
 }
 
 describe('enablePartials()', () => {
+  it('applies the partial events of data-coherent-events streams and closes them with their element', () => {
+    dom.mount(
+      '<div id="page"><ul id="todos" data-coherent-events="/todos"></ul></div>'
+    );
+    const sources = [];
+    class FakeEventSource {
+      constructor(url) {
+        this.url = url;
+        this.listeners = {};
+        this.closed = false;
+        sources.push(this);
+      }
+      addEventListener(type, fn) {
+        this.listeners[type] = fn;
+      }
+      close() {
+        this.closed = true;
+      }
+      emit(type, data) {
+        this.listeners[type]?.({ data });
+      }
+    }
+    const off = enablePartials({ EventSource: FakeEventSource });
+    expect(sources.map((s) => s.url)).toEqual(['/todos']);
+
+    sources[0].emit(
+      'partial',
+      render(
+        partial(
+          'todos',
+          { li: { id: 'milk', text: 'Milk' } },
+          { swap: 'append' }
+        )
+      )
+    );
+    expect($('todos').innerHTML).toBe('<li id="milk">Milk</li>');
+
+    // A stream that replaces the list removes the element: its stream closes,
+    // and the new element's stream opens.
+    sources[0].emit(
+      'partial',
+      render(
+        partial(
+          'page',
+          { ul: { id: 'other', 'data-coherent-events': '/other' } },
+          { swap: 'inner' }
+        )
+      )
+    );
+    expect(sources[0].closed).toBe(true);
+    expect(sources.map((s) => s.url)).toEqual(['/todos', '/other']);
+
+    off();
+    expect(sources[1].closed).toBe(true);
+  });
+
   it('requests data-coherent-get / -post on click and marks the element busy', async () => {
     dom.mount(
       '<div><button id="add" data-coherent-post="/add"><span id="label">Add</span></button></div>'

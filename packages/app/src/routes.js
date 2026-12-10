@@ -14,6 +14,8 @@
  *     view: (ctx) => tree,         // ctx.data, ctx.form
  *     input: { ... },              // JSON Schema of the submitted form
  *     action: async (ctx) => ...,  // ctx.input, validated
+ *     events: async function* (ctx) { yield partial(...) },
+ *                                  // server-sent events on GET
  *     meta: { ... },               // free JSON, kept in the manifest
  *   }
  */
@@ -26,9 +28,10 @@ const ROUTE_KEYS = new Set([
   'view',
   'input',
   'action',
+  'events',
   'meta',
 ]);
-const FUNCTION_KEYS = ['load', 'view', 'action'];
+const FUNCTION_KEYS = ['load', 'view', 'action', 'events'];
 const SCHEMA_KEYS = ['params', 'input'];
 
 /**
@@ -85,8 +88,10 @@ export function compileRoute(route, index) {
       throw new TypeError(`${where}: meta.title must be a string`);
     }
   }
-  if (!route.view && !route.load && !route.action) {
-    throw new TypeError(`${where}: a route needs a view, a load or an action`);
+  if (!route.view && !route.load && !route.action && !route.events) {
+    throw new TypeError(
+      `${where}: a route needs a view, a load, an action or events`
+    );
   }
   if (route.input && !route.action) {
     throw new TypeError(`${where}: input without an action is never used`);
