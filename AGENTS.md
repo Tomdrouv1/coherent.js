@@ -28,7 +28,7 @@ Primary packages (examples, not exhaustive):
 - Use Node 22.12+ only (the `engines` floor of every package).
 - Use pnpm for all installs and scripts; do not use npm/yarn.
 - ESM only: prefer `import`/`export`; avoid `require()` outside of `dist/*` or scripts that explicitly support CJS.
-- Respect conditional exports: `@coherent.js/core` maps `development` to `./src/index.js` and production to `./dist/*`. Dev tooling may import from `src` directly.
+- Package `exports` point only at the built `./dist/*` (there is no `development` condition: `src/` is not published). Tests run against sources without a build because Vitest aliases `@coherent.js/*` to `packages/<pkg>/src` (`coherentSources()` in `vitest.shared.js`).
 
 Install at the repo root:
 ```bash
@@ -109,7 +109,7 @@ Coverage output:
 - Keep changes minimal and surgical. Avoid broad refactors unless explicitly requested.
 - Match existing code style: ESM imports, prefer `const`, `eqeqeq`, no `eval` or implied eval, no `new Function`.
 - Do not edit `dist/` artifact files or generated coverage/output directories.
-- Respect conditional exports in `@coherent.js/core`: tests and website dev flows may import `src` via development export mapping.
+- Don't reintroduce a `development` (or `source`) export condition pointing at `src/`: it broke Vite/Vitest consumers because `src/` is not in the npm tarballs. Tests reach sources through the Vitest alias instead.
 - When adding tests, prefer placing them under `packages/<pkg>/test/` unless there's a compelling reason to colocate.
 - Reset mocks/state between tests; avoid `global.*` leaks.
 - If touching client-side utilities, add browser shims in tests as needed; default environment is Node.
@@ -186,6 +186,7 @@ Don't:
 - Don't modify `dist/`, `coverage/`, or generated outputs.
 - Don't rely on cross-suite globals or shared state.
 - Don't switch package manager or Node version requirements.
+- Don't bump versions by hand. Add a changeset (`pnpm changeset`): the twelve public `@coherent.js/*` packages share one version (`fixed` in `.changeset/config.json`), and publishing runs from a GitHub release. The root `package.json` is private and has no version; `packages/core/package.json` holds the current one.
 
 ## References
 
