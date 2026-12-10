@@ -44,6 +44,13 @@ export default [
                 URLSearchParams: 'readonly',
                 WebSocket: 'readonly',
                 Response: 'readonly',
+                // Web platform APIs, global in Node 22 and browsers
+                Request: 'readonly',
+                Headers: 'readonly',
+                FormData: 'readonly',
+                ReadableStream: 'readonly',
+                TextEncoder: 'readonly',
+                TextDecoder: 'readonly',
                 // Browser globals (for universal code)
                 window: 'readonly',
                 document: 'readonly',

@@ -57,6 +57,15 @@ hmrClient
 moduleTracker
 stateCapturer
 
+== ./partial ==
+PARTIAL_HEADER
+applyPartials
+createPartialSplitter
+enablePartials
+fetchPartial
+morph
+morphChildren
+
 == ./router ==
 createRouter
 router

@@ -21,6 +21,11 @@ const KEPT = [
   'createErrorBoundary',
   'validateComponent',
   'VERSION',
+  // Server-driven partial updates (#212)
+  'partial',
+  'isPartialRequest',
+  'renderPartialStream',
+  'PARTIAL_HEADER',
 ];
 
 const isDeprecated = (value) =>

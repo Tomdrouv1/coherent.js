@@ -16,6 +16,7 @@ GlobalErrorHandler
 HTMLNestingError
 Island
 LIFECYCLE_PHASES
+PARTIAL_HEADER
 VERSION
 cacheManager
 checkPeerDependencies
@@ -62,6 +63,7 @@ initializeDOMIntegration
 isCoherentComponent
 isCoherentObject
 isLazy
+isPartialRequest
 isPeerDependencyAvailable
 isTrustedContent
 isValidAttributeName
@@ -75,11 +77,13 @@ normalizeChildren
 off
 on
 once
+partial
 performanceMonitor
 registerAction
 registerComponent
 render
 renderComponentFactory
+renderPartialStream
 renderToStream
 renderWithMonitoring
 renderWithTemplate
