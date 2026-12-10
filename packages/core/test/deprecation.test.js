@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import * as core from '../src/index.js';
 import {
   deprecate,
@@ -124,5 +126,26 @@ describe('core v3 deprecations', () => {
       process.emitWarning = original;
       warn.mockRestore();
     }
+  });
+  it('lets a bundler drop the deprecated exports when only render is used', async () => {
+    // Each wrapper is a top-level call; without the PURE annotation (and
+    // with the hints read from an object) importing render() alone pulled
+    // in the whole component system, event bus and caches.
+    const index = fileURLToPath(new URL('../src/index.js', import.meta.url));
+    const result = await build({
+      stdin: {
+        contents: `import { render } from ${JSON.stringify(index)}; console.log(render({ p: 'x' }));`,
+        resolveDir: process.cwd(),
+      },
+      bundle: true,
+      minify: true,
+      write: false,
+      platform: 'node',
+      format: 'esm',
+      logLevel: 'silent',
+    });
+    const code = result.outputFiles[0].text;
+    expect(code).not.toMatch(/will be removed from @coherent\.js\/core/);
+    expect(code).not.toMatch(/beforeCreate/);
   });
 });

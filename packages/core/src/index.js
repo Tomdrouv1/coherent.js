@@ -444,64 +444,76 @@ export const VERSION =
 // first use (see utils/deprecation.js). Behaviour is unchanged.
 // ---------------------------------------------------------------------------
 
-const USE = {
-  component: 'Write the component as a function that returns a plain object.',
-  lifecycle:
-    'Server rendering has no lifecycle; mount behaviour belongs in @coherent.js/client.',
-  state: 'Use @coherent.js/state.',
-  memo: 'Use memo().',
-  lazy: 'Put a function in the tree instead: render() calls it.',
-  factory: "Write the plain object instead, e.g. { div: { text: 'Hi' } }.",
-  boundary: 'Use createErrorBoundary().',
-  events: 'Client-side events belong in @coherent.js/client.',
-  shadowDOM: 'Browser code belongs in @coherent.js/client.',
-  integration: 'Use the adapters in @coherent.js/integrations.',
-  internal: 'It is an internal helper and has no public replacement.',
-  monitor: 'Use the profiler in @coherent.js/devtools.',
-  stream: 'Consume renderToStream() with for await or Readable.from().',
-  default:
-    "Use named imports, e.g. import { render } from '@coherent.js/core'.",
-};
+// Replacement hints. Plain string constants, not object members: a member
+// read counts as a side effect, which would keep every deprecate() call
+// below (and the module it wraps) in bundles that only import render().
+const USE_COMPONENT =
+  'Write the component as a function that returns a plain object.';
+const USE_LIFECYCLE =
+  'Server rendering has no lifecycle; mount behaviour belongs in @coherent.js/client.';
+const USE_STATE = 'Use @coherent.js/state.';
+const USE_MEMO = 'Use memo().';
+const USE_LAZY = 'Put a function in the tree instead: render() calls it.';
+const USE_FACTORY =
+  "Write the plain object instead, e.g. { div: { text: 'Hi' } }.";
+const USE_BOUNDARY = 'Use createErrorBoundary().';
+const USE_EVENTS = 'Client-side events belong in @coherent.js/client.';
+const USE_SHADOWDOM = 'Browser code belongs in @coherent.js/client.';
+const USE_INTEGRATION = 'Use the adapters in @coherent.js/integrations.';
+const USE_INTERNAL = 'It is an internal helper and has no public replacement.';
+const USE_MONITOR = 'Use the profiler in @coherent.js/devtools.';
+const USE_STREAM =
+  'Consume renderToStream() with for await or Readable.from().';
+const USE_DEFAULT =
+  "Use named imports, e.g. import { render } from '@coherent.js/core'.";
 
 // Vue-like component class and registry
-export const Component = deprecate(
+export const Component = /* @__PURE__ */ deprecate(
   'Component',
   componentSystem.Component,
-  USE.component
+  USE_COMPONENT
 );
-export const createComponent = deprecate(
+export const createComponent = /* @__PURE__ */ deprecate(
   'createComponent',
   componentSystem.createComponent,
-  USE.component
+  USE_COMPONENT
 );
-export const defineComponent = deprecate(
+export const defineComponent = /* @__PURE__ */ deprecate(
   'defineComponent',
   componentSystem.defineComponent,
-  USE.component
+  USE_COMPONENT
 );
-export const registerComponent = deprecate(
+export const registerComponent = /* @__PURE__ */ deprecate(
   'registerComponent',
   componentSystem.registerComponent,
-  USE.component
+  USE_COMPONENT
 );
-export const getComponent = deprecate(
+export const getComponent = /* @__PURE__ */ deprecate(
   'getComponent',
   componentSystem.getComponent,
-  USE.component
+  USE_COMPONENT
 );
-export const getRegisteredComponents = deprecate(
+export const getRegisteredComponents = /* @__PURE__ */ deprecate(
   'getRegisteredComponents',
   componentSystem.getRegisteredComponents,
-  USE.component
+  USE_COMPONENT
 );
-export const createHOC = deprecate(
+export const createHOC = /* @__PURE__ */ deprecate(
   'createHOC',
   componentSystem.createHOC,
-  USE.component
+  USE_COMPONENT
 );
-export const hoc = deprecate('hoc', composition.hoc, USE.component);
-export const compose = deprecate('compose', composition.compose, USE.component);
-export const fp = deprecate(
+export const hoc = /* @__PURE__ */ deprecate(
+  'hoc',
+  composition.hoc,
+  USE_COMPONENT
+);
+export const compose = /* @__PURE__ */ deprecate(
+  'compose',
+  composition.compose,
+  USE_COMPONENT
+);
+export const fp = /* @__PURE__ */ deprecate(
   'fp',
   {
     /** Curried map: fp.map(fn)(array) */
@@ -509,316 +521,344 @@ export const fp = deprecate(
       return (array) => array.map(fn);
     },
   },
-  USE.component
+  USE_COMPONENT
 );
 
 // Lifecycle
-export const ComponentLifecycle = deprecate(
+export const ComponentLifecycle = /* @__PURE__ */ deprecate(
   'ComponentLifecycle',
   lifecycle.ComponentLifecycle,
-  USE.lifecycle
+  USE_LIFECYCLE
 );
-export const LIFECYCLE_PHASES = deprecate(
+export const LIFECYCLE_PHASES = /* @__PURE__ */ deprecate(
   'LIFECYCLE_PHASES',
   lifecycle.LIFECYCLE_PHASES,
-  USE.lifecycle
+  USE_LIFECYCLE
 );
-export const withLifecycle = deprecate(
+export const withLifecycle = /* @__PURE__ */ deprecate(
   'withLifecycle',
   lifecycle.withLifecycle,
-  USE.lifecycle
+  USE_LIFECYCLE
 );
-export const createLifecycleHooks = deprecate(
+export const createLifecycleHooks = /* @__PURE__ */ deprecate(
   'createLifecycleHooks',
   lifecycle.createLifecycleHooks,
-  USE.lifecycle
+  USE_LIFECYCLE
 );
-export const useHooks = deprecate(
+export const useHooks = /* @__PURE__ */ deprecate(
   'useHooks',
   lifecycle.useHooks,
-  USE.lifecycle
+  USE_LIFECYCLE
 );
-export const lifecycleUtils = deprecate(
+export const lifecycleUtils = /* @__PURE__ */ deprecate(
   'lifecycleUtils',
   lifecycle.componentUtils,
-  USE.lifecycle
+  USE_LIFECYCLE
 );
 
 // State
-export const withState = deprecate(
+export const withState = /* @__PURE__ */ deprecate(
   'withState',
   componentSystem.withState,
-  USE.state
+  USE_STATE
 );
-export const withStateUtils = deprecate(
+export const withStateUtils = /* @__PURE__ */ deprecate(
   'withStateUtils',
   componentSystem.withStateUtils,
-  USE.state
+  USE_STATE
 );
-export const createStateManager = deprecate(
+export const createStateManager = /* @__PURE__ */ deprecate(
   'createStateManager',
   componentSystem.createStateManager,
-  USE.state
+  USE_STATE
 );
 
 // Memoization other than memo()
-export const memoComponent = deprecate(
+export const memoComponent = /* @__PURE__ */ deprecate(
   'memoComponent',
   componentSystem.memoComponent,
-  USE.memo
+  USE_MEMO
 );
-export const memoize = deprecate('memoize', componentCache.memoize, USE.memo);
-export const ComponentCache = deprecate(
+export const memoize = /* @__PURE__ */ deprecate(
+  'memoize',
+  componentCache.memoize,
+  USE_MEMO
+);
+export const ComponentCache = /* @__PURE__ */ deprecate(
   'ComponentCache',
   componentCache.ComponentCache,
-  USE.memo
+  USE_MEMO
 );
-export const createComponentCache = deprecate(
+export const createComponentCache = /* @__PURE__ */ deprecate(
   'createComponentCache',
   componentCache.createComponentCache,
-  USE.memo
+  USE_MEMO
 );
-export const cacheManager = deprecate(
+export const cacheManager = /* @__PURE__ */ deprecate(
   'cacheManager',
   cacheManagerModule.cacheManager,
-  USE.memo
+  USE_MEMO
 );
-export const createCacheManager = deprecate(
+export const createCacheManager = /* @__PURE__ */ deprecate(
   'createCacheManager',
   cacheManagerModule.createCacheManager,
-  USE.memo
+  USE_MEMO
 );
 
 // Lazy values
-export const lazy = deprecate('lazy', componentSystem.lazy, USE.lazy);
-export const isLazy = deprecate('isLazy', componentSystem.isLazy, USE.lazy);
-export const evaluateLazy = deprecate(
+export const lazy = /* @__PURE__ */ deprecate(
+  'lazy',
+  componentSystem.lazy,
+  USE_LAZY
+);
+export const isLazy = /* @__PURE__ */ deprecate(
+  'isLazy',
+  componentSystem.isLazy,
+  USE_LAZY
+);
+export const evaluateLazy = /* @__PURE__ */ deprecate(
   'evaluateLazy',
   componentSystem.evaluateLazy,
-  USE.lazy
+  USE_LAZY
 );
 
 // Element factory
-export const createElement = deprecate(
+export const createElement = /* @__PURE__ */ deprecate(
   'createElement',
   objectFactory.createElement,
-  USE.factory
+  USE_FACTORY
 );
-export const createTextNode = deprecate(
+export const createTextNode = /* @__PURE__ */ deprecate(
   'createTextNode',
   objectFactory.createTextNode,
-  USE.factory
+  USE_FACTORY
 );
-export const h = deprecate('h', objectFactory.h, USE.factory);
+export const h = /* @__PURE__ */ deprecate('h', objectFactory.h, USE_FACTORY);
 
 // Error boundary variants
-export const createErrorFallback = deprecate(
+export const createErrorFallback = /* @__PURE__ */ deprecate(
   'createErrorFallback',
   errorBoundary.createErrorFallback,
-  USE.boundary
+  USE_BOUNDARY
 );
-export const withErrorBoundary = deprecate(
+export const withErrorBoundary = /* @__PURE__ */ deprecate(
   'withErrorBoundary',
   errorBoundary.withErrorBoundary,
-  USE.boundary
+  USE_BOUNDARY
 );
-export const createAsyncErrorBoundary = deprecate(
+export const createAsyncErrorBoundary = /* @__PURE__ */ deprecate(
   'createAsyncErrorBoundary',
   errorBoundary.createAsyncErrorBoundary,
-  USE.boundary
+  USE_BOUNDARY
 );
-export const GlobalErrorHandler = deprecate(
+export const GlobalErrorHandler = /* @__PURE__ */ deprecate(
   'GlobalErrorHandler',
   errorBoundary.GlobalErrorHandler,
-  USE.boundary
+  USE_BOUNDARY
 );
-export const createGlobalErrorHandler = deprecate(
+export const createGlobalErrorHandler = /* @__PURE__ */ deprecate(
   'createGlobalErrorHandler',
   errorBoundary.createGlobalErrorHandler,
-  USE.boundary
+  USE_BOUNDARY
 );
 
 // Event system
-export const eventSystem = deprecate('eventSystem', events.default, USE.events);
-export const EventBus = deprecate('EventBus', events.EventBus, USE.events);
-export const createEventBus = deprecate(
+export const eventSystem = /* @__PURE__ */ deprecate(
+  'eventSystem',
+  events.default,
+  USE_EVENTS
+);
+export const EventBus = /* @__PURE__ */ deprecate(
+  'EventBus',
+  events.EventBus,
+  USE_EVENTS
+);
+export const createEventBus = /* @__PURE__ */ deprecate(
   'createEventBus',
   events.createEventBus,
-  USE.events
+  USE_EVENTS
 );
-export const globalEventBus = deprecate(
+export const globalEventBus = /* @__PURE__ */ deprecate(
   'globalEventBus',
   events.globalEventBus,
-  USE.events
+  USE_EVENTS
 );
-export const emit = deprecate('emit', events.emit, USE.events);
-export const emitSync = deprecate('emitSync', events.emitSync, USE.events);
-export const on = deprecate('on', events.on, USE.events);
-export const once = deprecate('once', events.once, USE.events);
-export const off = deprecate('off', events.off, USE.events);
-export const registerAction = deprecate(
+export const emit = /* @__PURE__ */ deprecate('emit', events.emit, USE_EVENTS);
+export const emitSync = /* @__PURE__ */ deprecate(
+  'emitSync',
+  events.emitSync,
+  USE_EVENTS
+);
+export const on = /* @__PURE__ */ deprecate('on', events.on, USE_EVENTS);
+export const once = /* @__PURE__ */ deprecate('once', events.once, USE_EVENTS);
+export const off = /* @__PURE__ */ deprecate('off', events.off, USE_EVENTS);
+export const registerAction = /* @__PURE__ */ deprecate(
   'registerAction',
   events.registerAction,
-  USE.events
+  USE_EVENTS
 );
-export const handleAction = deprecate(
+export const handleAction = /* @__PURE__ */ deprecate(
   'handleAction',
   events.handleAction,
-  USE.events
+  USE_EVENTS
 );
-export const DOMEventIntegration = deprecate(
+export const DOMEventIntegration = /* @__PURE__ */ deprecate(
   'DOMEventIntegration',
   events.DOMEventIntegration,
-  USE.events
+  USE_EVENTS
 );
-export const globalDOMIntegration = deprecate(
+export const globalDOMIntegration = /* @__PURE__ */ deprecate(
   'globalDOMIntegration',
   events.globalDOMIntegration,
-  USE.events
+  USE_EVENTS
 );
-export const initializeDOMIntegration = deprecate(
+export const initializeDOMIntegration = /* @__PURE__ */ deprecate(
   'initializeDOMIntegration',
   events.initializeDOMIntegration,
-  USE.events
+  USE_EVENTS
 );
-export const withEventBus = deprecate(
+export const withEventBus = /* @__PURE__ */ deprecate(
   'withEventBus',
   events.withEventBus,
-  USE.events
+  USE_EVENTS
 );
-export const withEventState = deprecate(
+export const withEventState = /* @__PURE__ */ deprecate(
   'withEventState',
   events.withEventState,
-  USE.events
+  USE_EVENTS
 );
-export const createActionHandlers = deprecate(
+export const createActionHandlers = /* @__PURE__ */ deprecate(
   'createActionHandlers',
   events.createActionHandlers,
-  USE.events
+  USE_EVENTS
 );
-export const createEventHandlers = deprecate(
+export const createEventHandlers = /* @__PURE__ */ deprecate(
   'createEventHandlers',
   events.createEventHandlers,
-  USE.events
+  USE_EVENTS
 );
-export const createEventComponent = deprecate(
+export const createEventComponent = /* @__PURE__ */ deprecate(
   'createEventComponent',
   events.createEventComponent,
-  USE.events
+  USE_EVENTS
 );
 
 // Shadow DOM
-export const shadowDOM = deprecate('shadowDOM', shadowDOMModule, USE.shadowDOM);
+export const shadowDOM = /* @__PURE__ */ deprecate(
+  'shadowDOM',
+  shadowDOMModule,
+  USE_SHADOWDOM
+);
 
 // Framework integration helpers
-export const renderWithMonitoring = deprecate(
+export const renderWithMonitoring = /* @__PURE__ */ deprecate(
   'renderWithMonitoring',
   renderUtils.renderWithMonitoring,
-  USE.integration
+  USE_INTEGRATION
 );
-export const renderWithTemplate = deprecate(
+export const renderWithTemplate = /* @__PURE__ */ deprecate(
   'renderWithTemplate',
   renderUtils.renderWithTemplate,
-  USE.integration
+  USE_INTEGRATION
 );
-export const renderComponentFactory = deprecate(
+export const renderComponentFactory = /* @__PURE__ */ deprecate(
   'renderComponentFactory',
   renderUtils.renderComponentFactory,
-  USE.integration
+  USE_INTEGRATION
 );
-export const isCoherentComponent = deprecate(
+export const isCoherentComponent = /* @__PURE__ */ deprecate(
   'isCoherentComponent',
   renderUtils.isCoherentComponent,
-  USE.integration
+  USE_INTEGRATION
 );
-export const createErrorResponse = deprecate(
+export const createErrorResponse = /* @__PURE__ */ deprecate(
   'createErrorResponse',
   renderUtils.createErrorResponse,
-  USE.integration
+  USE_INTEGRATION
 );
-export const isPeerDependencyAvailable = deprecate(
+export const isPeerDependencyAvailable = /* @__PURE__ */ deprecate(
   'isPeerDependencyAvailable',
   dependencyUtils.isPeerDependencyAvailable,
-  USE.integration
+  USE_INTEGRATION
 );
-export const importPeerDependency = deprecate(
+export const importPeerDependency = /* @__PURE__ */ deprecate(
   'importPeerDependency',
   dependencyUtils.importPeerDependency,
-  USE.integration
+  USE_INTEGRATION
 );
-export const createLazyIntegration = deprecate(
+export const createLazyIntegration = /* @__PURE__ */ deprecate(
   'createLazyIntegration',
   dependencyUtils.createLazyIntegration,
-  USE.integration
+  USE_INTEGRATION
 );
-export const checkPeerDependencies = deprecate(
+export const checkPeerDependencies = /* @__PURE__ */ deprecate(
   'checkPeerDependencies',
   dependencyUtils.checkPeerDependencies,
-  USE.integration
+  USE_INTEGRATION
 );
 
 // Tree and HTML internals
-export const isCoherentObject = deprecate(
+export const isCoherentObject = /* @__PURE__ */ deprecate(
   'isCoherentObject',
   isCoherentObjectImpl,
-  USE.internal
+  USE_INTERNAL
 );
-export const deepClone = deprecate(
+export const deepClone = /* @__PURE__ */ deprecate(
   'deepClone',
   deepCloneImpl,
   'Use structuredClone().'
 );
-export const hasChildren = deprecate(
+export const hasChildren = /* @__PURE__ */ deprecate(
   'hasChildren',
   objectUtils.hasChildren,
-  USE.internal
+  USE_INTERNAL
 );
-export const normalizeChildren = deprecate(
+export const normalizeChildren = /* @__PURE__ */ deprecate(
   'normalizeChildren',
   objectUtils.normalizeChildren,
-  USE.internal
+  USE_INTERNAL
 );
-export const isVoidElement = deprecate(
+export const isVoidElement = /* @__PURE__ */ deprecate(
   'isVoidElement',
   htmlUtils.isVoidElement,
-  USE.internal
+  USE_INTERNAL
 );
-export const formatAttributes = deprecate(
+export const formatAttributes = /* @__PURE__ */ deprecate(
   'formatAttributes',
   htmlUtils.formatAttributes,
-  USE.internal
+  USE_INTERNAL
 );
-export const isValidAttributeName = deprecate(
+export const isValidAttributeName = /* @__PURE__ */ deprecate(
   'isValidAttributeName',
   htmlUtils.isValidAttributeName,
-  USE.internal
+  USE_INTERNAL
 );
-export const validateNesting = deprecate(
+export const validateNesting = /* @__PURE__ */ deprecate(
   'validateNesting',
   nestingRules.validateNesting,
-  USE.internal
+  USE_INTERNAL
 );
-export const FORBIDDEN_CHILDREN = deprecate(
+export const FORBIDDEN_CHILDREN = /* @__PURE__ */ deprecate(
   'FORBIDDEN_CHILDREN',
   nestingRules.FORBIDDEN_CHILDREN,
-  USE.internal
+  USE_INTERNAL
 );
-export const HTMLNestingError = deprecate(
+export const HTMLNestingError = /* @__PURE__ */ deprecate(
   'HTMLNestingError',
   nestingRules.HTMLNestingError,
-  USE.internal
+  USE_INTERNAL
 );
 
 // Measurement and streaming helpers
-export const performanceMonitor = deprecate(
+export const performanceMonitor = /* @__PURE__ */ deprecate(
   'performanceMonitor',
   performanceMonitorImpl,
-  USE.monitor
+  USE_MONITOR
 );
-export const streamingUtils = deprecate(
+export const streamingUtils = /* @__PURE__ */ deprecate(
   'streamingUtils',
   streamingUtilsImpl,
-  USE.stream
+  USE_STREAM
 );
 
 // Default export: the same values under one object, itself deprecated in
@@ -894,4 +934,8 @@ const coherent = {
   VERSION,
 };
 
-export default deprecate('The default export', coherent, USE.default);
+export default /* @__PURE__ */ deprecate(
+  'The default export',
+  coherent,
+  USE_DEFAULT
+);
