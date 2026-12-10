@@ -3,11 +3,11 @@
  * Provides utilities for using Coherent.js with Next.js
  */
 
+import { render } from '@coherent.js/core';
 import {
-  render,
   performanceMonitor,
   renderComponentFactory,
-} from '@coherent.js/core';
+} from '../shared/core-internals.js';
 
 function missingPeer(packageName, integrationName, cause) {
   const error = new Error(

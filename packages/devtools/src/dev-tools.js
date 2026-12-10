@@ -10,11 +10,8 @@
  * the process alive or exits it.
  */
 
-import {
-  performanceMonitor,
-  validateComponent,
-  isCoherentObject,
-} from '@coherent.js/core';
+import { validateComponent } from '@coherent.js/core';
+import { performanceMonitor, isCoherentObject } from './core-internals.js';
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 

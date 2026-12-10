@@ -11,7 +11,10 @@
  */
 
 import fp from 'fastify-plugin';
-import { renderWithTemplate, renderComponentFactory } from '@coherent.js/core';
+import {
+  renderWithTemplate,
+  renderComponentFactory,
+} from '../shared/core-internals.js';
 
 /**
  * Fastify plugin implementation. Not exported directly — use the fp-wrapped

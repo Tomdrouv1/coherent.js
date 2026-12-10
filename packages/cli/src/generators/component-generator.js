@@ -78,22 +78,20 @@ function generateComponentContent(name, template) {
  * Generate basic component
  */
 function generateBasicComponent(name) {
-  return `import { createComponent } from '@coherent.js/core';
-
-/**
+  return `/**
  * ${name} component
  *
  * @param {Object} props - Component properties
  * @param {string} props.className - CSS class name
  * @param {Array|Object} props.children - Child elements
  */
-export const ${name} = createComponent(({ className = '', children, ...props }) => ({
+export const ${name} = ({ className = '', children, ...props }) => ({
   div: {
     className: \`${name.toLowerCase()} \${className}\`.trim(),
     children,
     ...props
   }
-}));
+});
 
 // Usage example:
 // ${name}({
@@ -109,9 +107,7 @@ export const ${name} = createComponent(({ className = '', children, ...props }) 
  * Generate functional component with business logic
  */
 function generateFunctionalComponent(name) {
-  return `import { createComponent } from '@coherent.js/core';
-
-/**
+  return `/**
  * ${name} - Functional component with business logic
  *
  * @param {Object} props - Component properties
@@ -119,7 +115,7 @@ function generateFunctionalComponent(name) {
  * @param {Function} props.onItemClick - Callback for item clicks
  * @param {string} props.className - CSS class name
  */
-export const ${name} = createComponent(({ items = [], onItemClick, className = '' }) => {
+export const ${name} = ({ items = [], onItemClick, className = '' }) => {
   // Business logic
   const processedItems = items.map((item, index) => ({
     ...item,
@@ -160,7 +156,7 @@ export const ${name} = createComponent(({ items = [], onItemClick, className = '
       ]
     }
   };
-});
+};
 
 // Usage example:
 // ${name}({
@@ -178,9 +174,7 @@ export const ${name} = createComponent(({ items = [], onItemClick, className = '
  * Generate interactive component with state
  */
 function generateInteractiveComponent(name) {
-  return `import { createComponent } from '@coherent.js/core';
-
-/**
+  return `/**
  * ${name} - Interactive component with state management
  *
  * @param {Object} props - Component properties
@@ -188,7 +182,7 @@ function generateInteractiveComponent(name) {
  * @param {Function} props.onChange - Change callback
  * @param {string} props.className - CSS class name
  */
-export const ${name} = createComponent(({
+export const ${name} = ({
   initialValue = '',
   onChange,
   className = '',
@@ -254,7 +248,7 @@ export const ${name} = createComponent(({
       ]
     }
   };
-});
+};
 
 // Usage example:
 // ${name}({
@@ -269,9 +263,7 @@ export const ${name} = createComponent(({
  * Generate layout component
  */
 function generateLayoutComponent(name) {
-  return `import { createComponent } from '@coherent.js/core';
-
-/**
+  return `/**
  * ${name} - Layout component for page structure
  *
  * @param {Object} props - Component properties
@@ -281,7 +273,7 @@ function generateLayoutComponent(name) {
  * @param {Object} props.footer - Footer content
  * @param {string} props.className - CSS class name
  */
-export const ${name} = createComponent(({
+export const ${name} = ({
   title = 'Page Title',
   children = [],
   header = null,
@@ -339,7 +331,7 @@ export const ${name} = createComponent(({
       }
     ]
   }
-}));
+});
 
 // Usage example:
 // ${name}({

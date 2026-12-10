@@ -6,63 +6,37 @@
  * @license MIT
  */
 
-// Performance monitoring
 import { readFileSync } from 'node:fs';
-import { performanceMonitor } from './performance/monitor.js';
-import { escapeHtml, createTrustedContent } from './core/html-utils.js';
+import { createTrustedContent } from './core/html-utils.js';
 
 // Unified HTML renderer
 import {
   render as renderWithHtmlRenderer,
   renderToStream as streamWithHtmlRenderer,
+  streamingUtils as streamingUtilsImpl,
 } from './rendering/html-renderer.js';
 
-// Component system imports
-import {
-  withState,
-  withStateUtils,
-  createStateManager,
-  createComponent,
-  defineComponent,
-  registerComponent,
-  getComponent,
-  getRegisteredComponents,
-  lazy,
-  isLazy,
-  evaluateLazy,
-  memo as memoWithOptions,
-} from './components/component-system.js';
+import { memo as memoWithOptions } from './components/component-system.js';
+import { deprecate } from './utils/deprecation.js';
 
-// Component lifecycle imports
-import {
-  ComponentLifecycle,
-  LIFECYCLE_PHASES,
-  withLifecycle,
-  createLifecycleHooks,
-  useHooks,
-  componentUtils as lifecycleUtils,
-} from './components/lifecycle.js';
-
-// Object factory imports
-import { createElement, createTextNode, h } from './core/object-factory.js';
-
-// Component cache imports
-import {
-  ComponentCache,
-  createComponentCache,
-  memoize,
-} from './performance/component-cache.js';
-
-// Error boundary imports
-import {
-  createErrorBoundary,
-  createErrorFallback,
-  withErrorBoundary,
-  createAsyncErrorBoundary,
-  GlobalErrorHandler,
-  createGlobalErrorHandler,
-} from './components/error-boundary.js';
-
+// Modules whose exports are deprecated in 2.x and leave core in 3.0. They
+// are imported as namespaces so that the public names below can be the
+// wrapped values.
+import * as componentSystem from './components/component-system.js';
+import * as lifecycle from './components/lifecycle.js';
+import * as objectFactory from './core/object-factory.js';
+import * as componentCache from './performance/component-cache.js';
+import * as cacheManagerModule from './performance/cache-manager.js';
+import * as errorBoundary from './components/error-boundary.js';
+import * as renderUtils from './utils/render-utils.js';
+import * as dependencyUtils from './utils/dependency-utils.js';
+import * as objectUtils from './core/object-utils.js';
+import * as htmlUtils from './core/html-utils.js';
+import * as nestingRules from './core/html-nesting-rules.js';
+import * as composition from './components/enhanced-composition.js';
+import * as events from './events/index.js';
+import * as shadowDOMModule from './shadow-dom.js';
+import { performanceMonitor as performanceMonitorImpl } from './performance/monitor.js';
 // CSS Scoping System (similar to Angular View Encapsulation)
 
 /**
@@ -231,7 +205,7 @@ export function dangerouslySetInnerContent(content) {
   return createTrustedContent(content);
 }
 
-export { isTrustedContent, isValidAttributeName } from './core/html-utils.js';
+export { isTrustedContent } from './core/html-utils.js';
 
 // Hydration attribute injection
 function injectHydrationAttributes(component, options) {
@@ -335,8 +309,6 @@ export function renderToStream(obj, options = {}) {
   return streamWithHtmlRenderer(component, rendererOptions);
 }
 
-export { streamingUtils } from './rendering/html-renderer.js';
-
 function collectStyleText(element, out = []) {
   if (Array.isArray(element)) {
     element.forEach((item) => collectStyleText(item, out));
@@ -402,92 +374,12 @@ function renderScopedComponent(component) {
   return scopedComponent;
 }
 
-// Component system - Re-export from component-system for unified API
-export {
-  Component,
-  withState,
-  withStateUtils,
-  createStateManager,
-  createComponent,
-  createHOC,
-  defineComponent,
-  memoComponent,
-  registerComponent,
-  getComponent,
-  getRegisteredComponents,
-  lazy,
-  isLazy,
-  evaluateLazy,
-} from './components/component-system.js';
+// ---------------------------------------------------------------------------
+// The core API kept in 3.0
+// ---------------------------------------------------------------------------
 
-// HTML utilities. escapeHtml is also imported below for the default export;
-// index.js used to carry a second copy that escaped ' as &#x27; instead of
-// &#39;, so the package shipped two different escapers.
-export {
-  escapeHtml,
-  isVoidElement,
-  formatAttributes,
-} from './core/html-utils.js';
-
-// Cache management
-export {
-  cacheManager,
-  createCacheManager,
-} from './performance/cache-manager.js';
-
-// Component lifecycle exports
-export {
-  ComponentLifecycle,
-  LIFECYCLE_PHASES,
-  withLifecycle,
-  createLifecycleHooks,
-  useHooks,
-  componentUtils as lifecycleUtils,
-} from './components/lifecycle.js';
-
-// Object factory exports
-export { createElement, createTextNode, h } from './core/object-factory.js';
-
-// Component cache exports
-export {
-  ComponentCache,
-  createComponentCache,
-  memoize,
-} from './performance/component-cache.js';
-
-// Error boundaries
-export {
-  createErrorBoundary,
-  createErrorFallback,
-  withErrorBoundary,
-  createAsyncErrorBoundary,
-  GlobalErrorHandler,
-  createGlobalErrorHandler,
-};
-
-export {
-  renderWithMonitoring,
-  renderWithTemplate,
-  renderComponentFactory,
-  isCoherentComponent,
-  createErrorResponse,
-} from './utils/render-utils.js';
-
-export {
-  isPeerDependencyAvailable,
-  importPeerDependency,
-  createLazyIntegration,
-  checkPeerDependencies,
-} from './utils/dependency-utils.js';
-
-export { hasChildren, normalizeChildren } from './core/object-utils.js';
-
-// HTML nesting validation exports
-export {
-  validateNesting,
-  FORBIDDEN_CHILDREN,
-  HTMLNestingError,
-} from './core/html-nesting-rules.js';
+export { escapeHtml } from './core/html-utils.js';
+export { createErrorBoundary } from './components/error-boundary.js';
 
 /**
  * Memoize a component (or any function). Each memoized function has its own
@@ -518,18 +410,18 @@ export function validateComponent(obj) {
   return true;
 }
 
-export function isCoherentObject(obj) {
+function isCoherentObjectImpl(obj) {
   return obj && typeof obj === 'object' && !Array.isArray(obj);
 }
 
-export function deepClone(obj) {
+function deepCloneImpl(obj) {
   if (obj === null || typeof obj !== 'object') return obj;
   if (obj instanceof Date) return new Date(obj);
-  if (Array.isArray(obj)) return obj.map(deepClone);
+  if (Array.isArray(obj)) return obj.map(deepCloneImpl);
 
   const cloned = {};
   for (const [key, value] of Object.entries(obj)) {
-    cloned[key] = deepClone(value);
+    cloned[key] = deepCloneImpl(value);
   }
   return cloned;
 }
@@ -545,77 +437,392 @@ export const VERSION =
         readFileSync(new URL('../package.json', import.meta.url), 'utf8')
       ).version;
 
-// Performance monitoring export
-export { performanceMonitor };
+// ---------------------------------------------------------------------------
+// Deprecated in 2.x, removed in 3.0
+//
+// Each value is the original behind a Proxy that warns once per process on
+// first use (see utils/deprecation.js). Behaviour is unchanged.
+// ---------------------------------------------------------------------------
 
-// Shadow DOM exports
-export { shadowDOM };
-
-// Import Shadow DOM functionality
-import * as shadowDOM from './shadow-dom.js';
-
-// Event system imports and exports
-import eventSystemDefault, {
-  EventBus,
-  createEventBus,
-  globalEventBus,
-  emit,
-  emitSync,
-  on,
-  once,
-  off,
-  registerAction,
-  handleAction,
-  DOMEventIntegration,
-  globalDOMIntegration,
-  initializeDOMIntegration,
-  withEventBus,
-  withEventState,
-  createActionHandlers,
-  createEventHandlers,
-  createEventComponent,
-} from './events/index.js';
-
-export {
-  eventSystemDefault as eventSystem,
-  EventBus,
-  createEventBus,
-  globalEventBus,
-  emit,
-  emitSync,
-  on,
-  once,
-  off,
-  registerAction,
-  handleAction,
-  DOMEventIntegration,
-  globalDOMIntegration,
-  initializeDOMIntegration,
-  withEventBus,
-  withEventState,
-  createActionHandlers,
-  createEventHandlers,
-  createEventComponent,
+const USE = {
+  component: 'Write the component as a function that returns a plain object.',
+  lifecycle:
+    'Server rendering has no lifecycle; mount behaviour belongs in @coherent.js/client.',
+  state: 'Use @coherent.js/state.',
+  memo: 'Use memo().',
+  lazy: 'Put a function in the tree instead: render() calls it.',
+  factory: "Write the plain object instead, e.g. { div: { text: 'Hi' } }.",
+  boundary: 'Use createErrorBoundary().',
+  events: 'Client-side events belong in @coherent.js/client.',
+  shadowDOM: 'Browser code belongs in @coherent.js/client.',
+  integration: 'Use the adapters in @coherent.js/integrations.',
+  internal: 'It is an internal helper and has no public replacement.',
+  monitor: 'Use the profiler in @coherent.js/devtools.',
+  stream: 'Consume renderToStream() with for await or Readable.from().',
+  default:
+    "Use named imports, e.g. import { render } from '@coherent.js/core'.",
 };
 
-// Enhanced FP composition tools
-export { hoc, compose } from './components/enhanced-composition.js';
-
-/**
- * Functional programming utilities
- */
-export const fp = {
-  /**
-   * Curried map: fp.map(fn)(array)
-   */
-  map(fn) {
-    return (array) => array.map(fn);
+// Vue-like component class and registry
+export const Component = deprecate(
+  'Component',
+  componentSystem.Component,
+  USE.component
+);
+export const createComponent = deprecate(
+  'createComponent',
+  componentSystem.createComponent,
+  USE.component
+);
+export const defineComponent = deprecate(
+  'defineComponent',
+  componentSystem.defineComponent,
+  USE.component
+);
+export const registerComponent = deprecate(
+  'registerComponent',
+  componentSystem.registerComponent,
+  USE.component
+);
+export const getComponent = deprecate(
+  'getComponent',
+  componentSystem.getComponent,
+  USE.component
+);
+export const getRegisteredComponents = deprecate(
+  'getRegisteredComponents',
+  componentSystem.getRegisteredComponents,
+  USE.component
+);
+export const createHOC = deprecate(
+  'createHOC',
+  componentSystem.createHOC,
+  USE.component
+);
+export const hoc = deprecate('hoc', composition.hoc, USE.component);
+export const compose = deprecate('compose', composition.compose, USE.component);
+export const fp = deprecate(
+  'fp',
+  {
+    /** Curried map: fp.map(fn)(array) */
+    map(fn) {
+      return (array) => array.map(fn);
+    },
   },
-};
+  USE.component
+);
 
-// Note: Forms have been moved to @coherent.js/forms package
+// Lifecycle
+export const ComponentLifecycle = deprecate(
+  'ComponentLifecycle',
+  lifecycle.ComponentLifecycle,
+  USE.lifecycle
+);
+export const LIFECYCLE_PHASES = deprecate(
+  'LIFECYCLE_PHASES',
+  lifecycle.LIFECYCLE_PHASES,
+  USE.lifecycle
+);
+export const withLifecycle = deprecate(
+  'withLifecycle',
+  lifecycle.withLifecycle,
+  USE.lifecycle
+);
+export const createLifecycleHooks = deprecate(
+  'createLifecycleHooks',
+  lifecycle.createLifecycleHooks,
+  USE.lifecycle
+);
+export const useHooks = deprecate(
+  'useHooks',
+  lifecycle.useHooks,
+  USE.lifecycle
+);
+export const lifecycleUtils = deprecate(
+  'lifecycleUtils',
+  lifecycle.componentUtils,
+  USE.lifecycle
+);
 
-// Default export
+// State
+export const withState = deprecate(
+  'withState',
+  componentSystem.withState,
+  USE.state
+);
+export const withStateUtils = deprecate(
+  'withStateUtils',
+  componentSystem.withStateUtils,
+  USE.state
+);
+export const createStateManager = deprecate(
+  'createStateManager',
+  componentSystem.createStateManager,
+  USE.state
+);
+
+// Memoization other than memo()
+export const memoComponent = deprecate(
+  'memoComponent',
+  componentSystem.memoComponent,
+  USE.memo
+);
+export const memoize = deprecate('memoize', componentCache.memoize, USE.memo);
+export const ComponentCache = deprecate(
+  'ComponentCache',
+  componentCache.ComponentCache,
+  USE.memo
+);
+export const createComponentCache = deprecate(
+  'createComponentCache',
+  componentCache.createComponentCache,
+  USE.memo
+);
+export const cacheManager = deprecate(
+  'cacheManager',
+  cacheManagerModule.cacheManager,
+  USE.memo
+);
+export const createCacheManager = deprecate(
+  'createCacheManager',
+  cacheManagerModule.createCacheManager,
+  USE.memo
+);
+
+// Lazy values
+export const lazy = deprecate('lazy', componentSystem.lazy, USE.lazy);
+export const isLazy = deprecate('isLazy', componentSystem.isLazy, USE.lazy);
+export const evaluateLazy = deprecate(
+  'evaluateLazy',
+  componentSystem.evaluateLazy,
+  USE.lazy
+);
+
+// Element factory
+export const createElement = deprecate(
+  'createElement',
+  objectFactory.createElement,
+  USE.factory
+);
+export const createTextNode = deprecate(
+  'createTextNode',
+  objectFactory.createTextNode,
+  USE.factory
+);
+export const h = deprecate('h', objectFactory.h, USE.factory);
+
+// Error boundary variants
+export const createErrorFallback = deprecate(
+  'createErrorFallback',
+  errorBoundary.createErrorFallback,
+  USE.boundary
+);
+export const withErrorBoundary = deprecate(
+  'withErrorBoundary',
+  errorBoundary.withErrorBoundary,
+  USE.boundary
+);
+export const createAsyncErrorBoundary = deprecate(
+  'createAsyncErrorBoundary',
+  errorBoundary.createAsyncErrorBoundary,
+  USE.boundary
+);
+export const GlobalErrorHandler = deprecate(
+  'GlobalErrorHandler',
+  errorBoundary.GlobalErrorHandler,
+  USE.boundary
+);
+export const createGlobalErrorHandler = deprecate(
+  'createGlobalErrorHandler',
+  errorBoundary.createGlobalErrorHandler,
+  USE.boundary
+);
+
+// Event system
+export const eventSystem = deprecate('eventSystem', events.default, USE.events);
+export const EventBus = deprecate('EventBus', events.EventBus, USE.events);
+export const createEventBus = deprecate(
+  'createEventBus',
+  events.createEventBus,
+  USE.events
+);
+export const globalEventBus = deprecate(
+  'globalEventBus',
+  events.globalEventBus,
+  USE.events
+);
+export const emit = deprecate('emit', events.emit, USE.events);
+export const emitSync = deprecate('emitSync', events.emitSync, USE.events);
+export const on = deprecate('on', events.on, USE.events);
+export const once = deprecate('once', events.once, USE.events);
+export const off = deprecate('off', events.off, USE.events);
+export const registerAction = deprecate(
+  'registerAction',
+  events.registerAction,
+  USE.events
+);
+export const handleAction = deprecate(
+  'handleAction',
+  events.handleAction,
+  USE.events
+);
+export const DOMEventIntegration = deprecate(
+  'DOMEventIntegration',
+  events.DOMEventIntegration,
+  USE.events
+);
+export const globalDOMIntegration = deprecate(
+  'globalDOMIntegration',
+  events.globalDOMIntegration,
+  USE.events
+);
+export const initializeDOMIntegration = deprecate(
+  'initializeDOMIntegration',
+  events.initializeDOMIntegration,
+  USE.events
+);
+export const withEventBus = deprecate(
+  'withEventBus',
+  events.withEventBus,
+  USE.events
+);
+export const withEventState = deprecate(
+  'withEventState',
+  events.withEventState,
+  USE.events
+);
+export const createActionHandlers = deprecate(
+  'createActionHandlers',
+  events.createActionHandlers,
+  USE.events
+);
+export const createEventHandlers = deprecate(
+  'createEventHandlers',
+  events.createEventHandlers,
+  USE.events
+);
+export const createEventComponent = deprecate(
+  'createEventComponent',
+  events.createEventComponent,
+  USE.events
+);
+
+// Shadow DOM
+export const shadowDOM = deprecate('shadowDOM', shadowDOMModule, USE.shadowDOM);
+
+// Framework integration helpers
+export const renderWithMonitoring = deprecate(
+  'renderWithMonitoring',
+  renderUtils.renderWithMonitoring,
+  USE.integration
+);
+export const renderWithTemplate = deprecate(
+  'renderWithTemplate',
+  renderUtils.renderWithTemplate,
+  USE.integration
+);
+export const renderComponentFactory = deprecate(
+  'renderComponentFactory',
+  renderUtils.renderComponentFactory,
+  USE.integration
+);
+export const isCoherentComponent = deprecate(
+  'isCoherentComponent',
+  renderUtils.isCoherentComponent,
+  USE.integration
+);
+export const createErrorResponse = deprecate(
+  'createErrorResponse',
+  renderUtils.createErrorResponse,
+  USE.integration
+);
+export const isPeerDependencyAvailable = deprecate(
+  'isPeerDependencyAvailable',
+  dependencyUtils.isPeerDependencyAvailable,
+  USE.integration
+);
+export const importPeerDependency = deprecate(
+  'importPeerDependency',
+  dependencyUtils.importPeerDependency,
+  USE.integration
+);
+export const createLazyIntegration = deprecate(
+  'createLazyIntegration',
+  dependencyUtils.createLazyIntegration,
+  USE.integration
+);
+export const checkPeerDependencies = deprecate(
+  'checkPeerDependencies',
+  dependencyUtils.checkPeerDependencies,
+  USE.integration
+);
+
+// Tree and HTML internals
+export const isCoherentObject = deprecate(
+  'isCoherentObject',
+  isCoherentObjectImpl,
+  USE.internal
+);
+export const deepClone = deprecate(
+  'deepClone',
+  deepCloneImpl,
+  'Use structuredClone().'
+);
+export const hasChildren = deprecate(
+  'hasChildren',
+  objectUtils.hasChildren,
+  USE.internal
+);
+export const normalizeChildren = deprecate(
+  'normalizeChildren',
+  objectUtils.normalizeChildren,
+  USE.internal
+);
+export const isVoidElement = deprecate(
+  'isVoidElement',
+  htmlUtils.isVoidElement,
+  USE.internal
+);
+export const formatAttributes = deprecate(
+  'formatAttributes',
+  htmlUtils.formatAttributes,
+  USE.internal
+);
+export const isValidAttributeName = deprecate(
+  'isValidAttributeName',
+  htmlUtils.isValidAttributeName,
+  USE.internal
+);
+export const validateNesting = deprecate(
+  'validateNesting',
+  nestingRules.validateNesting,
+  USE.internal
+);
+export const FORBIDDEN_CHILDREN = deprecate(
+  'FORBIDDEN_CHILDREN',
+  nestingRules.FORBIDDEN_CHILDREN,
+  USE.internal
+);
+export const HTMLNestingError = deprecate(
+  'HTMLNestingError',
+  nestingRules.HTMLNestingError,
+  USE.internal
+);
+
+// Measurement and streaming helpers
+export const performanceMonitor = deprecate(
+  'performanceMonitor',
+  performanceMonitorImpl,
+  USE.monitor
+);
+export const streamingUtils = deprecate(
+  'streamingUtils',
+  streamingUtilsImpl,
+  USE.stream
+);
+
+// Default export: the same values under one object, itself deprecated in
+// favour of named imports.
 const coherent = {
   // Core rendering
   render,
@@ -659,7 +866,7 @@ const coherent = {
   memo,
 
   // Error boundaries
-  createErrorBoundary,
+  createErrorBoundary: errorBoundary.createErrorBoundary,
   createErrorFallback,
   withErrorBoundary,
   createAsyncErrorBoundary,
@@ -667,7 +874,7 @@ const coherent = {
   createGlobalErrorHandler,
 
   // Event system
-  eventSystem: eventSystemDefault,
+  eventSystem,
   emit,
   emitSync,
   on,
@@ -682,9 +889,9 @@ const coherent = {
   validateComponent,
   isCoherentObject,
   deepClone,
-  escapeHtml,
+  escapeHtml: htmlUtils.escapeHtml,
   performanceMonitor,
   VERSION,
 };
 
-export default coherent;
+export default deprecate('The default export', coherent, USE.default);

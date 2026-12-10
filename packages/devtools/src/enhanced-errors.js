@@ -10,7 +10,7 @@
  * @module EnhancedErrors
  */
 
-import { isCoherentObject, hasChildren } from '@coherent.js/core';
+import { isCoherentObject, hasChildren } from './core-internals.js';
 
 export class EnhancedErrorHandler {
   constructor(options = {}) {

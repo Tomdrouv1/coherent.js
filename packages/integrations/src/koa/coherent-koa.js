@@ -8,7 +8,7 @@ import {
   renderWithTemplate,
   renderComponentFactory,
   isCoherentComponent,
-} from '@coherent.js/core';
+} from '../shared/core-internals.js';
 
 /**
  * Coherent.js Koa middleware.
