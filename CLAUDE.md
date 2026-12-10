@@ -73,6 +73,7 @@ The project uses pnpm workspaces with packages in `/packages/`:
 ### Key Files and Directories
 
 - `/packages/core/src/` - Core rendering engine and component system
+- `/packages/core/schema/coherent-node.schema.json` - JSON Schema of the tree; the node types in `packages/core/types/node.generated.d.ts` are generated from it (`pnpm types:generate`, checked in CI by `pnpm types:check`). JavaScript-only additions go in `packages/core/types/runtime.d.ts`
 - `/examples/` - Comprehensive examples demonstrating framework features
 - `/scripts/` - Development and build scripts
 - `/website/` - Documentation website
