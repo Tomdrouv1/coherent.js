@@ -194,21 +194,33 @@ describe('render(tree, { untrusted: true })', () => {
       /srcset/,
     ],
     ['srcdoc', { div: { srcdoc: '<script>alert(1)</script>' } }, /srcdoc/],
-    ['script tag', { script: { text: 'alert(1)' } }, /<script>/],
-    ['style tag', { style: { text: 'body{}' } }, /<style>/],
-    ['iframe', { iframe: { src: 'https://example.com' } }, /<iframe>/],
-    ['base', { base: { href: 'https://evil.example/' } }, /<base>/],
+    ['script tag', { script: { text: 'alert(1)' } }, '<script> is not allowed'],
+    ['style tag', { style: { text: 'body{}' } }, '<style> is not allowed'],
+    [
+      'iframe',
+      { iframe: { src: 'https://example.com' } },
+      '<iframe> is not allowed',
+    ],
+    [
+      'base',
+      { base: { href: 'https://evil.example/' } },
+      '<base> is not allowed',
+    ],
     [
       'meta refresh',
       { meta: { 'http-equiv': 'refresh', content: '0;url=x' } },
-      /<meta>/,
+      '<meta> is not allowed',
     ],
     [
       'svg set',
       { svg: { children: [{ set: { attributeName: 'href', to: 'x' } }] } },
-      /<set>/,
+      '<set> is not allowed',
     ],
-    ['uppercase tag', { SCRIPT: { text: 'alert(1)' } }, /<SCRIPT>/],
+    [
+      'uppercase tag',
+      { SCRIPT: { text: 'alert(1)' } },
+      '<SCRIPT> is not allowed',
+    ],
   ])('throws on %s', (_label, tree, message) => {
     expect(() => render(tree, { untrusted: true })).toThrow(message);
   });
