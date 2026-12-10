@@ -594,6 +594,64 @@ export const streamingUtils: {
   ): AsyncGenerator<string, void, undefined>;
 };
 
+// ============================================================================
+// Server-driven partial updates (applied by @coherent.js/client/partial)
+// ============================================================================
+
+/** How a partial updates its target element. */
+export type PartialSwap = 'morph' | 'inner' | 'replace' | 'append' | 'prepend' | 'remove';
+
+/**
+ * A partial: a `<template>` naming its target id and swap. A type alias, not
+ * an interface, so it stays assignable to CoherentNode.
+ */
+export type PartialNode = {
+  template: {
+    key: string;
+    'data-coherent-target': string;
+    'data-coherent-swap': PartialSwap;
+    children: CoherentNode[];
+  };
+};
+
+/** Request header the client sends with partial requests (lowercase). */
+export const PARTIAL_HEADER: 'coherent-partial';
+
+/**
+ * Describe an update of the element with id `target` (no `#`). Render it, or
+ * an array of them, with render() or renderToStream().
+ *
+ * @example
+ * render([partial('count', { span: { text: '3' } }), partial('items', item, { swap: 'append' })]);
+ */
+export function partial(
+  target: string,
+  content?: CoherentNode,
+  options?: { swap?: PartialSwap }
+): PartialNode;
+
+/**
+ * Whether a request was sent by @coherent.js/client/partial. Accepts a Node
+ * request, a Fetch Request, a Headers object or a plain headers object.
+ */
+export function isPartialRequest(
+  requestOrHeaders:
+    | { headers: Record<string, string | string[] | undefined> | { get(name: string): string | null } }
+    | Record<string, string | string[] | undefined>
+    | { get(name: string): string | null }
+    | null
+    | undefined
+): boolean;
+
+/**
+ * Render partials as each one settles, so a slow one does not hold back the
+ * others. A rejected item ends the stream with its error.
+ */
+export function renderPartialStream(
+  items: Iterable<PartialNode | Promise<PartialNode>>,
+  options?: RenderOptions
+): AsyncGenerator<string, void, undefined>;
+
 export interface RenderUtilityOptions {
   enablePerformanceMonitoring?: boolean;
   template?: string;

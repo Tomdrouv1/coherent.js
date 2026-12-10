@@ -1,7 +1,7 @@
 {
   "name": "@coherent.js/client",
   "version": "2.1.1",
-  "description": "Client-side hydration/HMR utilities for Coherent.js",
+  "description": "Client-side hydration, partial updates and HMR utilities for Coherent.js",
   "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -17,6 +17,10 @@
     "./router": {
       "types": "./types/router.d.ts",
       "default": "./dist/router.js"
+    },
+    "./partial": {
+      "types": "./types/partial.d.ts",
+      "default": "./dist/partial.js"
     },
     "./hmr": {
       "types": "./types/hmr.d.ts",

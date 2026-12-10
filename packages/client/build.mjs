@@ -8,6 +8,7 @@ const result = await build({
     'src/index.js',
     'src/events/index.js',
     'src/router.js',
+    'src/partial.js',
     'src/hmr.js',
   ],
   bundle: true,

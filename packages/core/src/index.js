@@ -16,6 +16,7 @@ import {
   render as renderWithHtmlRenderer,
   renderToStream as streamWithHtmlRenderer,
 } from './rendering/html-renderer.js';
+import { streamPartials } from './rendering/partial.js';
 
 // Component system imports
 import {
@@ -336,6 +337,29 @@ export function renderToStream(obj, options = {}) {
 }
 
 export { streamingUtils } from './rendering/html-renderer.js';
+
+// Server-driven partial updates (applied by @coherent.js/client/partial)
+export {
+  partial,
+  isPartialRequest,
+  PARTIAL_HEADER,
+} from './rendering/partial.js';
+
+/**
+ * Stream partials as each one is ready, rendered with render(): a slow
+ * partial does not hold back the others. Items are partial() nodes or
+ * promises of them, and are written in the order they settle.
+ *
+ * @example
+ * for await (const html of renderPartialStream([cart(), recommendations()])) res.write(html);
+ *
+ * @param {Iterable<Object|Promise<Object>>} items
+ * @param {Object} [options] - render() options
+ * @returns {AsyncGenerator<string>}
+ */
+export function renderPartialStream(items, options = {}) {
+  return streamPartials(items, (node) => render(node, options));
+}
 
 function collectStyleText(element, out = []) {
   if (Array.isArray(element)) {

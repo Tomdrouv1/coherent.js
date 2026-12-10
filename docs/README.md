@@ -16,6 +16,7 @@ Welcome to the official documentation for Coherent.js, a high-performance server
 
 ### 🌊 Client-Side
 - [Hydration](client/hydration.md) - Make components interactive
+- [Partial updates](client/partial-updates.md) - Server-rendered updates without shipping components
 - [Router](client/router.md) - Client-side routing
 
 ### 🏗️ Server-Side
@@ -66,7 +67,7 @@ Welcome to the official documentation for Coherent.js, a high-performance server
 ### I want to...
 - **Get started quickly** → [Quick Start](getting-started/quick-start.md)
 - **Build components** → [Basic Components](components/basics.md)
-- **Add interactivity** → [Hydration](client/hydration.md)
+- **Add interactivity** → [Partial updates](client/partial-updates.md), or [Hydration](client/hydration.md) for client-side state
 - **Manage state** → [State Management](components/state.md)
 - **Handle routing** → [Router](client/router.md)
 - **Work with databases** → [Database Integration](database/index.md)

@@ -94,10 +94,11 @@ describe('findBlockedUsage', () => {
   });
 
   it('passes every example file in examples/', () => {
-    // express-integration.js starts a server and reads process.env, which the
-    // check refused before this change too.
+    // express-integration.js and partial-updates.js start a server and read
+    // process.env, which the playground refuses by design.
+    const servers = new Set(['express-integration.js', 'partial-updates.js']);
     const dir = fileURLToPath(new URL('../examples/', import.meta.url));
-    const files = readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'express-integration.js');
+    const files = readdirSync(dir).filter((f) => f.endsWith('.js') && !servers.has(f));
     for (const name of files) {
       expect(findBlockedUsage(readFileSync(join(dir, name), 'utf8')), name).toBeNull();
     }
