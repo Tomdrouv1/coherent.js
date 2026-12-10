@@ -98,3 +98,6 @@ withEventState
 withLifecycle
 withState
 withStateUtils
+
+== ./schema.json ==
+# JSON data export (no snapshot)

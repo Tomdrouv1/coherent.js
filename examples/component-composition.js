@@ -5,7 +5,7 @@
  */
 
 import { fileURLToPath } from 'node:url';
-import { withState, render } from '@coherent.js/core';
+import { render } from '@coherent.js/core';
 import { hydrate } from '@coherent.js/client';
 
 // Example 1: Basic component composition
@@ -42,52 +42,53 @@ export const Layout = ({ header, footer, children }) => ({
   },
 });
 
-// Example 2: Higher-order component for loading states
-export const withLoading = (WrappedComponent) =>
-  withState({ loading: false, error: null })(
-    ({ state, setState, ...props }) => {
-      if (state.loading) {
-        return {
-          div: {
-            className: 'loading-container',
-            children: [
-              { h3: { text: 'Loading...' } },
-              { div: { className: 'spinner', text: '' } },
-            ],
-          },
-        };
-      }
-
-      if (state.error) {
-        return {
-          div: {
-            className: 'error-container',
-            children: [
-              { h3: { text: 'Error Occurred' } },
-              {
-                p: { text: state.error.message || 'An unknown error occurred' },
-              },
-              {
-                button: {
-                  text: 'Retry',
-                  onclick: () => setState({ error: null }),
-                },
-              },
-            ],
-          },
-        };
-      }
-
-      // Add loading controls to props
-      const propsWithLoading = {
-        ...props,
-        setLoading: (loading) => setState({ loading }),
-        setError: (error) => setState({ error }),
+// Example 2: Higher-order component for loading states. Once hydrated, the
+// component's state arrives merged into its props, and event handlers get
+// setState on the wrapped event they receive.
+export const withLoading =
+  (WrappedComponent) =>
+  ({ loading = false, error = null, ...props } = {}) => {
+    if (loading) {
+      return {
+        div: {
+          className: 'loading-container',
+          children: [
+            { h3: { text: 'Loading...' } },
+            { div: { className: 'spinner', text: '' } },
+          ],
+        },
       };
-
-      return WrappedComponent(propsWithLoading);
     }
-  );
+
+    if (error) {
+      return {
+        div: {
+          className: 'error-container',
+          children: [
+            { h3: { text: 'Error Occurred' } },
+            {
+              p: { text: error.message || 'An unknown error occurred' },
+            },
+            {
+              button: {
+                text: 'Retry',
+                onclick: (event) => event.setState({ error: null }),
+              },
+            },
+          ],
+        },
+      };
+    }
+
+    // Add loading controls to props
+    const propsWithLoading = {
+      ...props,
+      setLoading: (event, isLoading) => event.setState({ loading: isLoading }),
+      setError: (event, err) => event.setState({ error: err }),
+    };
+
+    return WrappedComponent(propsWithLoading);
+  };
 
 // Example 3: Component composition with mixins
 export const withTimestamp = (Component) => (props) => ({
@@ -125,16 +126,18 @@ export const SimpleCard = ({ title, content }) => ({
 export const EnhancedCard = withBorder(withTimestamp(SimpleCard));
 
 // Example 4: Form component with state management and hydration support
-const ContactFormComponent = withState({
-  name: '',
-  email: '',
-  message: '',
-  submitted: false,
-})(({ state, stateUtils }) => {
-  const { setState } = stateUtils;
+const ContactFormComponent = (props = {}) => {
+  const state = {
+    name: '',
+    email: '',
+    message: '',
+    submitted: false,
+    ...props,
+  };
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    const { state, setState } = event;
     console.log('Form submitted:', {
       name: state.name,
       email: state.email,
@@ -149,7 +152,7 @@ const ContactFormComponent = withState({
   };
 
   const updateField = (field) => (event) => {
-    setState({ [field]: event.target.value });
+    event.setState({ [field]: event.target.value });
   };
 
   return {
@@ -240,7 +243,7 @@ const ContactFormComponent = withState({
       ],
     },
   };
-});
+};
 
 export const ContactForm = ContactFormComponent;
 

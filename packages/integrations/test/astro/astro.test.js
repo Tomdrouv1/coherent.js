@@ -19,6 +19,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { createAstroIntegration } from '../../src/astro/index.js';
+import { SOURCE_HOOKS_IMPORT } from '../../../../scripts/test/coherent-sources.mjs';
 
 const run = promisify(execFile);
 
@@ -27,6 +28,9 @@ const pkgJson = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'));
 const coreSrc = fileURLToPath(
   new URL('../../../core/src/index.js', import.meta.url)
 );
+const coreVersion = JSON.parse(
+  readFileSync(new URL('../../../core/package.json', import.meta.url), 'utf8')
+).version;
 
 /** Run the integration's config hook and capture what it registers. */
 function registeredRenderers(options) {
@@ -70,7 +74,7 @@ describe('Astro: astro build', () => {
   beforeAll(() => {
     root = mkdtempSync(join(tmpdir(), 'coherent-astro-'));
     const modules = join(root, 'node_modules');
-    mkdirSync(join(modules, '@coherent.js', 'core'), { recursive: true });
+    mkdirSync(join(modules, '@coherent.js'), { recursive: true });
     mkdirSync(join(root, 'src', 'pages'), { recursive: true });
 
     symlinkSync(
@@ -83,20 +87,6 @@ describe('Astro: astro build', () => {
       join(modules, '@coherent.js', 'integrations'),
       'dir'
     );
-    // Point @coherent.js/core at its source so the test does not need a build.
-    writeFileSync(
-      join(modules, '@coherent.js', 'core', 'package.json'),
-      JSON.stringify({
-        name: '@coherent.js/core',
-        type: 'module',
-        exports: { '.': './index.js' },
-      })
-    );
-    writeFileSync(
-      join(modules, '@coherent.js', 'core', 'index.js'),
-      `export * from ${JSON.stringify(pathToFileURL(coreSrc).href)};\n`
-    );
-
     writeFileSync(
       join(root, 'package.json'),
       JSON.stringify({ name: 'astro-fixture', type: 'module', private: true })
@@ -105,7 +95,18 @@ describe('Astro: astro build', () => {
       join(root, 'astro.config.mjs'),
       [
         "import { createAstroIntegration } from '@coherent.js/integrations/astro';",
-        'export default { integrations: [createAstroIntegration()] };',
+        'export default {',
+        '  integrations: [createAstroIntegration()],',
+        // The integration's own `@coherent.js/core` import resolves from the
+        // workspace package, whose exports point at dist/. Point Vite's
+        // bundler at core's source so the test does not need a build (the
+        // Node side gets the same mapping from SOURCE_HOOKS_IMPORT), and
+        // substitute the version as core's own build does.
+        '  vite: {',
+        `    resolve: { alias: { '@coherent.js/core': ${JSON.stringify(coreSrc)} } },`,
+        `    define: { __COHERENT_VERSION__: ${JSON.stringify(JSON.stringify(coreVersion))} },`,
+        '  },',
+        '};',
         '',
       ].join('\n')
     );
@@ -128,7 +129,7 @@ describe('Astro: astro build', () => {
   it('builds a page that renders a Coherent.js component', async () => {
     const astroBin = join(root, 'node_modules', 'astro', 'bin', 'astro.mjs');
     try {
-      await run(process.execPath, [astroBin, 'build'], {
+      await run(process.execPath, [SOURCE_HOOKS_IMPORT, astroBin, 'build'], {
         cwd: root,
         env: {
           ...process.env,

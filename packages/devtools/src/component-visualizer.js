@@ -11,7 +11,7 @@ import {
   isCoherentObject,
   hasChildren,
   normalizeChildren,
-} from '@coherent.js/core';
+} from './core-internals.js';
 
 /**
  * Component tree visualizer with enhanced debugging

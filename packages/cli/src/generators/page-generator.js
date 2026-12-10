@@ -80,9 +80,7 @@ function generatePageContent(name, template) {
 function generateBasicPage(name) {
   const routeName = name.toLowerCase();
 
-  return `import { createComponent } from '@coherent.js/core';
-
-/**
+  return `/**
  * ${name} Page Component
  * Route: /${routeName}
  *
@@ -91,7 +89,7 @@ function generateBasicPage(name) {
  * @param {Object} props.query - Query parameters
  * @param {Object} props.request - Request object (SSR only)
  */
-export const ${name} = createComponent(({ params = {}, query = {}, request, ...props }) => {
+export const ${name} = ({ params = {}, query = {}, request, ...props }) => {
   // Page metadata
   const pageTitle = '${name}';
   const pageDescription = '${name} page description';
@@ -215,7 +213,7 @@ export const ${name} = createComponent(({ params = {}, query = {}, request, ...p
       ]
     }
   };
-});
+};
 
 // Page configuration (optional)
 ${name}.route = '/${routeName}';
@@ -238,13 +236,11 @@ ${name}.description = '${name} page description';
  * Generate dashboard page
  */
 function generateDashboardPage(name) {
-  return `import { createComponent } from '@coherent.js/core';
-
-/**
+  return `/**
  * ${name} Dashboard Page
  * Route: /${name.toLowerCase()}
  */
-export const ${name} = createComponent(({ stats = {}, user = null }) => {
+export const ${name} = ({ stats = {}, user = null }) => {
   const defaultStats = {
     totalUsers: 0,
     totalOrders: 0,
@@ -391,7 +387,7 @@ export const ${name} = createComponent(({ stats = {}, user = null }) => {
       ]
     }
   };
-});
+};
 `;
 }
 
@@ -399,13 +395,11 @@ export const ${name} = createComponent(({ stats = {}, user = null }) => {
  * Generate form page
  */
 function generateFormPage(name) {
-  return `import { createComponent } from '@coherent.js/core';
-
-/**
+  return `/**
  * ${name} Form Page
  * Route: /${name.toLowerCase()}
  */
-export const ${name} = createComponent(({ initialData = {}, errors = {} }) => {
+export const ${name} = ({ initialData = {}, errors = {} }) => {
   const handleSubmit = (formData) => {
     console.log('Form submitted:', formData);
     // Handle form submission logic here
@@ -558,7 +552,7 @@ export const ${name} = createComponent(({ initialData = {}, errors = {} }) => {
       ]
     }
   };
-});
+};
 `;
 }
 

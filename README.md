@@ -16,22 +16,20 @@ Measured, not claimed — run `pnpm perf:render` to reproduce on your machine:
 
 ## 🎯 **Why Coherent.js?**
 
-### **Hybrid FP/OOP Architecture**
-- **OOP State Management**: Encapsulation, methods, and lifecycle management
-- **FP Component Composition**: Purity, composability, and 100% cacheability
-- **Best of Both Worlds**: Developer productivity + runtime performance
+### **Plain Objects, Plain Functions**
+- **Components are functions that return objects**: compose them like any other data, and wrap the pure ones in `memo()` to cache their output
+- **State lives outside the tree**: `@coherent.js/state` provides reactive containers and form/list helpers when you need them
 
 ### **Production-Optimized**
 - **Tree Shaking**: `sideEffects: false` across all packages
-- **Modular Exports**: Conditional exports for optimal bundle sizes
+- **Subpath exports**: import only what you use (`@coherent.js/devtools/visualizer`, `@coherent.js/integrations/express`…)
 - **Opt-in caching**: `memo()` per component, and `render(c, { enableCache: true })` for whole renders of identical trees
-- **Bundle Analysis**: Real production validation and optimization
 
 ### **Developer Experience**
 - **Pure Objects**: No JSX, no compilation, just JavaScript
-- **TypeScript Support**: Full type definitions and generics
-- **Enhanced DevTools**: Component visualization, performance monitoring
-- **Migration Friendly**: Easy paths from React/Vue/Express
+- **TypeScript Support**: type definitions ship with every package
+- **DevTools**: component tree visualization, performance monitoring
+- **Migration guide**: side-by-side translations from React, Vue, template engines and Express. Moving over is a rewrite of the view layer, not a drop-in swap
 
 ## 🚀 **Quick Start**
 
@@ -46,7 +44,7 @@ pnpm add -D @coherent.js/devtools
 ### **Your First Component**
 
 ```javascript
-// Pure functional component (100% cacheable)
+// A component is a function that returns an object
 const Welcome = ({ name }) => ({
   div: {
     className: 'welcome',
@@ -57,7 +55,7 @@ const Welcome = ({ name }) => ({
   }
 });
 
-// Enhanced OOP state management
+// Form state with validation (@coherent.js/state)
 import { createFormState } from '@coherent.js/state';
 
 const userForm = createFormState({
@@ -65,7 +63,6 @@ const userForm = createFormState({
   email: ''
 });
 
-// Add validation (OOP encapsulation)
 userForm.addValidator('email', (value) => {
   if (!value.includes('@')) return 'Valid email required';
 });
@@ -99,7 +96,7 @@ Numbers vary with hardware; compare runs on the same machine.
 
 ```
 📦 Core Framework
-├── Components (pure FP objects)
+├── Components (functions returning objects)
 ├── Rendering (SSR + streaming)
 ├── Performance (memo, opt-in render cache)
 └── Utils (tree-shakable)
@@ -167,7 +164,7 @@ logComponentTree(MyComponent, 'MyComponent', {
 
 // Performance monitoring
 const dashboard = createPerformanceDashboard();
-dashboard.start();
+dashboard.startMonitoring();
 ```
 
 ## 🚀 **Production Deployment**

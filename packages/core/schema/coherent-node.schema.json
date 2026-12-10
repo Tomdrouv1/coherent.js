@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/@coherent.js/core/schema/coherent-node.schema.json",
+  "title": "Coherent.js node",
+  "description": "A tree that render() accepts, limited to what JSON can carry: no functions, lazy values or trusted-content markers. The TypeScript types in types/node.generated.d.ts are generated from this file (pnpm types:generate); the runtime-only additions live in types/runtime.d.ts. JSON Schema can't bound nesting depth: render() refuses trees nested deeper than its maxDepth option (100 by default).",
+  "$ref": "#/$defs/CoherentNode",
+  "$defs": {
+    "CoherentNode": {
+      "description": "Anything render() accepts: a scalar (rendered as escaped text; booleans and null render nothing), an element, or an array of nodes rendered in order.",
+      "anyOf": [
+        { "$ref": "#/$defs/Scalar" },
+        { "$ref": "#/$defs/CoherentElement" },
+        { "type": "array", "items": { "$ref": "#/$defs/CoherentNode" } }
+      ]
+    },
+    "Scalar": {
+      "description": "A JSON scalar.",
+      "type": ["string", "number", "boolean", "null"]
+    },
+    "CoherentElement": {
+      "description": "One element: `{ tagName: value }`. A single key keeps the tree unambiguous; put siblings in an array. (render() also renders several keys in order, but this schema doesn't accept them.)",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/TagName" },
+      "additionalProperties": { "$ref": "#/$defs/ElementValue" }
+    },
+    "TagName": {
+      "description": "An HTML, SVG or custom element name: what render() recognizes as a tag.",
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9-]*$"
+    },
+    "ElementValue": {
+      "description": "A scalar is the element's escaped text content (`{ p: 'Hi' }`); an object holds its attributes and content.",
+      "anyOf": [
+        { "$ref": "#/$defs/Scalar" },
+        { "$ref": "#/$defs/ElementProps" }
+      ]
+    },
+    "ElementProps": {
+      "description": "Attributes and content of an element. `text`, `html` and `children` are content, `key` is identity; every other property is an attribute. When several content properties are set, `html` wins over `text`, and `text` is followed by `children`. Void elements (img, br...) drop their content.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/AttributeName" },
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/TextContent",
+          "description": "Text content, HTML-escaped (null renders nothing)."
+        },
+        "html": {
+          "$ref": "#/$defs/HtmlContent",
+          "description": "Raw HTML content, emitted unescaped. Never put untrusted input here: render(tree, { untrusted: true }) refuses it."
+        },
+        "children": {
+          "$ref": "#/$defs/CoherentNode",
+          "description": "Child nodes: one node or an array."
+        },
+        "key": {
+          "$ref": "#/$defs/ElementKey",
+          "description": "Identity of the element among its siblings, for client-side updates. Never rendered."
+        },
+        "className": {
+          "$ref": "#/$defs/ClassValue",
+          "description": "Rendered as `class`; merged with `class` when both are set."
+        },
+        "class": { "$ref": "#/$defs/ClassValue" },
+        "style": { "$ref": "#/$defs/StyleValue" },
+        "id": { "type": "string" },
+        "href": { "type": "string" },
+        "src": { "type": "string" },
+        "alt": { "type": "string" },
+        "title": { "type": "string" },
+        "disabled": { "type": "boolean" },
+        "checked": { "type": "boolean" },
+        "value": { "type": ["string", "number"] },
+        "placeholder": { "type": "string" },
+        "type": { "type": "string" },
+        "name": { "type": "string" },
+        "method": { "type": "string" },
+        "action": { "type": "string" },
+        "target": { "type": "string" },
+        "rel": { "type": "string" },
+        "role": { "type": "string" },
+        "aria-label": { "type": "string" },
+        "aria-describedby": { "type": "string" }
+      },
+      "additionalProperties": { "$ref": "#/$defs/AttributeValue" }
+    },
+    "AttributeName": {
+      "description": "Any name that can't break out of the tag: no whitespace, quotes, '<', '>', '/', '=' or control characters. data-*, aria-*, @click, :class and xlink:href all qualify.",
+      "type": "string",
+      "pattern": "^[^\\s\"'<>/=\\u0000-\\u001F\\u007F-\\u009F]+$"
+    },
+    "AttributeValue": {
+      "description": "true renders a bare attribute, false and null leave it out (except aria-* and enumerated attributes like spellcheck, where false renders \"false\"); strings and numbers are escaped.",
+      "$ref": "#/$defs/Scalar"
+    },
+    "TextContent": {
+      "description": "Text content of an element.",
+      "$ref": "#/$defs/Scalar"
+    },
+    "HtmlContent": {
+      "description": "Raw HTML content of an element.",
+      "type": ["string", "null"]
+    },
+    "ElementKey": {
+      "description": "Sibling identity of an element.",
+      "type": ["string", "number"]
+    },
+    "ClassValue": {
+      "description": "A class string, an array of class values (false and null entries are dropped) or an object whose true keys are kept: `['btn', { active: true }]`.",
+      "anyOf": [
+        { "type": "string" },
+        {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              { "$ref": "#/$defs/ClassValue" },
+              { "const": false },
+              { "type": "null" }
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": { "type": "string", "minLength": 1 },
+          "additionalProperties": { "type": "boolean" }
+        }
+      ]
+    },
+    "StyleValue": {
+      "description": "A CSS declaration string, or an object of properties (camelCase or kebab-case) to values: `{ marginTop: 4, color: 'red' }`.",
+      "anyOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "propertyNames": { "type": "string", "minLength": 1 },
+          "additionalProperties": { "type": ["string", "number"] }
+        }
+      ]
+    }
+  }
+}

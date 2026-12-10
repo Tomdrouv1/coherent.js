@@ -71,6 +71,11 @@ async function snapshotSubpath(packageDir, subpath, exportValue) {
   if (!existsSync(absPath)) {
     return { subpath, exports: null, note: `target file missing: ${relPath}` };
   }
+  // A JSON export (like @coherent.js/core/schema.json) is data, not a
+  // module with named exports.
+  if (relPath.endsWith('.json')) {
+    return { subpath, exports: null, note: 'JSON data export (no snapshot)' };
+  }
   try {
     const mod = await import(pathToFileURL(absPath).href);
     const names = Object.keys(mod).sort();
