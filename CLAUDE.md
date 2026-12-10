@@ -73,6 +73,7 @@ The project uses pnpm workspaces with packages in `/packages/`:
 ### Key Files and Directories
 
 - `/packages/core/src/` - Core rendering engine and component system
+- `/packages/core/schema/coherent-node.schema.json` - JSON Schema of the tree; the node types in `packages/core/types/node.generated.d.ts` are generated from it (`pnpm types:generate`, checked in CI by `pnpm types:check`). JavaScript-only additions go in `packages/core/types/runtime.d.ts`
 - `/examples/` - Comprehensive examples demonstrating framework features
 - `/scripts/` - Development and build scripts
 - `/website/` - Documentation website
@@ -156,7 +157,7 @@ Keep these in place, they exist for audit reasons:
 
 ### Package Development
 - Each package uses the shared build system in `scripts/shared-build.mjs`
-- Follow the conditional exports pattern for development/production builds
+- `exports` point at `dist/` only; there is no `development` condition (tests reach `src/` through the Vitest alias in `vitest.shared.js`)
 - Respect the ESM-only policy in `src/` files
 - Add TypeScript definitions where applicable
 

@@ -1,6 +1,5 @@
 {
   "name": "@coherent.js/monorepo",
-  "version": "2.0.0",
   "private": true,
   "description": "A lightweight, high-performance server-side rendering framework using pure JavaScript objects. Features include streaming renderer, performance monitoring, component composition, memoization, and integrations with Express.js, Fastify, and Next.js.",
   "type": "module",
@@ -48,6 +47,8 @@
     "typecheck": "tsc -p tsconfig.typecheck.json",
     "typecheck:strict": "tsc -p tsconfig.typecheck.json --strict",
     "typecheck:packages": "pnpm -r run typecheck",
+    "types:generate": "node scripts/generate-node-types.mjs",
+    "types:check": "node scripts/generate-node-types.mjs --check",
     "website:build": "node website/build.js",
     "website:dev": "node --watch website/src/index.js",
     "website:start": "node website/src/index.js",
@@ -132,6 +133,7 @@
     "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
+    "ajv": "8.20.0",
     "chokidar": "5.0.0",
     "esbuild": "0.28.2",
     "eslint": "10.16.0",

@@ -1,0 +1,13 @@
+{
+  "//": "Consumers on module/moduleResolution nodenext resolve the package's .d.ts strictly: an extensionless relative import in them silently drops every type it re-exports. Resolves @coherent.js/core through the package's own exports (self-reference), as a consumer would.",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2022",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": false,
+    "types": []
+  },
+  "include": ["*.ts"]
+}

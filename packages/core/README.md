@@ -87,6 +87,22 @@ Text and attribute values are always escaped. Raw markup goes through the `html:
 
 Function-valued `on*` props render nothing on the server; `@coherent.js/client`'s `hydrate()` attaches them in the browser. Inline string handlers (`onclick: 'history.back()'`) are rendered as attributes.
 
+## JSON Schema of the tree
+
+`@coherent.js/core/schema.json` is a JSON Schema (2020-12, self-contained) of the tree `render()` accepts, limited to what JSON can carry. Use it to validate a tree that comes from outside your code (a file, a request, a model's structured output) before rendering it:
+
+```js
+import Ajv2020 from 'ajv/dist/2020.js';
+import schema from '@coherent.js/core/schema.json' with { type: 'json' };
+
+const validate = new Ajv2020({ allowUnionTypes: true }).compile(schema);
+if (!validate(tree)) throw new Error('Not a Coherent tree');
+```
+
+It is stricter than `render()` in one place: an element object holds exactly one tag (`{ div: ... }`), siblings go in an array.
+
+The node types (`CoherentNode`, `CoherentElement`, `ElementProps`, ...) are generated from this schema. `JsonCoherentNode` and the other `Json*` types are exactly what the schema accepts; the plain names add what only JavaScript has (functions, components, `undefined`, trusted content). Validate a model's output with the schema before rendering it even when the schema was passed as its structured-output `format`: grammar converters (llama.cpp's, which Ollama uses) ignore keywords such as `propertyNames`, `minProperties` and `maxProperties`, so a constrained model can still produce a tree the schema refuses. Validation is not sanitization either: render a tree from untrusted input with the untrusted render mode as well.
+
 ## Exports overview
 
 - Rendering: `render`, `renderToStream`, `streamingUtils`, `formatAttributes`, `escapeHtml`, `isValidAttributeName`, `dangerouslySetInnerContent`, `isTrustedContent`
@@ -102,6 +118,7 @@ Function-valued `on*` props render nothing on the server; `@coherent.js/client`'
 ```bash
 pnpm vitest run packages/core     # tests (from the repo root)
 pnpm --filter @coherent.js/core run typecheck
+pnpm types:generate               # after editing schema/coherent-node.schema.json
 pnpm --filter @coherent.js/core run build
 pnpm perf:render                  # rendering benchmark
 ```

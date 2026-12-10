@@ -1,11 +1,15 @@
 name: Auto Label PRs
 
+# pull_request, not pull_request_target: GitHub blocks pull_request_target on
+# public repositories by default since 2026-12-02. Fork PRs get a read-only
+# token under pull_request, so they are skipped rather than failing.
 on:
-  pull_request_target:
-    types: [opened, edited, synchronize]
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
 
 jobs:
   label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read

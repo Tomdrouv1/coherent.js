@@ -167,9 +167,24 @@ export class BaseRenderer {
    */
   isValidComponent(component, depth = 0) {
     if (component === null || component === undefined) return true;
-    if (typeof component === 'string' || typeof component === 'number')
+    // Booleans render nothing, as they do in children: `[cond && x, y]`
+    // at the root used to throw 'Invalid component structure'.
+    if (
+      typeof component === 'string' ||
+      typeof component === 'number' ||
+      typeof component === 'boolean'
+    )
       return true;
     if (typeof component === 'function') return true;
+    // Trusted-content markers and lazy() values render anywhere else in a
+    // tree, so they're accepted at the root (or in a root array) too.
+    if (isTrustedContent(component)) return true;
+    if (
+      typeof component === 'object' &&
+      component.__isLazy === true &&
+      typeof component.evaluate === 'function'
+    )
+      return true;
     if (Array.isArray(component)) {
       // Past maxDepth the renderer reports the depth error; recursing
       // further overflowed the stack on deeply nested arrays first.
