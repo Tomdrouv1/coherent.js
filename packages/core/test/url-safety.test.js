@@ -136,6 +136,11 @@ describe('render(tree, { untrusted: true })', () => {
         { a: { href: '/relative', text: 'Rel' } },
         { img: { src: '/a.png', srcset: '/a.png 1x, /a@2x.png 2x', alt: '' } },
         { p: { style: { color: 'red' }, 'data-id': '7', text: 'Body' } },
+        {
+          svg: {
+            children: [{ use: { 'xlink:href': '#icon', 'xml:lang': 'en' } }],
+          },
+        },
       ],
     },
   };
@@ -194,6 +199,27 @@ describe('render(tree, { untrusted: true })', () => {
       /srcset/,
     ],
     ['srcdoc', { div: { srcdoc: '<script>alert(1)</script>' } }, /srcdoc/],
+    ['Alpine x-on', { button: { 'x-on:click': 'alert(1)' } }, /directive/],
+    ['Alpine x-html', { div: { 'x-html': 'payload' } }, /directive/],
+    ['Alpine @click', { button: { '@click': 'alert(1)' } }, /directive/],
+    ['bound :href', { a: { ':href': 'payload' } }, /directive/],
+    ['Vue v-html', { div: { 'v-html': 'payload' } }, /directive/],
+    [
+      'htmx hx-get',
+      { div: { 'hx-get': '/x', 'hx-trigger': 'load' } },
+      /directive/,
+    ],
+    [
+      'htmx data-hx-on',
+      { div: { 'data-hx-on:click': 'alert(1)' } },
+      /directive/,
+    ],
+    [
+      'Coherent handler id',
+      { button: { 'data-coherent-click': 'h1' } },
+      /directive/,
+    ],
+    ['hydration state', { div: { 'data-state': '{}' } }, /directive/],
     ['script tag', { script: { text: 'alert(1)' } }, '<script> is not allowed'],
     ['style tag', { style: { text: 'body{}' } }, '<style> is not allowed'],
     [

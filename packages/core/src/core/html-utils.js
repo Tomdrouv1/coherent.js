@@ -163,11 +163,45 @@ export function assertUntrustedTag(tagName) {
  * handler, no function or trusted-content value, and URLs limited to
  * http(s), mailto, tel or relative.
  */
+// Attributes that client-side libraries read as code or as bindings: Alpine
+// (x-*, @event, :prop), Vue (v-*), htmx (hx-*, data-hx-*), Angular (ng-*),
+// and Coherent's own client (data-coherent-* handler ids, data-state
+// hydration state). A planted tree could run script or hijack a registered
+// handler through them on a page that loads one of these.
+const DIRECTIVE_PREFIXES = [
+  'x-',
+  'v-',
+  'hx-',
+  'data-hx-',
+  'ng-',
+  'data-ng-',
+  'data-coherent-',
+];
+// Namespaced attributes that are plain markup. xlink:href goes through the
+// URL check like href.
+const SAFE_NAMESPACED_ATTRIBUTES = new Set([
+  'xlink:href',
+  'xml:lang',
+  'xml:space',
+  'xmlns:xlink',
+]);
+
+function isDirectiveAttribute(name) {
+  if (name === 'data-state' || name.startsWith('@')) return true;
+  if (name.includes(':') && !SAFE_NAMESPACED_ATTRIBUTES.has(name)) return true;
+  return DIRECTIVE_PREFIXES.some((prefix) => name.startsWith(prefix));
+}
+
 function assertUntrustedAttribute(attributeName, value) {
   const name = attributeName.toLowerCase();
   if (name.startsWith('on')) {
     throw new Error(
       `Untrusted render: event handler attribute "${attributeName}" is not allowed`
+    );
+  }
+  if (isDirectiveAttribute(name)) {
+    throw new Error(
+      `Untrusted render: directive attribute "${attributeName}" is not allowed (client-side libraries run it as code)`
     );
   }
   if (typeof value === 'function') {

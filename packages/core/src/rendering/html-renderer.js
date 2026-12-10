@@ -118,8 +118,9 @@ function formatRenderPath(path) {
  *   function component throws; its return value is rendered in place of the component
  *   (return null to omit it). Without it the error propagates out of render().
  * @param {boolean} [options.untrusted=false] - The tree is data (JSON, user input, a
- *   model's output): throw instead of rendering `html`, `on*` attributes, functions,
- *   trusted content, non-http(s)/mailto/tel URLs and tags such as script or iframe
+ *   model's output): throw instead of rendering `html`, `on*` and directive attributes
+ *   (x-*, v-*, hx-*, @click, :href...), functions, trusted content,
+ *   non-http(s)/mailto/tel URLs and tags such as script or iframe
  *
  * @example
  * const renderer = new HTMLRenderer({

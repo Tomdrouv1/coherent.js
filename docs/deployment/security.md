@@ -52,10 +52,11 @@ Text and attribute values are escaped as always, and the render **throws** on an
 
 - `html:` content, trusted-content markers, function components and function values;
 - `on*` attributes, written as strings or otherwise, and `srcdoc`;
+- attributes that client-side libraries run as code or bindings: names starting with `@`, `x-`, `v-`, `hx-`, `data-hx-`, `ng-`, `data-ng-` or `data-coherent-`, `data-state`, and namespaced names such as `x-on:click` or `:href` (except `xlink:href`, `xml:lang`, `xml:space` and `xmlns:xlink`);
 - URLs other than `http:`, `https:`, `mailto:`, `tel:` or relative ones, in URL attributes and `srcset`;
 - tags that run script, load another document or plugin, or rewrite URLs: `script`, `style`, `iframe`, `frame`, `frameset`, `object`, `embed`, `applet`, `base`, `link`, `meta`, `noscript`, `template`, and the SVG animation tags `animate`, `set`, `animateMotion`, `animateTransform`.
 
-Throwing, rather than quietly dropping the offending part, keeps a planted payload from turning into a page that looks right: catch the error and render a fallback. `style` attributes stay allowed; validate the tree against your own schema first if layout must be constrained too.
+Throwing, rather than quietly dropping the offending part, keeps a planted payload from turning into a page that looks right: catch the error and render a fallback. Some markup stays allowed because it is ordinary HTML: `style` attributes, links to any http(s) URL, and forms, including a `<form action="https://...">` with a password field. A tree can therefore still build a convincing phishing form or a link to any site. Validate the tree against your own schema first if layout must be constrained too.
 
 Related helpers:
 
