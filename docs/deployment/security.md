@@ -25,6 +25,7 @@ This guide covers the security features built into Coherent.js — the renderer,
 - `text` and every attribute value are HTML-escaped.
 - Attribute **names** are validated: a name containing whitespace, quotes, `<`, `>`, `/`, `=` or control characters makes `render()` throw, so spreading request data into props cannot inject an attribute or break out of a tag.
 - Function-valued `on*` props render nothing on the server.
+- A `javascript:` or `vbscript:` URL in a URL attribute (`href`, `src`, `action`, `formaction`, `xlink:href`, `poster`...) is dropped, so `{ a: { href: userInput } }` cannot run script. A script URL you wrote yourself can be kept with `dangerouslySetInnerContent('javascript:...')`.
 - The text of a `<script>` or `<style>` element cannot close the element.
 
 Raw HTML only goes through two explicit doors, `html:` and `dangerouslySetInnerContent()`:
@@ -37,6 +38,24 @@ import { dangerouslySetInnerContent } from '@coherent.js/core';
 ```
 
 Markers from `dangerouslySetInnerContent()` carry a non-enumerable symbol brand. A plain object such as `{ "__html": "<img onerror=...>", "__trusted": true }` — for example from a JSON request body — is never treated as trusted. Only pass HTML you produced or sanitized with a dedicated HTML sanitizer (a regex-based "escape" is not a sanitizer).
+
+### Rendering trees that come from data
+
+When the tree itself comes from outside your code (parsed JSON, a CMS, user input, a language model's output), render it with `untrusted: true`:
+
+```javascript
+const tree = JSON.parse(body);
+const html = render(tree, { untrusted: true });
+```
+
+Text and attribute values are escaped as always, and the render **throws** on anything such a tree could only have been planted with:
+
+- `html:` content, trusted-content markers, function components and function values;
+- `on*` attributes, written as strings or otherwise, and `srcdoc`;
+- URLs other than `http:`, `https:`, `mailto:`, `tel:` or relative ones, in URL attributes and `srcset`;
+- tags that run script, load another document or plugin, or rewrite URLs: `script`, `style`, `iframe`, `frame`, `frameset`, `object`, `embed`, `applet`, `base`, `link`, `meta`, `noscript`, `template`, and the SVG animation tags `animate`, `set`, `animateMotion`, `animateTransform`.
+
+Throwing, rather than quietly dropping the offending part, keeps a planted payload from turning into a page that looks right: catch the error and render a fallback. `style` attributes stay allowed; validate the tree against your own schema first if layout must be constrained too.
 
 Related helpers:
 

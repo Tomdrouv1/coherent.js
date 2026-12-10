@@ -59,6 +59,167 @@ export function isTrustedContent(value) {
 }
 
 /**
+ * Attributes whose value the browser loads or navigates to as a URL.
+ * `javascript:` in any of them runs script (`<a href>`, `<form action>`,
+ * `<button formaction>`, `<iframe src>`, SVG `xlink:href`...).
+ */
+const URL_ATTRIBUTES = new Set([
+  'href',
+  'src',
+  'action',
+  'formaction',
+  'xlink:href',
+  'poster',
+  'cite',
+  'background',
+  'data',
+  'codebase',
+  'manifest',
+  'ping',
+  'longdesc',
+  'lowsrc',
+  'dynsrc',
+]);
+
+/** Schemes that run script when navigated to. */
+const SCRIPT_SCHEMES = new Set(['javascript', 'vbscript']);
+
+/** Schemes an untrusted tree may link to. No scheme (relative URL) is fine. */
+const UNTRUSTED_URL_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
+
+/**
+ * Tags an untrusted tree may not contain: they run script, load other
+ * documents or plugins, change how the page resolves URLs, or animate an
+ * attribute (SVG `<set attributeName="href" to="javascript:...">`).
+ */
+const UNTRUSTED_FORBIDDEN_TAGS = new Set([
+  'script',
+  'style',
+  'iframe',
+  'frame',
+  'frameset',
+  'object',
+  'embed',
+  'applet',
+  'base',
+  'link',
+  'meta',
+  'noscript',
+  'template',
+  'animate',
+  'set',
+  'animatemotion',
+  'animatetransform',
+  'handler',
+  'listener',
+]);
+
+/**
+ * The scheme of a URL as a browser reads it, lowercased, or null for a
+ * relative URL. The URL parser drops tabs and newlines anywhere and
+ * leading controls and spaces, so `"\n java\tscript:"` is `javascript`.
+ *
+ * @param {*} value - Attribute value
+ * @returns {string|null} Scheme without the colon
+ */
+export function urlScheme(value) {
+  const cleaned = String(value)
+    .replace(/[\t\n\r]/g, '')
+    .replace(/^[\u0000- ]+/, '');
+  const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(cleaned);
+  return match ? match[1].toLowerCase() : null;
+}
+
+/**
+ * Whether an attribute holds a URL that runs script (`javascript:`,
+ * `vbscript:`). Such values are dropped by every render.
+ *
+ * @param {string} attributeName - Attribute name as emitted
+ * @param {*} value - Attribute value
+ * @returns {boolean}
+ */
+export function isScriptUrlAttribute(attributeName, value) {
+  return (
+    URL_ATTRIBUTES.has(attributeName.toLowerCase()) &&
+    SCRIPT_SCHEMES.has(urlScheme(value))
+  );
+}
+
+/**
+ * Throw unless a tag may appear in an untrusted tree.
+ *
+ * @param {string} tagName - Tag name
+ */
+export function assertUntrustedTag(tagName) {
+  if (UNTRUSTED_FORBIDDEN_TAGS.has(String(tagName).toLowerCase())) {
+    throw new Error(
+      `Untrusted render: <${tagName}> is not allowed in an untrusted tree`
+    );
+  }
+}
+
+/**
+ * Throw unless an attribute may appear in an untrusted tree: no event
+ * handler, no function or trusted-content value, and URLs limited to
+ * http(s), mailto, tel or relative.
+ */
+function assertUntrustedAttribute(attributeName, value) {
+  const name = attributeName.toLowerCase();
+  if (name.startsWith('on')) {
+    throw new Error(
+      `Untrusted render: event handler attribute "${attributeName}" is not allowed`
+    );
+  }
+  if (typeof value === 'function') {
+    throw new Error(
+      `Untrusted render: function value for "${attributeName}" is not allowed`
+    );
+  }
+  if (isTrustedContent(value)) {
+    throw new Error(
+      `Untrusted render: trusted content for "${attributeName}" is not allowed`
+    );
+  }
+  if (name === 'srcdoc') {
+    throw new Error('Untrusted render: "srcdoc" is not allowed');
+  }
+  const urls = URL_ATTRIBUTES.has(name)
+    ? [value]
+    : name === 'srcset' || name === 'imagesrcset'
+      ? String(value)
+          .split(',')
+          .map((candidate) => candidate.trim().split(/\s+/)[0])
+      : [];
+  for (const url of urls) {
+    if (url === null || url === undefined || url === false) continue;
+    const scheme = urlScheme(url);
+    if (scheme !== null && !UNTRUSTED_URL_SCHEMES.has(scheme)) {
+      throw new Error(
+        `Untrusted render: "${scheme}:" URL in "${attributeName}" is not allowed (only http, https, mailto, tel and relative URLs)`
+      );
+    }
+  }
+}
+
+let warnedScriptUrl = false;
+function warnScriptUrl(attributeName) {
+  if (
+    warnedScriptUrl ||
+    typeof process === 'undefined' ||
+    !process.env ||
+    process.env.NODE_ENV === 'production'
+  ) {
+    return;
+  }
+  warnedScriptUrl = true;
+  console.warn(
+    `[Coherent.js] Dropped a javascript:/vbscript: URL in "${attributeName}". ` +
+      'Attach behaviour with a function handler (onclick: () => ...) instead, ' +
+      'or wrap a URL you wrote yourself in dangerouslySetInnerContent().'
+  );
+}
+
+/**
  * Characters the HTML spec forbids in attribute names, plus whitespace and
  * controls. Everything else is allowed: data-*, aria-*, x-on:click, @click,
  * :class, xlink:href.
@@ -176,7 +337,17 @@ function styleToCss(style) {
     .join('; ');
 }
 
-export function formatAttributes(props, skip) {
+/**
+ * Serialize element props as an attribute string.
+ *
+ * @param {Object} props - Element props
+ * @param {Set<string>} [skip] - Prop names that are not attributes
+ * @param {boolean} [untrusted=false] - Apply the untrusted-tree rules
+ *   (see render's `untrusted` option): throw on event handlers, functions,
+ *   trusted content and non-http(s)/mailto/tel URLs
+ * @returns {string}
+ */
+export function formatAttributes(props, skip, untrusted = false) {
   // `class` and `className` together used to produce two class attributes.
   // Function values are called first: they were joined as source code.
   if (props && props.class !== undefined && props.className !== undefined) {
@@ -211,6 +382,8 @@ export function formatAttributes(props, skip) {
         );
       }
 
+      if (untrusted) assertUntrustedAttribute(attributeName, value);
+
       // Function values: event handlers render nothing. The client's
       // hydrate() re-attaches them from the component tree; the server has
       // no way to ship a closure. They used to be stored in a process-wide
@@ -224,6 +397,27 @@ export function formatAttributes(props, skip) {
           // For other function attributes, call them to get the value
           value = callAttribute(key, value);
         }
+      }
+
+      // A value marked by dangerouslySetInnerContent() is the author's own
+      // and skips the URL check below. It is still escaped: it is an
+      // attribute value, not markup.
+      if (isTrustedContent(value)) {
+        formatted += ` ${attributeName}="${escapeHtml(value.__html)}"`;
+        continue;
+      }
+
+      // javascript:/vbscript: URLs run script when clicked or loaded. They
+      // used to be emitted as given, so `href: userInput` was an XSS.
+      // Cheap test first: this runs for every attribute of every element.
+      if (
+        (typeof value === 'string' ||
+          (typeof value === 'object' && value !== null)) &&
+        String(value).includes(':') &&
+        isScriptUrlAttribute(attributeName, value)
+      ) {
+        warnScriptUrl(attributeName);
+        continue;
       }
 
       if (
