@@ -4,18 +4,15 @@
  * `pnpm --filter <package> test` exercise the same code.
  */
 
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
-const packagesDir = fileURLToPath(new URL('./packages/', import.meta.url));
+import { resolveCoherentSource } from './scripts/test/coherent-sources.mjs';
 
 /**
  * Resolve `@coherent.js/<pkg>` and `@coherent.js/<pkg>/<subpath>` to package
- * sources (`src/index.js`, `src/<subpath>.js` or `src/<subpath>/index.js`)
- * instead of the built `dist/` that the package.json `exports` point at.
- * Tests then run without a build and never against a stale one — the
+ * sources instead of the built `dist/` that the package.json `exports` point
+ * at. Tests then run without a build and never against a stale one — the
  * package configs used to have no aliases at all, and the root config only
- * covered five packages.
+ * covered five packages. Child processes a test spawns get the same mapping
+ * from `SOURCE_HOOKS_IMPORT` (scripts/test/coherent-sources.mjs).
  *
  * @returns {import('vite').Plugin}
  */
@@ -24,15 +21,7 @@ export function coherentSources() {
     name: 'coherent-sources',
     enforce: 'pre',
     resolveId(id) {
-      const match = /^@coherent\.js\/([a-z-]+)(?:\/(.+))?$/.exec(id);
-      if (!match) return null;
-
-      const [, pkg, subpath] = match;
-      const base = `${packagesDir}${pkg}/src/`;
-      const candidates = subpath
-        ? [`${base}${subpath}.js`, `${base}${subpath}/index.js`, `${base}${subpath}`]
-        : [`${base}index.js`];
-      return candidates.find((file) => existsSync(file) && file.endsWith('.js')) ?? null;
+      return resolveCoherentSource(id);
     }
   };
 }

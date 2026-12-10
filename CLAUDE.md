@@ -157,7 +157,7 @@ Keep these in place, they exist for audit reasons:
 
 ### Package Development
 - Each package uses the shared build system in `scripts/shared-build.mjs`
-- Follow the conditional exports pattern for development/production builds
+- `exports` point at `dist/` only; there is no `development` condition (tests reach `src/` through the Vitest alias in `vitest.shared.js`)
 - Respect the ESM-only policy in `src/` files
 - Add TypeScript definitions where applicable
 

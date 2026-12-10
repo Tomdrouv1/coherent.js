@@ -139,6 +139,7 @@ overrides:
   '@tootallnate/once@<2.0.1': ^2.0.1
   brace-expansion@<5.0.9: ^5.0.9
   svgo@>=4.0.0 <4.1.0: ^4.1.0
+  css-what@<8.1.0: ^8.1.0
   linkify-it@<5.0.2: ^5.0.2
   body-parser@>=2.0.0 <2.3.0: ^2.3.0
   sharp@<0.35.4: ^0.35.4
@@ -2801,9 +2802,9 @@ packages:
     resolution: {integrity: sha512-X7sjQzceUhu1u7Y/ylrRZFU2FS6LRiFVp6rKLPg23y3x3c3DOKAwuXGDp+PAGjh6CSnCjYeAul8pcT8bAl+lSA==}
     engines: {node: ^10 || ^12.20.0 || ^14.13.0 || >=15.0.0}
 
-  css-what@7.0.0:
-    resolution: {integrity: sha512-wD5oz5xibMOPHzy13CyGmogB3phdvcDaB5t0W/Nr5Z2O/agcB8YwOz6e2Lsp10pNDzBoDO9nVa3RGs/2BttpHQ==}
-    engines: {node: '>= 6'}
+  css-what@8.1.0:
+    resolution: {integrity: sha512-P7VMq265N8+Qgb8o6dPpyGgq4oPa8kLaLKOadQva5Tk+JwPALXRh9TIqN3U4moxXJIUFrMFbgqg9D54FuWpGgQ==}
+    engines: {node: '>=20.19.0'}
 
   csso@5.0.5:
     resolution: {integrity: sha512-0LrrStPOdJj+SPCCrGhzryycLjwcgUSHBtxNA8aIDxf0GLsRh1cKYhB00Gd1lDOS4yGH69+SNn13+TWbVHETFQ==}
@@ -5090,29 +5091,39 @@ packages:
 
 snapshots:
 
-  '@astrojs/compiler-binding-android-arm64@0.5.3': {}
+  '@astrojs/compiler-binding-android-arm64@0.5.3':
+    optional: true
 
-  '@astrojs/compiler-binding-darwin-arm64@0.5.3': {}
+  '@astrojs/compiler-binding-darwin-arm64@0.5.3':
+    optional: true
 
-  '@astrojs/compiler-binding-darwin-x64@0.5.3': {}
+  '@astrojs/compiler-binding-darwin-x64@0.5.3':
+    optional: true
 
-  '@astrojs/compiler-binding-linux-arm64-gnu@0.5.3': {}
+  '@astrojs/compiler-binding-linux-arm64-gnu@0.5.3':
+    optional: true
 
-  '@astrojs/compiler-binding-linux-arm64-musl@0.5.3': {}
+  '@astrojs/compiler-binding-linux-arm64-musl@0.5.3':
+    optional: true
 
-  '@astrojs/compiler-binding-linux-x64-gnu@0.5.3': {}
+  '@astrojs/compiler-binding-linux-x64-gnu@0.5.3':
+    optional: true
 
-  '@astrojs/compiler-binding-linux-x64-musl@0.5.3': {}
+  '@astrojs/compiler-binding-linux-x64-musl@0.5.3':
+    optional: true
 
   '@astrojs/compiler-binding-wasm32-wasi@0.5.3':
     dependencies:
       '@emnapi/core': 1.11.3
       '@emnapi/runtime': 1.11.3
       '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
+    optional: true
 
-  '@astrojs/compiler-binding-win32-arm64-msvc@0.5.3': {}
+  '@astrojs/compiler-binding-win32-arm64-msvc@0.5.3':
+    optional: true
 
-  '@astrojs/compiler-binding-win32-x64-msvc@0.5.3': {}
+  '@astrojs/compiler-binding-win32-x64-msvc@0.5.3':
+    optional: true
 
   '@astrojs/compiler-binding@0.5.3':
     optionalDependencies:
@@ -5286,31 +5297,42 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2': {}
 
-  '@bruits/satteri-android-arm64@0.11.7': {}
+  '@bruits/satteri-android-arm64@0.11.7':
+    optional: true
 
-  '@bruits/satteri-darwin-arm64@0.11.7': {}
+  '@bruits/satteri-darwin-arm64@0.11.7':
+    optional: true
 
-  '@bruits/satteri-darwin-x64@0.11.7': {}
+  '@bruits/satteri-darwin-x64@0.11.7':
+    optional: true
 
-  '@bruits/satteri-freebsd-x64@0.11.7': {}
+  '@bruits/satteri-freebsd-x64@0.11.7':
+    optional: true
 
-  '@bruits/satteri-linux-arm64-gnu@0.11.7': {}
+  '@bruits/satteri-linux-arm64-gnu@0.11.7':
+    optional: true
 
-  '@bruits/satteri-linux-arm64-musl@0.11.7': {}
+  '@bruits/satteri-linux-arm64-musl@0.11.7':
+    optional: true
 
-  '@bruits/satteri-linux-x64-gnu@0.11.7': {}
+  '@bruits/satteri-linux-x64-gnu@0.11.7':
+    optional: true
 
-  '@bruits/satteri-linux-x64-musl@0.11.7': {}
+  '@bruits/satteri-linux-x64-musl@0.11.7':
+    optional: true
 
   '@bruits/satteri-wasm32-wasi@0.11.7':
     dependencies:
       '@emnapi/core': 1.11.1
       '@emnapi/runtime': 1.11.1
       '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)
+    optional: true
 
-  '@bruits/satteri-win32-arm64-msvc@0.11.7': {}
+  '@bruits/satteri-win32-arm64-msvc@0.11.7':
+    optional: true
 
-  '@bruits/satteri-win32-x64-msvc@0.11.7': {}
+  '@bruits/satteri-win32-x64-msvc@0.11.7':
+    optional: true
 
   '@cacheable/memory@2.2.0':
     dependencies:
@@ -5566,20 +5588,24 @@ snapshots:
     dependencies:
       '@emnapi/wasi-threads': 1.2.2
       tslib: 2.8.1
+    optional: true
 
   '@emnapi/core@1.11.3':
     dependencies:
       '@emnapi/wasi-threads': 1.2.3
       tslib: 2.8.1
+    optional: true
 
   '@emnapi/core@2.0.0-beta.2':
     dependencies:
       '@emnapi/wasi-threads': 2.2.0
       tslib: 2.8.1
+    optional: true
 
   '@emnapi/runtime@1.11.1':
     dependencies:
       tslib: 2.8.1
+    optional: true
 
   '@emnapi/runtime@1.11.3':
     dependencies:
@@ -5589,18 +5615,22 @@ snapshots:
   '@emnapi/runtime@2.0.0-beta.2':
     dependencies:
       tslib: 2.8.1
+    optional: true
 
   '@emnapi/wasi-threads@1.2.2':
     dependencies:
       tslib: 2.8.1
+    optional: true
 
   '@emnapi/wasi-threads@1.2.3':
     dependencies:
       tslib: 2.8.1
+    optional: true
 
   '@emnapi/wasi-threads@2.2.0':
     dependencies:
       tslib: 2.8.1
+    optional: true
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true
@@ -6073,36 +6103,47 @@ snapshots:
       '@emnapi/core': 2.0.0-beta.2
       '@emnapi/runtime': 2.0.0-beta.2
       '@tybys/wasm-util': 0.10.4
+    optional: true
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)':
     dependencies:
       '@emnapi/core': 1.11.1
       '@emnapi/runtime': 1.11.1
       '@tybys/wasm-util': 0.10.4
+    optional: true
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
     dependencies:
       '@emnapi/core': 1.11.3
       '@emnapi/runtime': 1.11.3
       '@tybys/wasm-util': 0.10.4
+    optional: true
 
   '@next/env@16.4.5': {}
 
-  '@next/swc-darwin-arm64@16.4.5': {}
+  '@next/swc-darwin-arm64@16.4.5':
+    optional: true
 
-  '@next/swc-darwin-x64@16.4.5': {}
+  '@next/swc-darwin-x64@16.4.5':
+    optional: true
 
-  '@next/swc-linux-arm64-gnu@16.4.5': {}
+  '@next/swc-linux-arm64-gnu@16.4.5':
+    optional: true
 
-  '@next/swc-linux-arm64-musl@16.4.5': {}
+  '@next/swc-linux-arm64-musl@16.4.5':
+    optional: true
 
-  '@next/swc-linux-x64-gnu@16.4.5': {}
+  '@next/swc-linux-x64-gnu@16.4.5':
+    optional: true
 
-  '@next/swc-linux-x64-musl@16.4.5': {}
+  '@next/swc-linux-x64-musl@16.4.5':
+    optional: true
 
-  '@next/swc-win32-arm64-msvc@16.4.5': {}
+  '@next/swc-win32-arm64-msvc@16.4.5':
+    optional: true
 
-  '@next/swc-win32-x64-msvc@16.4.5': {}
+  '@next/swc-win32-x64-msvc@16.4.5':
+    optional: true
 
   '@oslojs/encoding@1.1.0': {}
 
@@ -6120,67 +6161,80 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@rolldown/binding-android-arm-eabi@1.2.19': {}
+  '@rolldown/binding-android-arm-eabi@1.2.19':
+    optional: true
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     optional: true
 
-  '@rolldown/binding-android-arm64@1.2.19': {}
+  '@rolldown/binding-android-arm64@1.2.19':
+    optional: true
 
   '@rolldown/binding-android-arm64@1.3.4':
     optional: true
 
-  '@rolldown/binding-darwin-arm64@1.2.19': {}
+  '@rolldown/binding-darwin-arm64@1.2.19':
+    optional: true
 
   '@rolldown/binding-darwin-arm64@1.3.4':
     optional: true
 
-  '@rolldown/binding-darwin-x64@1.2.19': {}
+  '@rolldown/binding-darwin-x64@1.2.19':
+    optional: true
 
   '@rolldown/binding-darwin-x64@1.3.4':
     optional: true
 
-  '@rolldown/binding-freebsd-x64@1.2.19': {}
+  '@rolldown/binding-freebsd-x64@1.2.19':
+    optional: true
 
   '@rolldown/binding-freebsd-x64@1.3.4':
     optional: true
 
-  '@rolldown/binding-linux-arm-gnueabihf@1.2.19': {}
+  '@rolldown/binding-linux-arm-gnueabihf@1.2.19':
+    optional: true
 
   '@rolldown/binding-linux-arm-gnueabihf@1.3.4':
     optional: true
 
-  '@rolldown/binding-linux-arm64-gnu@1.2.19': {}
+  '@rolldown/binding-linux-arm64-gnu@1.2.19':
+    optional: true
 
   '@rolldown/binding-linux-arm64-gnu@1.3.4':
     optional: true
 
-  '@rolldown/binding-linux-arm64-musl@1.2.19': {}
+  '@rolldown/binding-linux-arm64-musl@1.2.19':
+    optional: true
 
   '@rolldown/binding-linux-arm64-musl@1.3.4':
     optional: true
 
-  '@rolldown/binding-linux-ppc64-gnu@1.2.19': {}
+  '@rolldown/binding-linux-ppc64-gnu@1.2.19':
+    optional: true
 
   '@rolldown/binding-linux-ppc64-gnu@1.3.4':
     optional: true
 
-  '@rolldown/binding-linux-s390x-gnu@1.2.19': {}
+  '@rolldown/binding-linux-s390x-gnu@1.2.19':
+    optional: true
 
   '@rolldown/binding-linux-s390x-gnu@1.3.4':
     optional: true
 
-  '@rolldown/binding-linux-x64-gnu@1.2.19': {}
+  '@rolldown/binding-linux-x64-gnu@1.2.19':
+    optional: true
 
   '@rolldown/binding-linux-x64-gnu@1.3.4':
     optional: true
 
-  '@rolldown/binding-linux-x64-musl@1.2.19': {}
+  '@rolldown/binding-linux-x64-musl@1.2.19':
+    optional: true
 
   '@rolldown/binding-linux-x64-musl@1.3.4':
     optional: true
 
-  '@rolldown/binding-openharmony-arm64@1.2.19': {}
+  '@rolldown/binding-openharmony-arm64@1.2.19':
+    optional: true
 
   '@rolldown/binding-openharmony-arm64@1.3.4':
     optional: true
@@ -6190,18 +6244,21 @@ snapshots:
       '@emnapi/core': 2.0.0-beta.2
       '@emnapi/runtime': 2.0.0-beta.2
       '@napi-rs/wasm-runtime': 1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
+    optional: true
 
   '@rolldown/binding-wasm32-wasi@1.3.4':
     dependencies:
       '@oxc-project/types': 0.160.0
     optional: true
 
-  '@rolldown/binding-win32-arm64-msvc@1.2.19': {}
+  '@rolldown/binding-win32-arm64-msvc@1.2.19':
+    optional: true
 
   '@rolldown/binding-win32-arm64-msvc@1.3.4':
     optional: true
 
-  '@rolldown/binding-win32-x64-msvc@1.2.19': {}
+  '@rolldown/binding-win32-x64-msvc@1.2.19':
+    optional: true
 
   '@rolldown/binding-win32-x64-msvc@1.3.4':
     optional: true
@@ -6392,6 +6449,7 @@ snapshots:
   '@tybys/wasm-util@0.10.4':
     dependencies:
       tslib: 2.8.1
+    optional: true
 
   '@types/chai@5.2.3':
     dependencies:
@@ -6694,7 +6752,8 @@ snapshots:
 
   '@xtuc/long@4.2.2': {}
 
-  abbrev@4.0.0: {}
+  abbrev@4.0.0:
+    optional: true
 
   abstract-logging@2.0.1: {}
 
@@ -7078,7 +7137,7 @@ snapshots:
   css-select@6.0.0:
     dependencies:
       boolbase: 1.0.0
-      css-what: 7.0.0
+      css-what: 8.1.0
       domhandler: 5.0.3
       domutils: 3.2.2
       nth-check: 2.1.1
@@ -7093,7 +7152,7 @@ snapshots:
       mdn-data: 2.27.1
       source-map-js: 1.3.0
 
-  css-what@7.0.0: {}
+  css-what@8.1.0: {}
 
   csso@5.0.5:
     dependencies:
@@ -7348,7 +7407,8 @@ snapshots:
 
   expect-type@1.4.0: {}
 
-  exponential-backoff@3.1.3: {}
+  exponential-backoff@3.1.3:
+    optional: true
 
   express-rate-limit@8.7.5(express@5.3.0(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
@@ -7733,7 +7793,8 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  isexe@4.0.0: {}
+  isexe@4.0.0:
+    optional: true
 
   istextorbinary@9.5.0:
     dependencies:
@@ -8136,6 +8197,7 @@ snapshots:
       tinyglobby: 0.2.17
       undici: 6.29.2
       which: 6.0.1
+    optional: true
 
   node-mock-http@1.0.5: {}
 
@@ -8144,6 +8206,7 @@ snapshots:
   nopt@9.0.0:
     dependencies:
       abbrev: 4.0.0
+    optional: true
 
   normalize-path@3.0.0: {}
 
@@ -8377,7 +8440,8 @@ snapshots:
 
   prismjs@1.30.0: {}
 
-  proc-log@6.1.0: {}
+  proc-log@6.1.0:
+    optional: true
 
   process-ancestry@0.1.0: {}
 
@@ -8911,7 +8975,7 @@ snapshots:
       commander: 11.1.0
       css-select: 6.0.0
       css-tree: 3.2.1
-      css-what: 7.0.0
+      css-what: 8.1.0
       csso: 5.0.5
       picocolors: 1.1.1
       sax: 1.6.1
@@ -9049,7 +9113,8 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  undici@6.29.2: {}
+  undici@6.29.2:
+    optional: true
 
   undici@8.14.1: {}
 
@@ -9308,6 +9373,7 @@ snapshots:
   which@6.0.1:
     dependencies:
       isexe: 4.0.0
+    optional: true
 
   why-is-node-running@3.2.1: {}
 
