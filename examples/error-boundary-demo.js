@@ -4,14 +4,30 @@
  * @description Graceful error handling with fallback components.
  */
 
-import {
-  render,
-  createErrorBoundary,
-  createErrorFallback,
-  withErrorBoundary,
-  createAsyncErrorBoundary,
-  createGlobalErrorHandler,
-} from '@coherent.js/core';
+import { render, createErrorBoundary } from '@coherent.js/core';
+
+// A fallback is a plain function of the error and the boundary's context
+// (reset, errorCount...). This one is reused by several examples below.
+const errorCard =
+  ({ title, className = 'error-boundary-fallback' }) =>
+  (error, errorInfo, context = {}) => ({
+    div: {
+      className,
+      children: [
+        { h2: { className: 'error-title', text: title } },
+        { p: { className: 'error-message', text: error.message } },
+        context.reset
+          ? {
+              button: {
+                className: 'error-reset-button',
+                text: 'Try Again',
+                onclick: context.reset,
+              },
+            }
+          : null,
+      ].filter(Boolean),
+    },
+  });
 
 console.log('\n=== Coherent.js Error Boundary Demo ===\n');
 
@@ -47,11 +63,8 @@ try {
 // Example 2: Custom Error Fallback
 console.log('\n--- Example 2: Custom Error Fallback ---\n');
 
-const customFallback = createErrorFallback({
+const customFallback = errorCard({
   title: 'Oops! Something went wrong',
-  showError: true,
-  showStack: false,
-  showReset: true,
   className: 'custom-error',
 });
 
@@ -202,73 +215,80 @@ const Content = () => {
 };
 const Footer = () => ({ footer: { text: 'Footer' } });
 
-const safeComponents = withErrorBoundary(
-  {
-    fallback: (error) => ({
-      div: {
-        className: 'component-error',
-        text: `Component error: ${error.message}`,
-      },
-    }),
-  },
-  { Header, Content, Footer }
+const componentBoundary = createErrorBoundary({
+  fallback: (error) => ({
+    div: {
+      className: 'component-error',
+      text: `Component error: ${error.message}`,
+    },
+  }),
+});
+
+const safeComponents = Object.fromEntries(
+  Object.entries({ Header, Content, Footer }).map(([name, Component]) => [
+    name,
+    componentBoundary(Component),
+  ])
 );
 
 console.log('Safe Header:', render(safeComponents.Header()));
 console.log('Safe Content:', render(safeComponents.Content()));
 console.log('Safe Footer:', render(safeComponents.Footer()));
 
-// Example 8: Async Error Boundary
-console.log('\n--- Example 8: Async Error Boundary ---\n');
+// Example 8: Async data
+// render() is synchronous: await the data first, then render. A failed load
+// is an ordinary rejected promise, handled before rendering.
+console.log('\n--- Example 8: Async data ---\n');
 
-const AsyncComponent = async () => {
+const loadContent = async () => {
   await new Promise((resolve) => setTimeout(resolve, 100));
-  return { div: { text: 'Async content loaded!' } };
+  return { text: 'Async content loaded!' };
 };
 
-const FailingAsyncComponent = async () => {
+const failToLoad = async () => {
   await new Promise((resolve) => setTimeout(resolve, 100));
   throw new Error('Async load failed!');
 };
 
-const asyncBoundary = createAsyncErrorBoundary({
-  fallback: { div: { text: 'Loading...' } },
-  errorFallback: { div: { text: 'Failed to load async content' } },
-  timeout: 5000,
-  onError: (error) => console.log('Async error:', error.message),
-});
+const AsyncContent = ({ data }) => ({ div: { text: data.text } });
+const LoadFailed = () => ({ div: { text: 'Failed to load async content' } });
 
-const SafeAsyncComponent = asyncBoundary(AsyncComponent);
-const SafeFailingAsyncComponent = asyncBoundary(FailingAsyncComponent);
+const renderAfterLoad = async (load) => {
+  try {
+    return render(AsyncContent({ data: await load() }));
+  } catch (error) {
+    console.log('Async error:', error.message);
+    return render(LoadFailed());
+  }
+};
 
 console.log('Loading async component...');
-SafeAsyncComponent().then((result) => {
-  console.log('Success:', render(result));
-});
+renderAfterLoad(loadContent).then((html) => console.log('Success:', html));
 
 console.log('Loading failing async component...');
-SafeFailingAsyncComponent().then((result) => {
-  console.log('Fallback:', render(result));
-});
+renderAfterLoad(failToLoad).then((html) => console.log('Fallback:', html));
 
-// Example 9: Global Error Handler
-console.log('\n--- Example 9: Global Error Handler ---\n');
+// Example 9: Collecting errors from several boundaries
+console.log('\n--- Example 9: Collecting errors ---\n');
 
-const globalHandler = createGlobalErrorHandler({
-  maxErrors: 50,
-  onError: (error, context) => {
-    console.log(`Global handler caught: ${error.message}`);
-    console.log(`Context:`, context);
-  },
-});
+const capturedErrors = [];
+const reportingBoundary = (component) =>
+  createErrorBoundary({
+    fallback: { p: { text: 'Unavailable' } },
+    onError: (error) => {
+      console.log(`Captured: ${error.message}`);
+      capturedErrors.push({ component, message: error.message });
+    },
+  });
 
-// Simulate some errors
-globalHandler.captureError(new Error('Error 1'), { component: 'Header' });
-globalHandler.captureError(new Error('Error 2'), { component: 'Content' });
-globalHandler.captureError(new Error('Error 3'), { component: 'Footer' });
+for (const name of ['Header', 'Content', 'Footer']) {
+  const Failing = () => {
+    throw new Error(`${name} failed`);
+  };
+  render(reportingBoundary(name)(Failing)());
+}
 
-console.log('\nGlobal error stats:', globalHandler.getStats());
-console.log('Captured errors:', globalHandler.getErrors().length);
+console.log('Captured errors:', capturedErrors.length);
 
 // Example 10: Nested Error Boundaries
 console.log('\n--- Example 10: Nested Error Boundaries ---\n');
@@ -327,11 +347,7 @@ const Page = () => ({
 });
 
 const pageBoundary = createErrorBoundary({
-  fallback: createErrorFallback({
-    title: 'Page Error',
-    showError: true,
-    showReset: true,
-  }),
+  fallback: errorCard({ title: 'Page Error' }),
 });
 
 const SafePage = pageBoundary(Page);

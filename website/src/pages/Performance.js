@@ -1,28 +1,14 @@
-import { withState } from "@coherent.js/core";
-
-// Performance.js - Interactive performance testing page with Coherent.js state management
-const PerformanceComponent = withState({
+// Performance.js - Interactive performance testing page. The page is rendered
+// on the server with no results yet; public/performance.js runs the
+// benchmarks in the browser and fills in the results itself.
+const initialState = {
   performanceResults: null,
   isRunning: false,
   currentTest: '',
   progress: 0
-}, {
-  debug: true
-});
+};
 
-const PerformanceView = (props) => {
-  const { state, stateUtils } = props;
-  const { setState } = stateUtils;
-
-  // Event handlers are now string-based and will call the global functions
-  // loaded by performance.js when the page loads
-
-  // Make setState available globally for performance.js to update component state
-  if (typeof window !== 'undefined') {
-    window.updatePerformanceState = (performanceResults) => {
-      setState({ performanceResults });
-    };
-  }
+const PerformanceView = ({ state = initialState } = {}) => {
 
   return {
     div: {
@@ -367,9 +353,6 @@ const PerformanceView = (props) => {
   };
 };
 
-// Create the stateful component
-const StatefulPerformanceComponent = PerformanceComponent(PerformanceView);
-
 export function Performance() {
-  return StatefulPerformanceComponent();
+  return PerformanceView();
 }

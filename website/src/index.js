@@ -3,14 +3,7 @@ import { createRouter } from '@coherent.js/api';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { readFileSync, readdirSync, statSync } from 'fs';
-import {
-  render,
-  renderWithTemplate,
-  performanceMonitor,
-  registerComponent,
-  getComponent,
-  createErrorBoundary,
-} from '@coherent.js/core';
+import { render, createErrorBoundary } from '@coherent.js/core';
 import { marked } from 'marked';
 import { containedPath, escapeHtml, findDoc, stripTags } from './docs-path.js';
 import { loadChangelog } from './changelog.js';
@@ -67,17 +60,19 @@ import { Changelog } from './pages/Changelog.js';
 import { Layout } from './layout/Layout.js';
 
 // ---------------------------------------------------------------------------
-// Component Registry
+// Pages, by the name pageRoutes refers to them with
 // ---------------------------------------------------------------------------
-registerComponent('Home', Home);
-registerComponent('Examples', Examples);
-registerComponent('DocsPage', DocsPage);
-registerComponent('DocsIndex', DocsIndexPage);
-registerComponent('Playground', Playground);
-registerComponent('Performance', Performance);
-registerComponent('Coverage', Coverage);
-registerComponent('StarterApp', StarterAppPage);
-registerComponent('Changelog', Changelog);
+const pages = {
+  Home,
+  Examples,
+  DocsPage,
+  DocsIndex: DocsIndexPage,
+  Playground,
+  Performance,
+  Coverage,
+  StarterApp: StarterAppPage,
+  Changelog,
+};
 
 // Error boundary
 const withPageErrorBoundary = createErrorBoundary({
@@ -106,12 +101,13 @@ const port = process.env.PORT || 3000;
 // ---------------------------------------------------------------------------
 
 export function renderFullPage({ currentPath, componentName, props = {}, title = 'Coherent.js', scripts = [], description }) {
-  const Component = getComponent(componentName);
+  const Component = pages[componentName];
+  if (!Component) throw new Error(`Unknown page component: ${componentName}`);
   const SafeComponent = withPageErrorBoundary(Component);
   const content = SafeComponent(props);
   const layoutPath = currentPath === '/' ? '' : currentPath.replace(/^\//, '');
   const page = Layout({ title, currentPath: layoutPath, content, scripts, description });
-  return renderWithTemplate(page, { template: '<!DOCTYPE html>\n{{content}}' });
+  return `<!DOCTYPE html>\n${render(page)}`;
 }
 
 export const pageRoutes = [
@@ -473,8 +469,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       }
     }
   }, { trustProxy: proxyHops });
-
-  app.get('/api/perf', (req, res) => { res.json(performanceMonitor.getStats()); });
 
   // Search index — built from actual docs and pages
   app.get('/api/search-index', (req, res) => {
