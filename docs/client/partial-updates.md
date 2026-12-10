@@ -3,7 +3,7 @@
 Interactivity without shipping components. The server renders, the browser
 applies HTML: a button, a form or a lazy section asks the server for an
 update, the server answers with **partials**, and
-`@coherent.js/client/partial` (about 2.5 KB gzipped, no dependency) swaps them
+`@coherent.js/client/partial` (about 3 KB gzipped, no dependency) swaps them
 into the page, morphing so focus, scroll and typed input survive.
 
 Use it for most interactions: counters, forms, lists, filters, deferred
@@ -64,7 +64,12 @@ with `render([...])` or `renderToStream([...])`, like any component.
 `isPartialRequest(req)` tells a route whether the client asked for partials
 (header `Coherent-Partial`), so one route can serve both the full page and
 the update. It accepts a Node request, a Fetch `Request` or a headers object.
-Send `Vary: Coherent-Partial` if the response is cached.
+A route that branches on it must send `Vary: Coherent-Partial` on **every**
+answer, the full page included: otherwise a browser or proxy cache can serve
+the partials where the page was expected, or the reverse.
+
+When the content root of a `morph` partial has no id, it takes the target's,
+so `partial('count', { span: { text: '3' } })` keeps `#count` in the page.
 
 `renderPartialStream(items)` writes partials as each one is ready: items are
 partials or promises of partials, and a slow one does not hold back the
@@ -84,14 +89,34 @@ res.end();
 | Attribute                                          | Behaviour                                                    |
 | -------------------------------------------------- | ------------------------------------------------------------ |
 | `data-coherent-get="/url"`, `data-coherent-post`   | on click, request the URL and apply the partials             |
-| `<form data-coherent-partial>`                     | on submit, send the form to its `action` with its `method`   |
+| `<form data-coherent-partial>`                     | on submit, send the form as the browser would (below)        |
 | `data-coherent-reset` (on such a form)             | clear the form once the request succeeded                    |
 | `data-coherent-trigger="load"` (with `-get`)       | request at once; the content is the fallback (server island) |
 | `data-coherent-morph="skip"`                       | morphing leaves this element alone (e.g. a hydrated island)  |
 
+Forms are sent as a native submit would be: `action`, `method` and
+`enctype`, overridden by the submit button's `formaction`, `formmethod` and
+`formenctype`. The body is urlencoded (so `express.urlencoded()` reads it)
+unless the enctype is `multipart/form-data`; a GET form's fields replace the
+action's query string; `method="dialog"` is left to the browser.
+
 During a request the element has `aria-busy="true"`. Each swap dispatches a
-bubbling `coherent:partial` event (`detail: { target, swap }`); a failed
-request dispatches `coherent:partial-error` on the element.
+bubbling `coherent:partial` event (`detail: { target, swap }`). A failed
+request dispatches `coherent:partial-error` on the element, with
+`detail.error.reason` set to `status` (non-2xx), `redirect` (the response was
+redirected, for example an expired session sent to `/login`) or `not-partial`
+(content without any partial, such as a full page); `detail.error.url` is the
+final URL. An empty body is not an error. To fall back to a full navigation:
+
+```javascript
+document.addEventListener('coherent:partial-error', ({ detail }) => {
+  if (detail.error.reason !== 'status') location.assign(detail.error.url);
+});
+```
+
+Requests to another origin are skipped unless
+`enablePartials({ allowCrossOrigin: true })`. Clicks with a modifier key or
+a mouse button other than the main one are left to the browser.
 
 Lower-level functions: `fetchPartial(url, init)` (applies the response while
 it streams in), `applyPartials(html)`, `morph(from, to)`.
@@ -102,7 +127,7 @@ it streams in), `applyPartials(html)`, `morph(from, to)`.
   elements instead of rebuilding them. Give ids to elements that must keep
   their identity; other children are matched in order by tag.
 - A field keeps what the user typed unless the server changes its `value`
-  (or `checked`) attribute; the focused field always keeps its value, so a
+  (or `checked`, or an option's `selected`) attribute; the focused field always keeps its value, so a
   live search does not overwrite what is being typed. This is why
   `data-coherent-reset` exists.
 - Scripts inside partials never run (as with `innerHTML`). Inline `on*`

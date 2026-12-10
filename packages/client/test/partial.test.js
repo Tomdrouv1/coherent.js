@@ -151,6 +151,49 @@ describe('applyPartials()', () => {
     expect($('page').querySelector('p').textContent).toBe('new');
   });
 
+  it('keeps the target id when the content root has none', () => {
+    dom.mount('<p><span id="cart-count">0</span></p>');
+    const span = $('cart-count');
+    applyPartials(render(partial('cart-count', { span: { text: '3' } })));
+    expect($('cart-count')).toBe(span);
+    expect(span.textContent).toBe('3');
+    const second = applyPartials(
+      render(partial('cart-count', { span: { text: '4' } }))
+    );
+    expect(second).toEqual({ applied: ['cart-count'], missing: [] });
+    expect(span.textContent).toBe('4');
+  });
+
+  it("keeps the user's <select> choice unless the server changes it", () => {
+    dom.mount(
+      '<form id="f"><select id="s"><option id="a" selected>A</option><option id="b">B</option></select></form>'
+    );
+    const select = (first) => ({
+      form: {
+        id: 'f',
+        children: [
+          {
+            select: {
+              id: 's',
+              children: [
+                { option: { id: 'a', selected: first === 'a', text: 'A' } },
+                { option: { id: 'b', selected: first === 'b', text: 'B' } },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    $('a').selected = false;
+    $('b').selected = true;
+    applyPartials(render(partial('f', select('a'))));
+    expect($('b').selected).toBe(true);
+
+    applyPartials(render(partial('f', select('b'))));
+    expect($('b').selected).toBe(true);
+    expect($('a').hasAttribute('selected')).toBe(false);
+  });
+
   it('replaces a target whose tag changed', () => {
     dom.mount('<div id="wrap"><p id="msg">a</p></div>');
     applyPartials(
@@ -280,6 +323,39 @@ describe('fetchPartial()', () => {
     expect($('two').textContent).toBe('2');
   });
 
+  it('rejects a redirected response and a response with no partials', async () => {
+    dom.mount('<p id="one">-</p>');
+    const redirected = new Response('<html><body>Login</body></html>');
+    Object.defineProperty(redirected, 'redirected', { value: true });
+    Object.defineProperty(redirected, 'url', { value: 'http://x/login' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => redirected)
+    );
+    await expect(fetchPartial('/x')).rejects.toMatchObject({
+      reason: 'redirect',
+      url: 'http://x/login',
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<!DOCTYPE html><html></html>'))
+    );
+    await expect(fetchPartial('/x')).rejects.toMatchObject({
+      reason: 'not-partial',
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(''))
+    );
+    await expect(fetchPartial('/x')).resolves.toEqual({
+      applied: [],
+      missing: [],
+    });
+    expect($('one').textContent).toBe('-');
+  });
+
   it('rejects without swapping on an error status', async () => {
     dom.mount('<p id="one">-</p>');
     vi.stubGlobal(
@@ -292,6 +368,20 @@ describe('fetchPartial()', () => {
     expect($('one').textContent).toBe('-');
   });
 });
+
+/** FormData stand-in for the shim DOM: iterates the given entries. */
+function fakeFormData(entries) {
+  return class FakeFormData {
+    constructor(form, submitter) {
+      this.form = form;
+      this.submitter = submitter;
+      this.entries = entries;
+    }
+    [Symbol.iterator]() {
+      return this.entries[Symbol.iterator]();
+    }
+  };
+}
 
 describe('enablePartials()', () => {
   it('requests data-coherent-get / -post on click and marks the element busy', async () => {
@@ -346,7 +436,7 @@ describe('enablePartials()', () => {
   });
 
   it('submits a data-coherent-partial form, resetting it only after success', async () => {
-    vi.stubGlobal('FormData', class FormDataStub {});
+    vi.stubGlobal('FormData', fakeFormData([['title', 'Milk']]));
     dom.mount(
       '<form id="f" action="/todos" method="post" data-coherent-partial data-coherent-reset><input></form>'
     );
@@ -356,7 +446,7 @@ describe('enablePartials()', () => {
     let fail = true;
     enablePartials({
       fetch: async (url, init) => {
-        calls.push([url, init.method, init.body instanceof FormData]);
+        calls.push([url, init.method, String(init.body)]);
         if (fail) throw new Error('no');
         return { applied: [], missing: [] };
       },
@@ -370,9 +460,78 @@ describe('enablePartials()', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(form.reset).toHaveBeenCalledTimes(1);
     expect(calls).toEqual([
-      ['/todos', 'POST', true],
-      ['/todos', 'POST', true],
+      ['/todos', 'POST', 'title=Milk'],
+      ['/todos', 'POST', 'title=Milk'],
     ]);
+  });
+
+  it('sends multipart only for enctype="multipart/form-data", honouring the submitter', async () => {
+    vi.stubGlobal('FormData', fakeFormData([['q', 'a b']]));
+    dom.mount(
+      '<form id="f" action="/save" method="post" data-coherent-partial>' +
+        '<button id="go" formaction="/other" formenctype="multipart/form-data">Go</button></form>'
+    );
+    const calls = [];
+    enablePartials({
+      fetch: async (url, init) => {
+        calls.push([url, init.method, init.body instanceof FormData]);
+        return { applied: [], missing: [] };
+      },
+    });
+    dom.fire($('f'), 'submit');
+    dom.fire($('f'), 'submit', { submitter: $('go') });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls).toEqual([
+      ['/save', 'POST', false],
+      ['/other', 'POST', true],
+    ]);
+  });
+
+  it('replaces the action query for GET forms and ignores method="dialog"', async () => {
+    vi.stubGlobal('FormData', fakeFormData([['q', 'cat']]));
+    document.baseURI = 'http://example.test/';
+    dom.mount(
+      '<div><form id="g" action="/search?q=old&page=2" data-coherent-partial></form>' +
+        '<form id="d" method="dialog" data-coherent-partial></form></div>'
+    );
+    const urls = [];
+    enablePartials({
+      fetch: async (url) => {
+        urls.push(url);
+        return { applied: [], missing: [] };
+      },
+    });
+    dom.fire($('g'), 'submit');
+    const dialog = dom.fire($('d'), 'submit');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(urls).toEqual(['http://example.test/search?q=cat']);
+    expect(dialog.defaultPrevented).toBe(false);
+  });
+
+  it('leaves modifier and middle clicks to the browser, and skips other origins', async () => {
+    dom.mount(
+      '<div><a id="a" href="/x" data-coherent-get="/x">x</a><a id="o" data-coherent-get="https://evil.test/x">o</a></div>'
+    );
+    document.location = {
+      origin: 'http://example.test',
+      href: 'http://example.test/',
+    };
+    const fetchStub = vi.fn(async () => ({ applied: [], missing: [] }));
+    enablePartials({ fetch: fetchStub });
+    expect(dom.fire($('a'), 'click', { metaKey: true }).defaultPrevented).toBe(
+      false
+    );
+    expect(dom.fire($('a'), 'click', { button: 1 }).defaultPrevented).toBe(
+      false
+    );
+    dom.fire($('o'), 'click');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchStub).not.toHaveBeenCalled();
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('cross-origin')
+    );
+    dom.fire($('a'), 'click');
+    expect(fetchStub).toHaveBeenCalledTimes(1);
   });
 
   it('dispatches coherent:partial-error when a request fails', async () => {

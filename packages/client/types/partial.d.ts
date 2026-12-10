@@ -39,9 +39,19 @@ export function createPartialSplitter(onTemplateHTML: (html: string) => void): {
   end(): void;
 };
 
+/** Why fetchPartial() rejected. */
+export interface PartialRequestError extends Error {
+  reason: 'status' | 'redirect' | 'not-partial';
+  status: number;
+  /** Final URL of the response (the redirect target for 'redirect'). */
+  url: string;
+  response: Response;
+}
+
 /**
  * Fetch `url` with the partial header and apply partials while the response
- * streams in. Rejects on a non-2xx response with `status` and `response`.
+ * streams in. Rejects with a PartialRequestError on a non-2xx status, a
+ * redirect, or content without any partial.
  */
 export function fetchPartial(
   url: string,
@@ -53,6 +63,8 @@ export interface EnablePartialsOptions {
   root?: Document | Element;
   /** Replaces fetchPartial(), e.g. to add headers. */
   fetch?: typeof fetchPartial;
+  /** Allow data-coherent-get/-post and form actions on another origin. */
+  allowCrossOrigin?: boolean;
 }
 
 /**

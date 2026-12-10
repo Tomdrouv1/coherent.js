@@ -62,6 +62,7 @@ function morphAttributes(from, to) {
   const focused = activeElementOf(from) === from;
   const valueBefore = from.getAttribute('value');
   const checkedBefore = from.hasAttribute('checked');
+  const selectedBefore = from.hasAttribute('selected');
 
   for (const name of from.getAttributeNames()) {
     if (!to.hasAttribute(name)) from.removeAttribute(name);
@@ -73,15 +74,21 @@ function morphAttributes(from, to) {
 
   if (focused) return;
   const tag = from.nodeName.toLowerCase();
-  if (tag === 'input' || tag === 'option') {
+  if (tag === 'input') {
     const valueAfter = from.getAttribute('value');
     if (valueAfter !== valueBefore && 'value' in from)
       from.value = valueAfter ?? '';
     const checkedAfter = from.hasAttribute('checked');
     if (checkedAfter !== checkedBefore && 'checked' in from)
       from.checked = checkedAfter;
-    if (tag === 'option' && 'selected' in from)
-      from.selected = from.hasAttribute('selected');
+  } else if (tag === 'option') {
+    // Like checked: the user's choice stays unless the server changed the
+    // attribute, and never while the user is in the <select>.
+    const select = from.closest ? from.closest('select') : null;
+    if (select && activeElementOf(select) === select) return;
+    const selectedAfter = from.hasAttribute('selected');
+    if (selectedAfter !== selectedBefore && 'selected' in from)
+      from.selected = selectedAfter;
   }
 }
 
@@ -224,6 +231,9 @@ function applyTemplate(template, doc) {
     case 'morph': {
       const nodes = significantNodes(content);
       if (nodes.length === 1 && nodes[0].nodeType === ELEMENT) {
+        // A root without an id keeps the target's, so the next partial
+        // still finds it: partial('count', { span: { text: '3' } }).
+        if (!nodes[0].hasAttribute('id')) nodes[0].setAttribute('id', id);
         updated = morph(target, nodes[0]);
       } else {
         const parent = target.parentNode;
@@ -356,8 +366,10 @@ export function createPartialSplitter(onTemplateHTML) {
 
 /**
  * Fetch `url` as a partial request and apply the partials while the response
- * streams in. Responses outside 2xx are not applied: the promise rejects with
- * an error carrying `status` and `response`.
+ * streams in. The promise rejects with an error carrying `reason`
+ * ('status', 'redirect' or 'not-partial'), `status`, `url` and `response`
+ * when the response is outside 2xx (nothing applied), was redirected
+ * (nothing applied), or has content but no partial (a full page).
  *
  * @param {string} url
  * @param {RequestInit & { document?: Document, onSwap?: Function }} [init]
@@ -371,21 +383,43 @@ export async function fetchPartial(url, init = {}) {
   if (!headers.has('Accept')) headers.set('Accept', 'text/html');
 
   const response = await fetch(url, { ...requestInit, headers });
-  if (!response.ok) {
-    const error = new Error(
-      `Partial request to ${url} failed with ${response.status}`
-    );
+  const fail = (message, reason) => {
+    const error = new Error(message);
+    error.reason = reason;
     error.status = response.status;
+    error.url = response.url || url;
     error.response = response;
-    throw error;
+    return error;
+  };
+  if (!response.ok) {
+    throw fail(
+      `Partial request to ${url} failed with ${response.status}`,
+      'status'
+    );
+  }
+  // A redirect (an expired session sent to /login, say) answers with a page
+  // the partial client cannot apply: report it rather than doing nothing.
+  if (response.redirected) {
+    throw fail(
+      `Partial request to ${url} was redirected to ${response.url}`,
+      'redirect'
+    );
   }
 
   const result = { applied: [], missing: [] };
   const options = { onSwap };
+  let templates = 0;
+  let text = false;
   const splitter = createPartialSplitter((html) => {
-    for (const template of parseTemplates(html, doc))
+    for (const template of parseTemplates(html, doc)) {
+      templates++;
       applyOne(template, doc, result, options);
+    }
   });
+  const push = (chunk) => {
+    if (!text && /\S/.test(chunk)) text = true;
+    splitter.push(chunk);
+  };
 
   if (response.body && typeof response.body.getReader === 'function') {
     const reader = response.body.getReader();
@@ -393,13 +427,18 @@ export async function fetchPartial(url, init = {}) {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      splitter.push(decoder.decode(value, { stream: true }));
+      push(decoder.decode(value, { stream: true }));
     }
-    splitter.push(decoder.decode());
+    push(decoder.decode());
   } else {
-    splitter.push(await response.text());
+    push(await response.text());
   }
   splitter.end();
+  // Content without a single partial is a full page or an error page. An
+  // empty body is fine: the server had nothing to update.
+  if (text && templates === 0) {
+    throw fail(`Response from ${url} contains no partials`, 'not-partial');
+  }
   return result;
 }
 
@@ -418,19 +457,54 @@ function requestFor(element) {
   };
 }
 
+/** A submitter's formaction/formmethod/formenctype win over the form's. */
+function formSetting(form, submitter, name) {
+  const fromSubmitter =
+    submitter && submitter.getAttribute
+      ? submitter.getAttribute(`form${name}`)
+      : null;
+  return fromSubmitter || form.getAttribute(name) || '';
+}
+
+/** The request a native submit would send, or null for method="dialog". */
 function formRequest(form, submitter) {
-  const method = (form.getAttribute('method') || 'GET').toUpperCase();
+  const method = (
+    formSetting(form, submitter, 'method') || 'GET'
+  ).toUpperCase();
+  if (method === 'DIALOG') return null;
   const action =
-    form.getAttribute('action') || form.ownerDocument.location?.href || '';
+    formSetting(form, submitter, 'action') ||
+    form.ownerDocument.location?.href ||
+    '';
+  const enctype = formSetting(form, submitter, 'enctype').toLowerCase();
   const data = new FormData(form, submitter ?? undefined);
+  if (method !== 'GET' && enctype === 'multipart/form-data') {
+    return { url: action, init: { method, body: data } };
+  }
+  const params = new URLSearchParams();
+  for (const [name, value] of data) {
+    params.append(name, typeof value === 'string' ? value : value.name);
+  }
   if (method === 'GET') {
-    const url = new URL(action, form.ownerDocument.baseURI);
-    for (const [name, value] of data) {
-      if (typeof value === 'string') url.searchParams.append(name, value);
-    }
+    // As a browser does: the form's fields replace the action's query.
+    const base =
+      form.ownerDocument.baseURI || form.ownerDocument.location?.href;
+    const url = new URL(action, base);
+    url.search = params.toString();
     return { url: url.toString(), init: { method } };
   }
-  return { url: action, init: { method, body: data } };
+  return { url: action, init: { method, body: params } };
+}
+
+/** Same origin as the page, unless the page has no origin to compare. */
+function sameOrigin(url, doc) {
+  const here = doc.location && doc.location.origin;
+  if (!here || here === 'null') return true;
+  try {
+    return new URL(url, doc.baseURI || doc.location.href).origin === here;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -447,9 +521,12 @@ function formRequest(form, submitter) {
  *   (a server island). Also applies to such elements that partials insert.
  *
  * The element that made a request gets `aria-busy="true"` until it is done.
- * Failures are dispatched as a `coherent:partial-error` event on it.
+ * Failures (an error status, a redirect, a response with no partials) are
+ * dispatched as a `coherent:partial-error` event on it. Requests to another
+ * origin are skipped unless `allowCrossOrigin` is set; clicks with a
+ * modifier key or another mouse button are left to the browser.
  *
- * @param {{ root?: Document|Element, fetch?: typeof fetchPartial }} [options]
+ * @param {{ root?: Document|Element, fetch?: typeof fetchPartial, allowCrossOrigin?: boolean }} [options]
  * @returns {() => void} turns the attributes off again
  */
 export function enablePartials(options = {}) {
@@ -460,6 +537,12 @@ export function enablePartials(options = {}) {
 
   async function run(element, url, init) {
     if (!url) return;
+    if (!options.allowCrossOrigin && !sameOrigin(url, doc)) {
+      console.warn(
+        `[Coherent.js] cross-origin partial request to ${url} skipped (pass allowCrossOrigin: true)`
+      );
+      return;
+    }
     element.setAttribute('aria-busy', 'true');
     try {
       await request(url, { ...init, document: doc, onSwap: loadTriggers });
@@ -507,6 +590,15 @@ export function enablePartials(options = {}) {
   }
 
   function onClick(event) {
+    // Leave new-tab / new-window clicks and other buttons to the browser.
+    if (
+      event.button > 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
     const element = event.target?.closest?.(TRIGGER_SELECTOR);
     if (!element || !root.contains(element)) return;
     if (element.nodeName.toLowerCase() === 'form') return;
@@ -519,9 +611,10 @@ export function enablePartials(options = {}) {
     const form = event.target;
     if (!form || form.nodeName?.toLowerCase() !== 'form') return;
     if (!form.hasAttribute('data-coherent-partial')) return;
+    const request = formRequest(form, event.submitter);
+    if (!request) return;
     event.preventDefault();
-    const { url, init } = formRequest(form, event.submitter);
-    run(form, url, init);
+    run(form, request.url, request.init);
   }
 
   root.addEventListener('click', onClick);

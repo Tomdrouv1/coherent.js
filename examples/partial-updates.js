@@ -19,7 +19,7 @@
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { dirname, join, normalize } from 'node:path';
+import { dirname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   render,
@@ -210,7 +210,7 @@ async function handle(req, res) {
     const file = normalize(
       join(CLIENT_DIST, pathname.slice('/client/'.length))
     );
-    if (file.startsWith(CLIENT_DIST) && file.endsWith('.js')) {
+    if (file.startsWith(CLIENT_DIST + sep) && file.endsWith('.js')) {
       try {
         const body = await readFile(file);
         res.writeHead(200, {
