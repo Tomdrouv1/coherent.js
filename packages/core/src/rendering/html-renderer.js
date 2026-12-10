@@ -20,6 +20,7 @@ import {
   isTrustedContent,
   isVoidElement,
   formatAttributes,
+  assertUntrustedTag,
   minifyHtml,
   createStreamMinifier,
 } from '../core/html-utils.js';
@@ -116,6 +117,10 @@ function formatRenderPath(path) {
  * @param {Function} [options.onError] - `(error, { path }) => replacement` called when a
  *   function component throws; its return value is rendered in place of the component
  *   (return null to omit it). Without it the error propagates out of render().
+ * @param {boolean} [options.untrusted=false] - The tree is data (JSON, user input, a
+ *   model's output): throw instead of rendering `html`, `on*` and directive attributes
+ *   (x-*, v-*, hx-*, @click, :href...), functions, trusted content,
+ *   non-http(s)/mailto/tel URLs and tags such as script or iframe
  *
  * @example
  * const renderer = new HTMLRenderer({
@@ -183,7 +188,7 @@ class HTMLRenderer extends BaseRenderer {
       const fullKey =
         cacheKey === null
           ? null
-          : `render:${config.minify ? 'min' : 'raw'}:${cacheKey}`;
+          : `render:${config.minify ? 'min' : 'raw'}:${config.untrusted ? 'untrusted' : 'trusted'}:${cacheKey}`;
       if (fullKey !== null) {
         const cached = this.cache.get(fullKey);
         if (cached !== null) {
@@ -244,6 +249,7 @@ class HTMLRenderer extends BaseRenderer {
 
     // Before cycle tracking: a marker is an inert leaf, so the same one
     // may appear twice without that being a cycle.
+    if (options.untrusted) assertUntrustedNode(component);
     if (isTrustedContent(component)) {
       return component.__html;
     }
@@ -423,6 +429,10 @@ class HTMLRenderer extends BaseRenderer {
    * Render an HTML element with advanced caching and optimization
    */
   renderElement(tagName, element, options, depth = 0, path = null) {
+    if (options.untrusted) {
+      assertUntrustedTag(tagName);
+      assertUntrustedNode(element);
+    }
     // Check for circular references in element props (ancestor path only,
     // see renderComponent).
     const tracked =
@@ -524,7 +534,7 @@ class HTMLRenderer extends BaseRenderer {
    */
   renderObjectElement(tagName, element, options, depth = 0, path = null) {
     const startTime = options.enableMonitoring ? performance.now() : 0;
-    const parts = elementParts(tagName, element);
+    const parts = elementParts(tagName, element, options.untrusted);
 
     let html = parts.open + parts.content;
     if (parts.children) {
@@ -555,6 +565,7 @@ class HTMLRenderer extends BaseRenderer {
     // functions returning functions overflowed the stack instead of
     // reporting maxDepth.
     this.validateDepth(depth);
+    if (options.untrusted) assertUntrustedNode(component);
 
     if (typeof component === 'function') {
       const result = this.runFunctionComponent(component, options, depth, path);
@@ -617,6 +628,10 @@ class HTMLRenderer extends BaseRenderer {
   }
 
   async *streamElement(tagName, element, options, depth, path) {
+    if (options.untrusted) {
+      assertUntrustedTag(tagName);
+      assertUntrustedNode(element);
+    }
     if (
       !element ||
       typeof element !== 'object' ||
@@ -632,7 +647,7 @@ class HTMLRenderer extends BaseRenderer {
       options,
       path,
       async function* (renderer) {
-        const parts = elementParts(tagName, element);
+        const parts = elementParts(tagName, element, options.untrusted);
         yield parts.open + parts.content;
         if (parts.children) {
           const forbidden = FORBIDDEN_CHILDREN[tagName.toLowerCase()];
@@ -666,6 +681,23 @@ class HTMLRenderer extends BaseRenderer {
     } finally {
       options.seenObjects.delete(value);
     }
+  }
+}
+
+/**
+ * Throw on what an untrusted tree can't hold: an untrusted tree is data
+ * (from JSON, a model, a user), so code and pre-approved markup in it can
+ * only have been planted.
+ */
+function assertUntrustedNode(node) {
+  if (typeof node === 'function') {
+    throw new Error('Untrusted render: function components are not allowed');
+  }
+  if (isTrustedContent(node)) {
+    throw new Error('Untrusted render: trusted content is not allowed');
+  }
+  if (node && typeof node === 'object' && node.__isLazy === true) {
+    throw new Error('Untrusted render: lazy components are not allowed');
   }
 }
 
@@ -711,13 +743,26 @@ function shouldStream(children) {
  *
  * @returns {{open: string, content: string, children: Array|null, close: string}}
  */
-function elementParts(tagName, element) {
+function elementParts(tagName, element, untrusted = false) {
   // children/text/html are content, and key is reconciliation identity:
   // none of them is rendered as an attribute. formatAttributes skips
   // them instead of this copying the props with rest destructuring.
   const { children, text: rawText, html: rawHtml } = element || {};
 
-  const attributeString = formatAttributes(element, RESERVED_PROPS);
+  if (untrusted) {
+    if (rawHtml !== undefined && rawHtml !== null) {
+      throw new Error(
+        `Untrusted render: raw "html" content in <${tagName}> is not allowed`
+      );
+    }
+    if (typeof rawText === 'function' || isTrustedContent(rawText)) {
+      throw new Error(
+        `Untrusted render: "text" of <${tagName}> must be plain text`
+      );
+    }
+  }
+
+  const attributeString = formatAttributes(element, RESERVED_PROPS, untrusted);
   const open = attributeString
     ? `<${tagName} ${attributeString}>`
     : `<${tagName}>`;
