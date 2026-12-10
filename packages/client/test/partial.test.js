@@ -367,6 +367,67 @@ describe('fetchPartial()', () => {
     await expect(fetchPartial('/x')).rejects.toMatchObject({ status: 500 });
     expect($('one').textContent).toBe('-');
   });
+
+  it('applies the partials of a 422 response (a form sent back with errors)', async () => {
+    dom.mount('<p id="one">-</p>');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            render(partial('one', { p: { text: 'Invalid email' } })),
+            {
+              status: 422,
+            }
+          )
+      )
+    );
+    await expect(fetchPartial('/x')).resolves.toMatchObject({
+      applied: ['one'],
+    });
+    expect($('one').textContent).toBe('Invalid email');
+  });
+
+  it('shows the address from Coherent-Location once the partials are applied', async () => {
+    dom.mount('<p id="one">-</p>');
+    const pushState = vi.fn();
+    dom.window.location = { href: 'http://x/login', assign: vi.fn() };
+    dom.window.history = { pushState };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(render(partial('one', { p: { text: 'todos' } })), {
+            headers: { 'coherent-location': '/todos' },
+          })
+      )
+    );
+    await fetchPartial('/login', { method: 'POST' });
+    expect($('one').textContent).toBe('todos');
+    expect(pushState).toHaveBeenCalledOnce();
+    expect(String(pushState.mock.calls[0][2])).toBe('http://x/todos');
+  });
+
+  it('navigates for real on Coherent-Redirect, applying nothing', async () => {
+    dom.mount('<p id="one">-</p>');
+    const assign = vi.fn();
+    dom.window.location = { href: 'http://x/', assign };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(render(partial('one', 'ignored')), {
+            headers: { 'coherent-redirect': 'https://auth.example/oauth' },
+          })
+      )
+    );
+    await expect(fetchPartial('/x')).resolves.toEqual({
+      applied: [],
+      missing: [],
+    });
+    expect(assign).toHaveBeenCalledWith('https://auth.example/oauth');
+    expect($('one').textContent).toBe('-');
+  });
 });
 
 /** FormData stand-in for the shim DOM: iterates the given entries. */

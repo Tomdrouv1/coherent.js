@@ -1,0 +1,26 @@
+{
+  "name": "@coherent.js/app",
+  "version": "3.0.0-prototype.0",
+  "private": true,
+  "description": "Prototype of the Coherent.js 3.0 application layer: an app is an object, a route is an object { path, load, input, action, view }. Not published.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./node": "./src/node.js"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "demo": "node demo/server.js"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@coherent.js/api": "workspace:*",
+    "@coherent.js/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@coherent.js/client": "workspace:*"
+  },
+  "license": "MIT"
+}
