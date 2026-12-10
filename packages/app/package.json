@@ -5,6 +5,9 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./types/index.d.ts",
+  "bin": {
+    "coherent-mcp": "./bin/coherent-mcp.js"
+  },
   "exports": {
     ".": {
       "types": "./types/index.d.ts",
@@ -13,6 +16,10 @@
     "./node": {
       "types": "./types/node.d.ts",
       "default": "./dist/node.js"
+    },
+    "./mcp": {
+      "types": "./types/mcp.d.ts",
+      "default": "./dist/mcp.js"
     },
     "./manifest.schema.json": "./schema/app-manifest.schema.json"
   },
@@ -24,7 +31,8 @@
     "forms",
     "sessions",
     "fetch",
-    "json-schema"
+    "json-schema",
+    "mcp"
   ],
   "author": "Coherent.js Team",
   "license": "MIT",
@@ -58,6 +66,7 @@
     "node": ">=22.12.0"
   },
   "files": [
+    "bin/",
     "dist/",
     "schema/",
     "types/",
