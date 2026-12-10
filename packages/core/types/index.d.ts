@@ -5,214 +5,41 @@
  * @version 1.0.0-beta.1
  */
 
-// Re-export strict element types. `export *` re-exports without binding the
-// names locally, so CoherentNode below needs its own import.
-export * from './elements';
-import type { StrictCoherentElement } from './elements';
+// Re-export strict element types.
+export * from './elements.js';
 
 // ============================================================================
-// Basic Types
+// Node Types
 // ============================================================================
+//
+// The tree types (CoherentNode, CoherentElement, ElementProps, ...) are
+// generated from schema/coherent-node.schema.json: edit the schema, or
+// runtime.d.ts for JavaScript-only values, then run `pnpm types:generate`.
+
+export * from './node.generated.js';
+export type {
+  RuntimeCoherentNode,
+  RuntimeElementValue,
+  RuntimeAttributeValue,
+  RuntimeTextContent,
+  RuntimeHtmlContent,
+  RuntimeClassValue,
+  RuntimeStyleValue,
+} from './runtime.js';
+import type { CoherentNode, CoherentElement, ElementProps, Scalar, TextContent } from './node.generated.js';
 
 /** Primitive values that can be rendered as HTML */
-export type Primitive = string | number | boolean | null | undefined;
-
-/** Allow objects and functions in attributes */
-export type AttributeValue = Primitive | object;
-
-/** Value accepted by `className` / `class` */
-export type ClassValue = string | ReadonlyArray<ClassValue | false | null | undefined> | Record<string, unknown>;
-
-/** HTML attributes object */
-export interface HTMLAttributes {
-  [key: string]: AttributeValue;
-  /** A string, an array (falsy entries dropped) or an object of `{ className: condition }` */
-  className?: ClassValue;
-  class?: ClassValue;
-  id?: string;
-  style?: string | Record<string, string | number>;
-  /** Inline code, or a function attached by @coherent.js/client's hydrate() (not rendered on the server) */
-  onClick?: string | ((event: any) => void);
-  onSubmit?: string | ((event: any) => void);
-  href?: string;
-  src?: string;
-  alt?: string;
-  title?: string;
-  disabled?: boolean;
-  checked?: boolean;
-  value?: string | number;
-  placeholder?: string;
-  type?: string;
-  name?: string;
-  method?: string;
-  action?: string;
-  target?: string;
-  rel?: string;
-  role?: string;
-  'aria-label'?: string;
-  'aria-describedby'?: string;
-  'data-'?: string;
-}
-
-/** Element properties including children and text */
-export interface ElementProps extends HTMLAttributes {
-  children?: CoherentNode | CoherentNode[];
-  text?: Primitive;
-}
+export type Primitive = Scalar | undefined;
 
 /**
- * Permissive element type - allows any tag name and any attributes.
- * For strict type checking with per-element attributes, use StrictCoherentElement.
- *
- * @example
- * ```typescript
- * // Permissive - accepts any attributes on any element
- * const element: CoherentElement = {
- *   div: { checked: true }  // No error (but incorrect HTML)
- * };
- *
- * // For strict checking, use StrictCoherentElement instead
- * import { StrictCoherentElement } from '@coherent.js/core';
- * const strictElement: StrictCoherentElement = {
- *   div: { checked: true }  // Type error! checked not valid on div
- * };
- * ```
- *
- * @see StrictCoherentElement for strict per-element attribute validation
+ * Attributes of an element.
+ * @deprecated Use ElementProps: attributes and content share one object.
  */
-export interface CoherentElement {
-  [tagName: string]: ElementProps | string | undefined;
-
-  // Common HTML Elements
-  a?: ElementProps | string;
-  abbr?: ElementProps | string;
-  address?: ElementProps | string;
-  area?: ElementProps | string;
-  article?: ElementProps | string;
-  aside?: ElementProps | string;
-  audio?: ElementProps | string;
-  b?: ElementProps | string;
-  base?: ElementProps | string;
-  bdi?: ElementProps | string;
-  bdo?: ElementProps | string;
-  blockquote?: ElementProps | string;
-  body?: ElementProps | string;
-  br?: ElementProps | string;
-  button?: ElementProps | string;
-  canvas?: ElementProps | string;
-  caption?: ElementProps | string;
-  cite?: ElementProps | string;
-  code?: ElementProps | string;
-  col?: ElementProps | string;
-  colgroup?: ElementProps | string;
-  data?: ElementProps | string;
-  datalist?: ElementProps | string;
-  dd?: ElementProps | string;
-  del?: ElementProps | string;
-  details?: ElementProps | string;
-  dfn?: ElementProps | string;
-  dialog?: ElementProps | string;
-  div?: ElementProps | string;
-  dl?: ElementProps | string;
-  dt?: ElementProps | string;
-  em?: ElementProps | string;
-  embed?: ElementProps | string;
-  fieldset?: ElementProps | string;
-  figcaption?: ElementProps | string;
-  figure?: ElementProps | string;
-  footer?: ElementProps | string;
-  form?: ElementProps | string;
-  h1?: ElementProps | string;
-  h2?: ElementProps | string;
-  h3?: ElementProps | string;
-  h4?: ElementProps | string;
-  h5?: ElementProps | string;
-  h6?: ElementProps | string;
-  head?: ElementProps | string;
-  header?: ElementProps | string;
-  hgroup?: ElementProps | string;
-  hr?: ElementProps | string;
-  html?: ElementProps | string;
-  i?: ElementProps | string;
-  iframe?: ElementProps | string;
-  img?: ElementProps | string;
-  input?: ElementProps | string;
-  ins?: ElementProps | string;
-  kbd?: ElementProps | string;
-  label?: ElementProps | string;
-  legend?: ElementProps | string;
-  li?: ElementProps | string;
-  link?: ElementProps | string;
-  main?: ElementProps | string;
-  map?: ElementProps | string;
-  mark?: ElementProps | string;
-  menu?: ElementProps | string;
-  meta?: ElementProps | string;
-  meter?: ElementProps | string;
-  nav?: ElementProps | string;
-  noscript?: ElementProps | string;
-  object?: ElementProps | string;
-  ol?: ElementProps | string;
-  optgroup?: ElementProps | string;
-  option?: ElementProps | string;
-  output?: ElementProps | string;
-  p?: ElementProps | string;
-  picture?: ElementProps | string;
-  pre?: ElementProps | string;
-  progress?: ElementProps | string;
-  q?: ElementProps | string;
-  rp?: ElementProps | string;
-  rt?: ElementProps | string;
-  ruby?: ElementProps | string;
-  s?: ElementProps | string;
-  samp?: ElementProps | string;
-  script?: ElementProps | string;
-  section?: ElementProps | string;
-  select?: ElementProps | string;
-  slot?: ElementProps | string;
-  small?: ElementProps | string;
-  source?: ElementProps | string;
-  span?: ElementProps | string;
-  strong?: ElementProps | string;
-  style?: ElementProps | string;
-  sub?: ElementProps | string;
-  summary?: ElementProps | string;
-  sup?: ElementProps | string;
-  table?: ElementProps | string;
-  tbody?: ElementProps | string;
-  td?: ElementProps | string;
-  template?: ElementProps | string;
-  textarea?: ElementProps | string;
-  tfoot?: ElementProps | string;
-  th?: ElementProps | string;
-  thead?: ElementProps | string;
-  time?: ElementProps | string;
-  title?: ElementProps | string;
-  tr?: ElementProps | string;
-  track?: ElementProps | string;
-  u?: ElementProps | string;
-  ul?: ElementProps | string;
-  var?: ElementProps | string;
-  video?: ElementProps | string;
-  wbr?: ElementProps | string;
-}
-
-/**
- * Valid nodes that can be rendered.
- * Accepts both permissive CoherentElement and strict StrictCoherentElement.
- */
-export type CoherentNode =
-  | Primitive
-  | CoherentElement
-  | StrictCoherentElement
-  | CoherentNode[]
-  | CoherentComponent
-  | ContextProvider
-  | (() => CoherentNode);
+export type HTMLAttributes = ElementProps;
 
 /** Text-only element for simple content */
 export interface TextElement {
-  text: Primitive;
+  text: TextContent;
 }
 
 // ============================================================================

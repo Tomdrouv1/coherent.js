@@ -64,7 +64,7 @@ createLogger
 default
 
 == ./package.json ==
-# import failed (ERR_IMPORT_ATTRIBUTE_MISSING)
+# JSON data export (no snapshot)
 
 == ./performance ==
 BundleAnalyzer

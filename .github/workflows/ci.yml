@@ -102,6 +102,11 @@ jobs:
       - name: Check formatting
         run: pnpm run format:check
 
+      # The node types are generated from the core JSON Schema; a schema
+      # edit without `pnpm types:generate` would ship stale types.
+      - name: Check generated types
+        run: pnpm run types:check
+
       - name: Type check
         run: pnpm run typecheck
 
