@@ -414,6 +414,9 @@ export interface StreamingResponse {
   destroy(error?: Error): void;
 }
 
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Consume {@link renderToStream} with `for await` or `Readable.from()`.
+ */
 export const streamingUtils: {
   /** Concatenate every chunk. */
   collectChunks(chunks: AsyncIterable<string>): Promise<string>;
@@ -435,14 +438,29 @@ export interface RenderUtilityOptions {
   template?: string;
 }
 
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Use the adapters in @coherent.js/integrations.
+ */
 export function renderWithMonitoring(component: CoherentNode, options?: RenderUtilityOptions): string;
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Use the adapters in @coherent.js/integrations.
+ */
 export function renderWithTemplate(component: CoherentNode, options?: RenderUtilityOptions): string;
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Use the adapters in @coherent.js/integrations.
+ */
 export function renderComponentFactory(
   componentFactory: (...args: any[]) => CoherentNode | Promise<CoherentNode>,
   factoryArgs: any[],
   options?: RenderUtilityOptions
 ): Promise<string>;
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Use the adapters in @coherent.js/integrations.
+ */
 export function isCoherentComponent(obj: unknown): boolean;
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Use the adapters in @coherent.js/integrations.
+ */
 export function createErrorResponse(
   error: Error,
   context?: string
@@ -453,21 +471,43 @@ export function createErrorResponse(
   timestamp: string;
 };
 
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Use the adapters in @coherent.js/integrations.
+ */
 export function isPeerDependencyAvailable(packageName: string): boolean;
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Use the adapters in @coherent.js/integrations.
+ */
 export function importPeerDependency(packageName: string, integrationName: string): Promise<any>;
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Use the adapters in @coherent.js/integrations.
+ */
 export function createLazyIntegration(
   packageName: string,
   integrationName: string,
   createIntegration: (module: any) => (...args: any[]) => any
 ): (...args: any[]) => Promise<any>;
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Use the adapters in @coherent.js/integrations.
+ */
 export function checkPeerDependencies(
   dependencies: Array<{ package: string; integration: string }>
 ): Record<string, boolean>;
 
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. It is an internal helper and has no public replacement.
+ */
 export function hasChildren(component: unknown): boolean;
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. It is an internal helper and has no public replacement.
+ */
 export function normalizeChildren(children: unknown): unknown[];
 
-/** Higher-order component for state management */
+/**
+ * Higher-order component for state management
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use @coherent.js/state.
+ */
 export const withState: WithStateHOC;
 
 /** Memoization function */
@@ -479,26 +519,50 @@ export function memo<T extends (...args: any[]) => any>(
 /** Validate component structure */
 export function validateComponent(obj: any, name?: string): boolean;
 
-/** Check if object is a Coherent object */
+/**
+ * Check if object is a Coherent object
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. It is an internal helper and has no public replacement.
+ */
 export function isCoherentObject(obj: any): obj is CoherentElement;
 
-/** Deep clone utility */
+/**
+ * Deep clone utility
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use `structuredClone()`.
+ */
 export function deepClone<T>(obj: T): T;
 
-/** Create lazy evaluation wrapper */
+/**
+ * Create lazy evaluation wrapper
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Put a function in the tree instead: render() calls it.
+ */
 export function lazy<T>(factory: (...args: any[]) => T, options?: LazyOptions): LazyWrapper<T>;
 
-/** Check if value is lazy */
+/**
+ * Check if value is lazy
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Put a function in the tree instead: render() calls it.
+ */
 export function isLazy<T>(value: any): value is LazyWrapper<T>;
 
-/** Evaluate lazy values recursively */
+/**
+ * Evaluate lazy values recursively
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Put a function in the tree instead: render() calls it.
+ */
 export function evaluateLazy<T>(obj: T, ...args: any[]): T;
 
 // ============================================================================
 // Component System Classes and Functions
 // ============================================================================
 
-/** Stateful component class backing createComponent() */
+/**
+ * Stateful component class backing createComponent()
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the component as a function that returns a plain object.
+ */
 export class Component implements ComponentInstance {
   constructor(definition?: ComponentDefinition);
 
@@ -532,29 +596,51 @@ export class Component implements ComponentInstance {
  *
  * The result is callable -- `render(Counter({ count: 2 }))` -- and also carries
  * the full Component instance API (`render`, `mount`, `state`, ...).
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the component as a function that returns a plain object.
  */
 export function createComponent<P extends ComponentProps = ComponentProps>(
   definition: ComponentDefinition | CoherentComponent
 ): CoherentComponent<P> & ComponentInstance;
 
-/** Define a component factory */
+/**
+ * Define a component factory
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the component as a function that returns a plain object.
+ */
 export function defineComponent<P extends ComponentProps>(
   definition: ComponentDefinition
 ): CoherentComponent<P>;
 
-/** Register a global component */
+/**
+ * Register a global component
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the component as a function that returns a plain object.
+ */
 export function registerComponent<P extends ComponentProps>(
   name: string,
   definition: ComponentDefinition | CoherentComponent<P>
 ): CoherentComponent<P>;
 
-/** Get a registered component */
+/**
+ * Get a registered component
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the component as a function that returns a plain object.
+ */
 export function getComponent<P extends ComponentProps>(name: string): CoherentComponent<P> | undefined;
 
-/** Get all registered components */
+/**
+ * Get all registered components
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the component as a function that returns a plain object.
+ */
 export function getRegisteredComponents(): Map<string, CoherentComponent>;
 
-/** Create a higher-order component */
+/**
+ * Create a higher-order component
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the component as a function that returns a plain object.
+ */
 export function createHOC<P extends ComponentProps = ComponentProps>(
   enhancer: (component: CoherentComponent<P>, props: P) => CoherentNode
 ): (component: CoherentComponent<P>) => CoherentComponent<P>;
@@ -571,7 +657,11 @@ export interface MemoComponentOptions<P extends ComponentProps = ComponentProps>
   name?: string;
 }
 
-/** Memoize a component */
+/**
+ * Memoize a component
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link memo}.
+ */
 export function memoComponent<P extends ComponentProps = ComponentProps>(
   component: CoherentComponent<P>,
   options?: MemoComponentOptions<P>
@@ -631,6 +721,9 @@ export interface PerformanceMonitor {
   stop(): void;
 }
 
+/**
+ * @deprecated Removed from @coherent.js/core in 3.0. Use the profiler in @coherent.js/devtools.
+ */
 export const performanceMonitor: PerformanceMonitor;
 
 // ============================================================================
@@ -678,10 +771,18 @@ export interface CacheManager {
   readonly maxMemory: number;
 }
 
-/** Shared cache manager instance */
+/**
+ * Shared cache manager instance
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link memo}.
+ */
 export const cacheManager: CacheManager;
 
-/** Create a cache manager */
+/**
+ * Create a cache manager
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link memo}.
+ */
 export function createCacheManager(options?: CacheManagerOptions): CacheManager;
 
 // ============================================================================
@@ -735,6 +836,8 @@ export interface ComponentCacheStats {
  * dependency-based invalidation.
  *
  * `cache` is the backing Map, not a method — write through `set()`.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link memo}.
  */
 export class ComponentCache {
   constructor(options?: ComponentCacheOptions);
@@ -800,7 +903,11 @@ export class ComponentCache {
   destroy(): void;
 }
 
-/** Create component cache */
+/**
+ * Create component cache
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link memo}.
+ */
 export function createComponentCache(options?: ComponentCacheOptions): ComponentCache;
 
 // ============================================================================
@@ -810,10 +917,18 @@ export function createComponentCache(options?: ComponentCacheOptions): Component
 /** Escape HTML special characters in text */
 export function escapeHtml(text: string): string;
 
-/** Check whether a tag is a void element */
+/**
+ * Check whether a tag is a void element
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. It is an internal helper and has no public replacement.
+ */
 export function isVoidElement(tagName: string): boolean;
 
-/** Serialize props into an HTML attribute string */
+/**
+ * Serialize props into an HTML attribute string
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. It is an internal helper and has no public replacement.
+ */
 export function formatAttributes(props: Record<string, any>): string;
 
 /** Mark content as trusted so it is emitted without escaping */
@@ -834,6 +949,8 @@ export function isTrustedContent(value: unknown): value is TrustedContent;
 /**
  * Whether a string can be emitted as an attribute name. Rendering an element
  * with an invalid name (whitespace, quotes, `<`, `>`, `/`, `=`, controls) throws.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. It is an internal helper and has no public replacement.
  */
 export function isValidAttributeName(name: string): boolean;
 
@@ -844,10 +961,18 @@ export function isValidAttributeName(name: string): boolean;
 /** Framework version */
 export const VERSION: string;
 
-/** Composition utilities */
+/**
+ * Composition utilities
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the component as a function that returns a plain object.
+ */
 export const compose: ComposeUtils;
 
-/** Default export with all core functionality */
+/**
+ * Default export with all core functionality
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use named imports, e.g. `import { render } from '@coherent.js/core'`.
+ */
 declare const coherent: {
   render: typeof render;
   renderToStream: typeof renderToStream;
@@ -870,15 +995,23 @@ export default coherent;
  * Build a single-element node.
  *
  * @throws when `tag` is not a known HTML element.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the plain object instead, e.g. `{ div: { text: 'Hi' } }`.
  */
 export function createElement(tag: string, props?: Record<string, unknown>): CoherentNode;
 
-/** Build a text node from any value. */
+/**
+ * Build a text node from any value.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the plain object instead, e.g. `{ div: { text: 'Hi' } }`.
+ */
 export function createTextNode(text: unknown): CoherentNode;
 
 /**
  * Shorthand element factories: `h.div({ text: 'hi' })` is
  * `createElement('div', { text: 'hi' })`.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the plain object instead, e.g. `{ div: { text: 'Hi' } }`.
  */
 export const h: Record<string, (props?: Record<string, unknown>) => CoherentNode>;
 
@@ -886,10 +1019,18 @@ export const h: Record<string, (props?: Record<string, unknown>) => CoherentNode
 // HTML Nesting Validation
 // ============================================================================
 
-/** Children the HTML spec forbids, keyed by parent tag. */
+/**
+ * Children the HTML spec forbids, keyed by parent tag.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. It is an internal helper and has no public replacement.
+ */
 export const FORBIDDEN_CHILDREN: Record<string, Set<string>>;
 
-/** Raised by {@link validateNesting} when `throwOnError` is set. */
+/**
+ * Raised by {@link validateNesting} when `throwOnError` is set.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. It is an internal helper and has no public replacement.
+ */
 export class HTMLNestingError extends Error {
   constructor(message: string, context?: { parent?: string; child?: string; path?: string });
   parent?: string;
@@ -904,6 +1045,8 @@ export class HTMLNestingError extends Error {
  * production) and returns `false`, or throws {@link HTMLNestingError} when
  * `throwOnError` is set. Browsers silently reparent invalid nesting, which
  * shows up later as a hydration mismatch.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. It is an internal helper and has no public replacement.
  */
 export function validateNesting(
   parentTag: string,
@@ -916,7 +1059,11 @@ export function validateNesting(
 // Component Lifecycle
 // ============================================================================
 
-/** Lifecycle phase names. */
+/**
+ * Lifecycle phase names.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Server rendering has no lifecycle; mount behaviour belongs in @coherent.js/client.
+ */
 export const LIFECYCLE_PHASES: {
   readonly BEFORE_CREATE: 'beforeCreate';
   readonly CREATED: 'created';
@@ -946,6 +1093,8 @@ export type LifecyclePhase =
  *
  * Timers, listeners and subscriptions registered through the instance are
  * released on unmount, so prefer them over the globals.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Server rendering has no lifecycle; mount behaviour belongs in @coherent.js/client.
  */
 export class ComponentLifecycle {
   constructor(component: unknown, options?: Record<string, unknown>);
@@ -1004,19 +1153,33 @@ declare class ComponentEventSystem {
   getStats(): Record<string, unknown>;
 }
 
-/** Process-wide {@link ComponentEventSystem}. */
+/**
+ * Process-wide {@link ComponentEventSystem}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const eventSystem: ComponentEventSystem;
 
 /**
  * Build a hook registrar per lifecycle phase. Each registers against the
  * instance currently being created, and is a no-op outside that window.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Server rendering has no lifecycle; mount behaviour belongs in @coherent.js/client.
  */
 export function createLifecycleHooks(): Record<LifecyclePhase, (callback: (...args: never[]) => unknown) => void>;
 
-/** Shared {@link createLifecycleHooks} result. */
+/**
+ * Shared {@link createLifecycleHooks} result.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Server rendering has no lifecycle; mount behaviour belongs in @coherent.js/client.
+ */
 export const useHooks: Record<LifecyclePhase, (callback: (...args: never[]) => unknown) => void>;
 
-/** Helpers for reaching lifecycle instances from a component. */
+/**
+ * Helpers for reaching lifecycle instances from a component.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Server rendering has no lifecycle; mount behaviour belongs in @coherent.js/client.
+ */
 export const lifecycleUtils: {
   /** The instance attached to a component, if any */
   getLifecycle(component: unknown): ComponentLifecycle | undefined;
@@ -1040,7 +1203,11 @@ export const lifecycleUtils: {
   listen(component: unknown, eventName: string, handler: (event: unknown) => void): () => void;
 };
 
-/** Wrap a component so a {@link ComponentLifecycle} is created around renders. */
+/**
+ * Wrap a component so a {@link ComponentLifecycle} is created around renders.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Server rendering has no lifecycle; mount behaviour belongs in @coherent.js/client.
+ */
 export function withLifecycle(
   component: CoherentComponent | CoherentNode,
   options?: Record<string, unknown>
@@ -1063,16 +1230,28 @@ export interface ErrorBoundaryOptions {
 /** Wrap children so a render error shows a fallback instead of propagating. */
 export function createErrorBoundary(options?: ErrorBoundaryOptions): CoherentComponent;
 
-/** Build a fallback node for an error boundary. */
+/**
+ * Build a fallback node for an error boundary.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link createErrorBoundary}.
+ */
 export function createErrorFallback(options?: Record<string, unknown>): CoherentNode;
 
-/** Wrap components in an error boundary. */
+/**
+ * Wrap components in an error boundary.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link createErrorBoundary}.
+ */
 export function withErrorBoundary(
   options: ErrorBoundaryOptions,
   components: CoherentComponent | CoherentComponent[]
 ): CoherentComponent;
 
-/** An error boundary that also catches rejections from async children. */
+/**
+ * An error boundary that also catches rejections from async children.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link createErrorBoundary}.
+ */
 export function createAsyncErrorBoundary(options?: ErrorBoundaryOptions): CoherentComponent;
 
 export interface GlobalErrorHandlerOptions {
@@ -1083,7 +1262,11 @@ export interface GlobalErrorHandlerOptions {
   [option: string]: unknown;
 }
 
-/** Collects errors that escaped every boundary. */
+/**
+ * Collects errors that escaped every boundary.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link createErrorBoundary}.
+ */
 export class GlobalErrorHandler {
   constructor(options?: GlobalErrorHandlerOptions);
 
@@ -1098,7 +1281,11 @@ export class GlobalErrorHandler {
   disable(): void;
 }
 
-/** Create a {@link GlobalErrorHandler}. */
+/**
+ * Create a {@link GlobalErrorHandler}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link createErrorBoundary}.
+ */
 export function createGlobalErrorHandler(options?: GlobalErrorHandlerOptions): GlobalErrorHandler;
 
 // ============================================================================
@@ -1163,6 +1350,8 @@ export interface EventBusStats {
 /**
  * Pub/sub bus with wildcards, priorities, middleware, throttling and
  * batching, plus a named-action registry for DOM handlers.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
  */
 export class EventBus {
   constructor(options?: EventBusOptions);
@@ -1211,49 +1400,105 @@ export class EventBus {
   destroy(): void;
 }
 
-/** Create an {@link EventBus}. */
+/**
+ * Create an {@link EventBus}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export function createEventBus(options?: EventBusOptions): EventBus;
 
-/** Process-wide {@link EventBus} backing the module-level helpers. */
+/**
+ * Process-wide {@link EventBus} backing the module-level helpers.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const globalEventBus: EventBus;
 
-/** {@link EventBus.emit} on {@link globalEventBus}. */
+/**
+ * {@link EventBus.emit} on {@link globalEventBus}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const emit: EventBus['emit'];
-/** {@link EventBus.emitSync} on {@link globalEventBus}. */
+/**
+ * {@link EventBus.emitSync} on {@link globalEventBus}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const emitSync: EventBus['emitSync'];
-/** {@link EventBus.on} on {@link globalEventBus}. */
+/**
+ * {@link EventBus.on} on {@link globalEventBus}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const on: EventBus['on'];
-/** {@link EventBus.once} on {@link globalEventBus}. */
+/**
+ * {@link EventBus.once} on {@link globalEventBus}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const once: EventBus['once'];
-/** {@link EventBus.off} on {@link globalEventBus}. */
+/**
+ * {@link EventBus.off} on {@link globalEventBus}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const off: EventBus['off'];
-/** {@link EventBus.registerAction} on {@link globalEventBus}. */
+/**
+ * {@link EventBus.registerAction} on {@link globalEventBus}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const registerAction: EventBus['registerAction'];
-/** {@link EventBus.handleAction} on {@link globalEventBus}. */
+/**
+ * {@link EventBus.handleAction} on {@link globalEventBus}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const handleAction: EventBus['handleAction'];
 
 // ============================================================================
 // Event System Integration
 // ============================================================================
 
-/** Wire a component to an event bus. */
+/**
+ * Wire a component to an event bus.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export function withEventBus(
   options?: Record<string, unknown>
 ): (component: CoherentComponent) => CoherentComponent;
 
-/** Give a component state that updates in response to bus events. */
+/**
+ * Give a component state that updates in response to bus events.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export function withEventState(
   initialState?: Record<string, unknown>,
   options?: Record<string, unknown>
 ): (component: CoherentComponent) => CoherentComponent;
 
-/** Factories for the common data-action handler shapes. */
+/**
+ * Factories for the common data-action handler shapes.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const createActionHandlers: Record<string, (...args: never[]) => unknown>;
 
-/** Factories for the common DOM event handler shapes. */
+/**
+ * Factories for the common DOM event handler shapes.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const createEventHandlers: Record<string, (...args: never[]) => unknown>;
 
-/** Wrap a component so its declared events are wired to the bus. */
+/**
+ * Wrap a component so its declared events are wired to the bus.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export function createEventComponent(
   component: CoherentComponent,
   options?: Record<string, unknown>
@@ -1263,6 +1508,8 @@ export function createEventComponent(
  * Bridges DOM events to an {@link EventBus} through delegated listeners.
  *
  * Browser-only: constructing it outside a document is inert.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
  */
 export class DOMEventIntegration {
   constructor(eventBus?: EventBus, options?: Record<string, unknown>);
@@ -1273,10 +1520,18 @@ export class DOMEventIntegration {
   destroy(): void;
 }
 
-/** Process-wide {@link DOMEventIntegration} bound to {@link globalEventBus}. */
+/**
+ * Process-wide {@link DOMEventIntegration} bound to {@link globalEventBus}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export const globalDOMIntegration: DOMEventIntegration;
 
-/** Initialize {@link globalDOMIntegration}. */
+/**
+ * Initialize {@link globalDOMIntegration}.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Client-side events belong in @coherent.js/client.
+ */
 export function initializeDOMIntegration(options?: Record<string, unknown>): DOMEventIntegration;
 
 // ============================================================================
@@ -1293,10 +1548,18 @@ export interface StateManagerConfig {
   plugins?: Array<(config: Record<string, unknown>) => Record<string, unknown>>;
 }
 
-/** Build a reducer-based state manager from slice reducers and actions. */
+/**
+ * Build a reducer-based state manager from slice reducers and actions.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use @coherent.js/state.
+ */
 export function createStateManager(config: StateManagerConfig): Record<string, unknown>;
 
-/** Presets over `withState` for the common state shapes. */
+/**
+ * Presets over `withState` for the common state shapes.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use @coherent.js/state.
+ */
 export const withStateUtils: {
   /** Component-local state */
   local(initialState: Record<string, unknown>): ReturnType<typeof withState>;
@@ -1315,7 +1578,11 @@ export const withStateUtils: {
 // Composition and Utilities
 // ============================================================================
 
-/** Higher-order component factories. */
+/**
+ * Higher-order component factories.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the component as a function that returns a plain object.
+ */
 export const hoc: {
   /** Merge extra props into a component */
   withProps(additionalProps: Record<string, unknown>): (component: CoherentComponent) => CoherentComponent;
@@ -1329,13 +1596,21 @@ export const hoc: {
   withMemo(getMemoKey: (props: Record<string, unknown>) => string): (component: CoherentComponent) => CoherentComponent;
 };
 
-/** Functional helpers. */
+/**
+ * Functional helpers.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Write the component as a function that returns a plain object.
+ */
 export const fp: {
   /** Curried map: `fp.map(fn)(array)` */
   map<T, R>(fn: (value: T, index: number, array: T[]) => R): (array: T[]) => R[];
 };
 
-/** Cache a component's renders, keyed by `keyGenerator`. */
+/**
+ * Cache a component's renders, keyed by `keyGenerator`.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Use {@link memo}.
+ */
 export function memoize<C extends CoherentComponent>(
   component: C,
   keyGenerator?: (props: Record<string, unknown>) => string,
@@ -1345,7 +1620,11 @@ export function memoize<C extends CoherentComponent>(
 /** Mark a component as an interactive island for client-side hydration. */
 export function Island(componentFn: CoherentComponent): CoherentComponent;
 
-/** Shadow DOM helpers; browser-only. */
+/**
+ * Shadow DOM helpers; browser-only.
+ *
+ * @deprecated Removed from @coherent.js/core in 3.0. Browser code belongs in @coherent.js/client.
+ */
 export const shadowDOM: {
   isShadowDOMSupported(): boolean;
   createShadowComponent(

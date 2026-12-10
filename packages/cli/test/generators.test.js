@@ -46,7 +46,7 @@ describe('Running generator tests...', () => {
       // Check component content
       const componentContent = readFileSync(componentPath, 'utf-8');
       assert(componentContent.includes('TestButton'));
-      assert(componentContent.includes('createComponent'));
+      assert(!componentContent.includes('createComponent'));
       assert(componentContent.includes('export const TestButton'));
 
       // Check test file exists by default
@@ -138,7 +138,7 @@ describe('Running generator tests...', () => {
       assert(pageContent.includes('html:'));
       assert(pageContent.includes('head:'));
       assert(pageContent.includes('body:'));
-      assert(pageContent.includes('createComponent'));
+      assert(!pageContent.includes('createComponent'));
 
       // Check test file
       const testPath = join(tempDir, 'src/pages/HomePage.test.js');

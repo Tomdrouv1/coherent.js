@@ -2,6 +2,9 @@
  * @name Event Bus
  * @category Features
  * @description Publish-subscribe event system for component communication.
+ *
+ * The event bus is deprecated and leaves @coherent.js/core in 3.0, so this
+ * example prints DeprecationWarnings on purpose. It goes away with the API.
  */
 
 import {

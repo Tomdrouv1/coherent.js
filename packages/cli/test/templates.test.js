@@ -39,13 +39,11 @@ describe('Running template generation and content tests...', () => {
       const componentPath = join(tempDir, 'src/components/TestCard.js');
       const content = readFileSync(componentPath, 'utf-8');
 
-      // Check imports
-      assert(
-        content.includes("import { createComponent } from '@coherent.js/core'")
-      );
+      // A plain function: createComponent() is deprecated in core 2.x.
+      assert(!content.includes('createComponent'));
 
       // Check component structure
-      assert(content.includes('export const TestCard = createComponent'));
+      assert(content.includes('export const TestCard = ('));
       assert(content.includes("className = ''"));
       assert(content.includes('children'));
       assert(content.includes('...props'));
@@ -478,8 +476,10 @@ describe('Running template generation and content tests...', () => {
         const content = readFileSync(file, 'utf-8');
 
         // Check consistent import style
+        // Generated components need no import at all now that they are
+        // plain functions; any import there is must be destructured.
         assert(
-          content.includes('import { '),
+          !content.includes('import ') || content.includes('import { '),
           `${file} should use destructured imports`
         );
         assert(

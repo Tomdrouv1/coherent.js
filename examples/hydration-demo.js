@@ -6,26 +6,17 @@
 
 import { hydrate } from '@coherent.js/client';
 import { fileURLToPath } from 'node:url';
-import { withState, render } from '@coherent.js/core';
+import { render } from '@coherent.js/core';
 
 // Interactive counter with hydration support
 // Create a simple counter component that works with hydration
-const CounterComponent = withState({ count: 0, step: 1 })(({
-  state,
-  props = {},
-}) => {
-  // Extract initial values from props with defaults
-  const initialCount =
-    props.initialCount !== undefined ? props.initialCount : 0;
-  const initialStep = props.initialStep !== undefined ? props.initialStep : 1;
-
-  // Initialize state with initial values if not already set
-  if (state.count === undefined) {
-    state.count = initialCount;
-  }
-  if (state.step === undefined) {
-    state.step = initialStep;
-  }
+// Hydration passes the component's state and props merged into one object,
+// so the component reads its state from its props, with defaults for the
+// first, server-side render. Event handlers receive one wrapped event that
+// carries the hydrated state and setState.
+const CounterComponent = (props = {}) => {
+  const initialCount = props.initialCount ?? 0;
+  const state = { count: initialCount, step: props.initialStep ?? 1, ...props };
 
   return {
     div: {
@@ -67,24 +58,33 @@ const CounterComponent = withState({ count: 0, step: 1 })(({
                 button: {
                   text: '-',
                   class: 'btn btn-secondary',
-                  onclick: (event, state, setState) =>
-                    setState({ count: state.count - state.step }),
+                  onclick: (
+                    event,
+                    state = event.state,
+                    setState = event.setState
+                  ) => setState({ count: state.count - state.step }),
                 },
               },
               {
                 button: {
                   text: '+',
                   class: 'btn btn-primary',
-                  onclick: (event, state, setState) =>
-                    setState({ count: state.count + state.step }),
+                  onclick: (
+                    event,
+                    state = event.state,
+                    setState = event.setState
+                  ) => setState({ count: state.count + state.step }),
                 },
               },
               {
                 button: {
                   text: 'Reset Test',
                   class: 'btn btn-outline',
-                  onclick: (event, state, setState) =>
-                    setState({ count: initialCount }),
+                  onclick: (
+                    event,
+                    state = event.state,
+                    setState = event.setState
+                  ) => setState({ count: initialCount }),
                 },
               },
             ],
@@ -102,8 +102,11 @@ const CounterComponent = withState({ count: 0, step: 1 })(({
                   min: 1,
                   max: 10,
                   class: 'step-input',
-                  oninput: (event, state, setState) =>
-                    setState({ step: parseInt(event.target.value) || 1 }),
+                  oninput: (
+                    event,
+                    state = event.state,
+                    setState = event.setState
+                  ) => setState({ step: parseInt(event.target.value) || 1 }),
                 },
               },
             ],
@@ -112,21 +115,24 @@ const CounterComponent = withState({ count: 0, step: 1 })(({
       ],
     },
   };
-});
+};
 
 // Any pure-object component is hydratable: no wrapper needed (makeHydratable was removed in 1.0).
 const HydratableCounter = CounterComponent;
 
 // Interactive todo list with hydration support
 // Interactive user profile form with hydration support
-const HydratableUserProfile = withState({
+const PROFILE_DEFAULTS = {
   firstName: 'John',
   lastName: 'Doe',
   age: 30,
   email: 'john.doe@example.com',
   bio: 'Software developer passionate about web technologies.',
   newsletter: true,
-})(({ state }) => {
+};
+
+const HydratableUserProfile = (props = {}) => {
+  const state = { ...PROFILE_DEFAULTS, ...props };
   return {
     div: {
       class: 'profile-widget',
@@ -179,8 +185,11 @@ const HydratableUserProfile = withState({
                         placeholder: 'First Name',
                         value: state.firstName,
                         class: 'form-input',
-                        oninput: (event, state, setState) =>
-                          setState({ firstName: event.target.value }),
+                        oninput: (
+                          event,
+                          state = event.state,
+                          setState = event.setState
+                        ) => setState({ firstName: event.target.value }),
                       },
                     },
                     {
@@ -189,8 +198,11 @@ const HydratableUserProfile = withState({
                         placeholder: 'Last Name',
                         value: state.lastName,
                         class: 'form-input',
-                        oninput: (event, state, setState) =>
-                          setState({ lastName: event.target.value }),
+                        oninput: (
+                          event,
+                          state = event.state,
+                          setState = event.setState
+                        ) => setState({ lastName: event.target.value }),
                       },
                     },
                   ],
@@ -208,7 +220,11 @@ const HydratableUserProfile = withState({
                         min: 1,
                         max: 120,
                         class: 'form-input',
-                        oninput: (event, state, setState) =>
+                        oninput: (
+                          event,
+                          state = event.state,
+                          setState = event.setState
+                        ) =>
                           setState({ age: parseInt(event.target.value) || 0 }),
                       },
                     },
@@ -218,8 +234,11 @@ const HydratableUserProfile = withState({
                         placeholder: 'Email',
                         value: state.email,
                         class: 'form-input',
-                        oninput: (event, state, setState) =>
-                          setState({ email: event.target.value }),
+                        oninput: (
+                          event,
+                          state = event.state,
+                          setState = event.setState
+                        ) => setState({ email: event.target.value }),
                       },
                     },
                   ],
@@ -235,8 +254,11 @@ const HydratableUserProfile = withState({
                         value: state.bio,
                         class: 'form-textarea',
                         rows: 3,
-                        oninput: (event, state, setState) =>
-                          setState({ bio: event.target.value }),
+                        oninput: (
+                          event,
+                          state = event.state,
+                          setState = event.setState
+                        ) => setState({ bio: event.target.value }),
                       },
                     },
                   ],
@@ -255,7 +277,11 @@ const HydratableUserProfile = withState({
                               type: 'checkbox',
                               checked: state.newsletter,
                               class: 'form-checkbox',
-                              onchange: (event, state, setState) =>
+                              onchange: (
+                                event,
+                                state = event.state,
+                                setState = event.setState
+                              ) =>
                                 setState({ newsletter: event.target.checked }),
                             },
                           },
@@ -279,7 +305,11 @@ const HydratableUserProfile = withState({
                       button: {
                         text: 'Reset Profile',
                         class: 'btn btn-outline',
-                        onclick: (event, state, setState) =>
+                        onclick: (
+                          event,
+                          state = event.state,
+                          setState = event.setState
+                        ) =>
                           setState({
                             firstName: 'John',
                             lastName: 'Doe',
@@ -299,28 +329,30 @@ const HydratableUserProfile = withState({
       ],
     },
   };
-});
+};
 
-const HydratableTodoList = withState({ todos: [], newTodo: '', filter: 'all' })(
-  ({ state }) => {
-    // Define functions that accept setState as parameter for hydration compatibility
-    const addTodo = (event, state, setState) => {
-      if (state.newTodo.trim()) {
-        setState({
-          todos: [
-            ...state.todos,
-            {
-              id: Date.now(),
-              text: state.newTodo.trim(),
-              completed: false,
-            },
-          ],
-          newTodo: '',
-        });
-      }
-    };
+const HydratableTodoList = (props = {}) => {
+  const state = { todos: [], newTodo: '', filter: 'all', ...props };
+  // Define functions that accept setState as parameter for hydration compatibility
+  const addTodo = (event, state = event.state, setState = event.setState) => {
+    if (state.newTodo.trim()) {
+      setState({
+        todos: [
+          ...state.todos,
+          {
+            id: Date.now(),
+            text: state.newTodo.trim(),
+            completed: false,
+          },
+        ],
+        newTodo: '',
+      });
+    }
+  };
 
-    const toggleTodo = (id) => (event, state, setState) => {
+  const toggleTodo =
+    (id) =>
+    (event, state = event.state, setState = event.setState) => {
       setState({
         todos: state.todos.map((todo) =>
           todo.id === id ? { ...todo, completed: !todo.completed } : todo
@@ -328,149 +360,153 @@ const HydratableTodoList = withState({ todos: [], newTodo: '', filter: 'all' })(
       });
     };
 
-    const removeTodo = (id) => (event, state, setState) => {
+  const removeTodo =
+    (id) =>
+    (event, state = event.state, setState = event.setState) => {
       setState({
         todos: state.todos.filter((todo) => todo.id !== id),
       });
     };
 
-    const setFilter = (filter) => (event, state, setState) =>
+  const setFilter =
+    (filter) =>
+    (event, state = event.state, setState = event.setState) =>
       setState({ filter });
 
-    const filteredTodos = state.todos.filter((todo) => {
-      if (state.filter === 'active') return !todo.completed;
-      if (state.filter === 'completed') return todo.completed;
-      return true;
-    });
+  const filteredTodos = state.todos.filter((todo) => {
+    if (state.filter === 'active') return !todo.completed;
+    if (state.filter === 'completed') return todo.completed;
+    return true;
+  });
 
-    const stats = {
-      total: state.todos.length,
-      completed: state.todos.filter((t) => t.completed).length,
-      active: state.todos.filter((t) => !t.completed).length,
-    };
+  const stats = {
+    total: state.todos.length,
+    completed: state.todos.filter((t) => t.completed).length,
+    active: state.todos.filter((t) => !t.completed).length,
+  };
 
-    return {
-      div: {
-        class: 'todo-widget',
-        'data-coherent-component': 'todo-list', // Add data attribute to identify component
-        children: [
-          {
-            h4: {
-              text: 'Interactive Todo List',
-              class: 'widget-title',
-            },
+  return {
+    div: {
+      class: 'todo-widget',
+      'data-coherent-component': 'todo-list', // Add data attribute to identify component
+      children: [
+        {
+          h4: {
+            text: 'Interactive Todo List',
+            class: 'widget-title',
           },
-          {
-            div: {
-              class: 'todo-stats',
-              children: [
-                { span: { text: `Total: ${stats.total}`, class: 'stat-item' } },
-                {
-                  span: { text: `Active: ${stats.active}`, class: 'stat-item' },
+        },
+        {
+          div: {
+            class: 'todo-stats',
+            children: [
+              { span: { text: `Total: ${stats.total}`, class: 'stat-item' } },
+              {
+                span: { text: `Active: ${stats.active}`, class: 'stat-item' },
+              },
+              {
+                span: {
+                  text: `Completed: ${stats.completed}`,
+                  class: 'stat-item',
                 },
-                {
-                  span: {
-                    text: `Completed: ${stats.completed}`,
-                    class: 'stat-item',
+              },
+            ],
+          },
+        },
+        {
+          div: {
+            class: 'todo-input',
+            children: [
+              {
+                input: {
+                  type: 'text',
+                  value: state.newTodo,
+                  placeholder: 'Add new todo...',
+                  class: 'todo-input-field',
+                  oninput: (e, state = e.state, setState = e.setState) =>
+                    setState({ newTodo: e.target.value }),
+                  onkeypress: (e, state = e.state, setState = e.setState) => {
+                    if (e.originalEvent?.key === 'Enter')
+                      addTodo(e, state, setState);
                   },
                 },
-              ],
-            },
+              },
+              {
+                button: {
+                  text: 'Add',
+                  class: 'btn btn-primary',
+                  onclick: addTodo,
+                },
+              },
+            ],
           },
-          {
-            div: {
-              class: 'todo-input',
-              children: [
-                {
-                  input: {
-                    type: 'text',
-                    value: state.newTodo,
-                    placeholder: 'Add new todo...',
-                    class: 'todo-input-field',
-                    oninput: (e, state, setState) =>
-                      setState({ newTodo: e.target.value }),
-                    onkeypress: (e, state, setState) => {
-                      if (e.key === 'Enter') addTodo(e, state, setState);
+        },
+        {
+          div: {
+            class: 'todo-filters',
+            children: [
+              {
+                button: {
+                  text: 'All',
+                  class: `filter-btn ${state.filter === 'all' ? 'active' : ''}`,
+                  onclick: setFilter('all'),
+                },
+              },
+              {
+                button: {
+                  text: 'Active',
+                  class: `filter-btn ${state.filter === 'active' ? 'active' : ''}`,
+                  onclick: setFilter('active'),
+                },
+              },
+              {
+                button: {
+                  text: 'Completed',
+                  class: `filter-btn ${state.filter === 'completed' ? 'active' : ''}`,
+                  onclick: setFilter('completed'),
+                },
+              },
+            ],
+          },
+        },
+        {
+          ul: {
+            class: 'todo-list',
+            children: filteredTodos.map((todo) => ({
+              li: {
+                key: todo.id,
+                class: `todo-item ${todo.completed ? 'completed' : ''}`,
+                children: [
+                  {
+                    input: {
+                      type: 'checkbox',
+                      checked: todo.completed,
+                      class: 'todo-checkbox',
+                      onchange: toggleTodo(todo.id),
                     },
                   },
-                },
-                {
-                  button: {
-                    text: 'Add',
-                    class: 'btn btn-primary',
-                    onclick: addTodo,
-                  },
-                },
-              ],
-            },
-          },
-          {
-            div: {
-              class: 'todo-filters',
-              children: [
-                {
-                  button: {
-                    text: 'All',
-                    class: `filter-btn ${state.filter === 'all' ? 'active' : ''}`,
-                    onclick: setFilter('all'),
-                  },
-                },
-                {
-                  button: {
-                    text: 'Active',
-                    class: `filter-btn ${state.filter === 'active' ? 'active' : ''}`,
-                    onclick: setFilter('active'),
-                  },
-                },
-                {
-                  button: {
-                    text: 'Completed',
-                    class: `filter-btn ${state.filter === 'completed' ? 'active' : ''}`,
-                    onclick: setFilter('completed'),
-                  },
-                },
-              ],
-            },
-          },
-          {
-            ul: {
-              class: 'todo-list',
-              children: filteredTodos.map((todo) => ({
-                li: {
-                  key: todo.id,
-                  class: `todo-item ${todo.completed ? 'completed' : ''}`,
-                  children: [
-                    {
-                      input: {
-                        type: 'checkbox',
-                        checked: todo.completed,
-                        class: 'todo-checkbox',
-                        onchange: toggleTodo(todo.id),
-                      },
+                  {
+                    span: {
+                      text: todo.text,
+                      class: 'todo-text',
                     },
-                    {
-                      span: {
-                        text: todo.text,
-                        class: 'todo-text',
-                      },
+                  },
+                  {
+                    button: {
+                      text: '×',
+                      class: 'btn btn-danger btn-small',
+                      onclick: removeTodo(todo.id),
                     },
-                    {
-                      button: {
-                        text: '×',
-                        class: 'btn btn-danger btn-small',
-                        onclick: removeTodo(todo.id),
-                      },
-                    },
-                  ],
-                },
-              })),
-            },
+                  },
+                ],
+              },
+            })),
           },
-        ],
-      },
-    };
-  }
-);
+        },
+      ],
+    },
+  };
+};
 
 // Complete hydration demo page
 export const hydrationDemo = {

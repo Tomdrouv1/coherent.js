@@ -4,12 +4,12 @@
  */
 
 import { pathToFileURL } from 'node:url';
+import { render } from '@coherent.js/core';
 import {
-  render,
   importPeerDependency,
   renderWithTemplate,
   isCoherentComponent,
-} from '@coherent.js/core';
+} from '../shared/core-internals.js';
 
 const DEFAULT_TEMPLATE = '<!DOCTYPE html>\n{{content}}';
 
