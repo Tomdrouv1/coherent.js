@@ -327,16 +327,19 @@ importers:
 
   packages/app:
     dependencies:
+      '@coherent.js/core':
+        specifier: workspace:^
+        version: link:../core
+    devDependencies:
       '@coherent.js/api':
         specifier: workspace:*
         version: link:../api
-      '@coherent.js/core':
-        specifier: workspace:*
-        version: link:../core
-    devDependencies:
       '@coherent.js/client':
         specifier: workspace:*
         version: link:../client
+      '@coherent.js/tooling':
+        specifier: workspace:*
+        version: link:../tooling
 
   packages/cli:
     dependencies:

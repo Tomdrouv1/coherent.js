@@ -19,19 +19,54 @@ import { Readable } from 'node:stream';
  * @returns {import('node:http').Server}
  */
 export function serve(app, { port = 3000, host, origin } = {}) {
-  const server = createServer(async (req, res) => {
+  const server = createServer(toNodeHandler(app, { origin }));
+  server.listen(port, host);
+  return server;
+}
+
+/**
+ * Mount a Coherent app in an existing Node server (Express, Koa through
+ * `app.use((ctx) => handler(ctx.req, ctx.res))`, Fastify through a catch-all
+ * route, or http.createServer), so an app can move to Coherent route by
+ * route.
+ *
+ *   expressApp.use(toNodeHandler(app));
+ *
+ * When the server passes a `next` callback (Express, Connect) and no route of
+ * the app matches the path, `next()` is called so the server's own routes
+ * still answer. Mount it before any body parser: the app reads the request
+ * body itself.
+ *
+ * @param {{ fetch(request: Request): Promise<Response> }} app
+ * @param {{ origin?: string, fallthrough?: boolean }} [options]
+ *   fallthrough (default true): hand unmatched paths to `next` when given.
+ * @returns {(req, res, next?: (error?: unknown) => void) => Promise<void>}
+ */
+export function toNodeHandler(app, { origin, fallthrough = true } = {}) {
+  return async function coherentHandler(req, res, next) {
     try {
+      if (
+        fallthrough &&
+        typeof next === 'function' &&
+        typeof app.match === 'function' &&
+        !app.match(new URL(req.url ?? '/', 'http://localhost').pathname)
+      ) {
+        next();
+        return;
+      }
       const response = await app.fetch(toRequest(req, origin));
       await send(res, response, req.method === 'HEAD');
     } catch (error) {
+      if (typeof next === 'function') {
+        next(error);
+        return;
+      }
       console.error(error);
       if (!res.headersSent)
         res.writeHead(500, { 'content-type': 'text/plain' });
       res.end('Internal server error');
     }
-  });
-  server.listen(port, host);
-  return server;
+  };
 }
 
 /** @param {import('node:http').IncomingMessage} req */

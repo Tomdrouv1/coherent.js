@@ -1,26 +1,68 @@
 {
   "name": "@coherent.js/app",
-  "version": "3.0.0-prototype.0",
-  "private": true,
-  "description": "Prototype of the Coherent.js 3.0 application layer: an app is an object, a route is an object { path, load, input, action, view }. Not published.",
+  "version": "2.1.1",
+  "description": "The Coherent.js application layer: an app is an object, a route is an object { path, load, view, input, action }, and the app answers Web-standard Fetch requests.",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./types/index.d.ts",
   "exports": {
-    ".": "./src/index.js",
-    "./node": "./src/node.js"
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./types/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./manifest.schema.json": "./schema/app-manifest.schema.json"
   },
+  "keywords": [
+    "coherent",
+    "framework",
+    "server",
+    "ssr",
+    "forms",
+    "sessions",
+    "fetch",
+    "json-schema"
+  ],
+  "author": "Coherent.js Team",
+  "license": "MIT",
   "scripts": {
+    "build": "node build.mjs",
+    "clean": "rm -rf dist",
     "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.typecheck.json --noEmit",
     "demo": "node demo/server.js"
+  },
+  "peerDependencies": {
+    "@coherent.js/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@coherent.js/api": "workspace:*",
+    "@coherent.js/client": "workspace:*",
+    "@coherent.js/tooling": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tomdrouv1/coherent.js.git"
+  },
+  "homepage": "https://github.com/Tomdrouv1/coherent.js",
+  "bugs": {
+    "url": "https://github.com/Tomdrouv1/coherent.js/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "engines": {
     "node": ">=22.12.0"
   },
-  "dependencies": {
-    "@coherent.js/api": "workspace:*",
-    "@coherent.js/core": "workspace:*"
-  },
-  "devDependencies": {
-    "@coherent.js/client": "workspace:*"
-  },
-  "license": "MIT"
+  "files": [
+    "dist/",
+    "schema/",
+    "types/",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false
 }

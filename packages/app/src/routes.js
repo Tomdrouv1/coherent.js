@@ -66,6 +66,24 @@ export function compileRoute(route, index) {
     ) {
       throw new TypeError(`${where}: ${key} must be a JSON Schema object`);
     }
+    if (schema !== undefined && !isJsonValue(schema)) {
+      throw new TypeError(
+        `${where}: ${key} must be plain JSON (write patterns as strings): it is published in the manifest`
+      );
+    }
+  }
+  if (route.meta !== undefined) {
+    if (!isPlainObject(route.meta) || !isJsonValue(route.meta)) {
+      throw new TypeError(
+        `${where}: meta must be a plain JSON object (it is published in the manifest)`
+      );
+    }
+    if (
+      route.meta.title !== undefined &&
+      typeof route.meta.title !== 'string'
+    ) {
+      throw new TypeError(`${where}: meta.title must be a string`);
+    }
   }
   if (!route.view && !route.load && !route.action) {
     throw new TypeError(`${where}: a route needs a view, a load or an action`);
@@ -100,6 +118,16 @@ export function compileRoute(route, index) {
     })
     .join('/');
 
+  const declared = route.params?.properties
+    ? Object.keys(route.params.properties)
+    : [];
+  const unknown = declared.filter((name) => !names.includes(name));
+  if (unknown.length > 0) {
+    throw new TypeError(
+      `${where}: params describes ${unknown.map((n) => `"${n}"`).join(', ')}, which the path does not have`
+    );
+  }
+
   return {
     ...route,
     middleware,
@@ -131,4 +159,25 @@ export function matchRoute(routes, pathname) {
     return { route, params };
   }
   return null;
+}
+
+function isPlainObject(value) {
+  if (value === null || typeof value !== 'object') return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+/** True for what JSON.stringify keeps as is: no functions, dates, NaN... */
+export function isJsonValue(value, seen = new Set()) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean')
+    return true;
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (typeof value !== 'object' || seen.has(value)) return false;
+  seen.add(value);
+  const ok = Array.isArray(value)
+    ? value.every((item) => isJsonValue(item, seen))
+    : isPlainObject(value) &&
+      Object.values(value).every((item) => isJsonValue(item, seen));
+  seen.delete(value);
+  return ok;
 }

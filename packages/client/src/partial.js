@@ -454,6 +454,16 @@ export async function fetchPartial(url, init = {}) {
   if (text && templates === 0) {
     throw fail(`Response from ${url} contains no partials`, 'not-partial');
   }
+  // A partial navigation keeps <head>: the server sends the new page's title
+  // URI-encoded (header values are Latin-1).
+  const title = response.headers.get('coherent-title');
+  if (title !== null && doc) {
+    try {
+      doc.title = decodeURIComponent(title);
+    } catch {
+      doc.title = title;
+    }
+  }
   // The server followed a redirect itself and rendered the new page as
   // partials: show its address.
   const location = response.headers.get('coherent-location');

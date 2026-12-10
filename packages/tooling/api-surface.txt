@@ -11,6 +11,7 @@ TestRendererResult
 act
 assertions
 cleanup
+createAppClient
 createMock
 createSpy
 createTestRenderer
@@ -37,6 +38,7 @@ TestRendererResult
 act
 assertions
 cleanup
+createAppClient
 createMock
 createSpy
 createTestRenderer
@@ -53,6 +55,9 @@ waitFor
 waitForElement
 waitForElementToBeRemoved
 within
+
+== ./testing/app ==
+createAppClient
 
 == ./testing/matchers ==
 assertions

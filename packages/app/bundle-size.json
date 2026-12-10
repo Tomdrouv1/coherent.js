@@ -1,4 +1,5 @@
 {
   "package": "@coherent.js/app",
-  "skipped": "root export does not resolve to a dist/* file (ships from src/ or via subpaths only)"
+  "raw": 45437,
+  "gz": 12293
 }

@@ -10,19 +10,26 @@ BODY_ID
 HttpError
 LOCATION_HEADER
 REDIRECT_HEADER
+TITLE_HEADER
 auth
 createApp
 fail
 httpError
 json
+manifestSchema
 memoryStore
 notFound
 partial
 redirect
 requireUser
 session
+validateManifest
+
+== ./manifest.schema.json ==
+# JSON data export (no snapshot)
 
 == ./node ==
 send
 serve
+toNodeHandler
 toRequest

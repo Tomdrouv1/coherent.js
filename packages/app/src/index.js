@@ -1,16 +1,23 @@
 /**
- * @coherent.js/app — prototype of the Coherent.js 3.0 application layer.
+ * @coherent.js/app — the Coherent.js application layer.
  *
  * An app is an object, a route is an object, everything else is a function:
  *
- *   createApp({ layout, middleware, context, error, routes: [
+ *   createApp({ layout, middleware, context, error, onError, routes: [
  *     { path, params, middleware, load, view, input, action, meta },
  *   ] })
  *
- * See packages/app/README.md and the design doc linked there.
+ * See packages/app/README.md.
  */
 
-export { createApp, BODY_ID, LOCATION_HEADER, REDIRECT_HEADER } from './app.js';
+export {
+  createApp,
+  BODY_ID,
+  LOCATION_HEADER,
+  REDIRECT_HEADER,
+  TITLE_HEADER,
+} from './app.js';
+export { validateManifest, manifestSchema } from './manifest.js';
 export {
   redirect,
   json,

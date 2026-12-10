@@ -408,6 +408,23 @@ describe('fetchPartial()', () => {
     expect(String(pushState.mock.calls[0][2])).toBe('http://x/todos');
   });
 
+  it('sets document.title from Coherent-Title', async () => {
+    dom.mount('<p id="one">-</p>');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(render(partial('one', { p: { text: 'todos' } })), {
+            headers: {
+              'coherent-title': encodeURIComponent('Tâches – 3 restantes'),
+            },
+          })
+      )
+    );
+    await fetchPartial('/todos');
+    expect(document.title).toBe('Tâches – 3 restantes');
+  });
+
   it('navigates for real on Coherent-Redirect, applying nothing', async () => {
     dom.mount('<p id="one">-</p>');
     const assign = vi.fn();

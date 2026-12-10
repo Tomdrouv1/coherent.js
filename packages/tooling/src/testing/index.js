@@ -34,6 +34,9 @@ export {
 // Export matchers
 export { customMatchers, extendExpect, assertions } from './matchers.js';
 
+// Test client for @coherent.js/app apps
+export { createAppClient } from './app.js';
+
 // Re-import for default export
 import {
   renderComponent as _renderComponent,

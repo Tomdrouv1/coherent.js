@@ -3,7 +3,7 @@
  * functions render the full page and the partials.
  */
 
-export const Layout = ({ user, children }) => ({
+export const Layout = ({ user, title, children }) => ({
   html: {
     lang: 'en',
     children: [
@@ -11,7 +11,7 @@ export const Layout = ({ user, children }) => ({
         head: {
           children: [
             { meta: { charset: 'utf-8' } },
-            { title: { text: 'Coherent todos' } },
+            { title: { text: title ?? 'Coherent todos' } },
             { style: { text: CSS } },
             {
               script: {

@@ -46,21 +46,50 @@ export function memoryStore() {
  *
  * The cookie holds only a random id and its HMAC; the data stays in the
  * store. The cookie is HttpOnly, SameSite=Lax, and Secure on https.
+ * A session lasts `maxAge` seconds from its last change.
  *
  * @param {object} options
  * @param {string} options.secret - at least 32 characters
- * @param {ReturnType<typeof memoryStore>} [options.store]
+ * @param {ReturnType<typeof memoryStore>} [options.store] - default
+ *   memoryStore(), which loses sessions on restart: pass a shared store in
+ *   production
  * @param {string} [options.cookie='coherent_session']
  * @param {number} [options.maxAge=604800] - seconds (7 days)
+ * @param {'Lax' | 'Strict'} [options.sameSite='Lax']
+ * @param {boolean} [options.secure] - default: true on https URLs. Set it to
+ *   true behind a TLS-terminating proxy that forwards plain http.
  */
 export function session({
   secret,
   store = memoryStore(),
   cookie = 'coherent_session',
   maxAge = 60 * 60 * 24 * 7,
+  sameSite = 'Lax',
+  secure,
 } = {}) {
   if (typeof secret !== 'string' || secret.length < 32) {
     throw new TypeError('session(): secret must be a string of 32+ characters');
+  }
+  if (
+    !store ||
+    ['get', 'set', 'delete'].some((name) => typeof store[name] !== 'function')
+  ) {
+    throw new TypeError(
+      'session(): store must have get(id), set(id, data, maxAge) and delete(id)'
+    );
+  }
+  if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(cookie)) {
+    throw new TypeError(`session(): invalid cookie name "${cookie}"`);
+  }
+  if (!Number.isSafeInteger(maxAge) || maxAge <= 0) {
+    throw new TypeError(
+      'session(): maxAge must be a positive number of seconds'
+    );
+  }
+  if (sameSite !== 'Lax' && sameSite !== 'Strict') {
+    throw new TypeError(
+      "session(): sameSite must be 'Lax' or 'Strict' (None would let other sites send the cookie)"
+    );
   }
   const keyPromise = globalThis.crypto.subtle.importKey(
     'raw',
@@ -135,8 +164,8 @@ export function session({
     const response = await next();
 
     for (const old of previous) await store.delete(old);
-    const secure = ctx.url.protocol === 'https:' ? '; Secure' : '';
-    const attributes = `; Path=/; HttpOnly; SameSite=Lax${secure}`;
+    const isSecure = secure ?? ctx.url.protocol === 'https:';
+    const attributes = `; Path=/; HttpOnly; SameSite=${sameSite}${isSecure ? '; Secure' : ''}`;
     if (dirty) {
       id ??= randomId();
       await store.set(id, data, maxAge);

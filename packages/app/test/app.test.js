@@ -50,7 +50,7 @@ describe('createApp() checks the definition', () => {
           { path: '/', action: () => null },
         ],
       },
-      /two routes have the path \//,
+      /matches the same URLs as \//,
     ],
   ];
   it.each(cases)('%j', (definition, message) => {

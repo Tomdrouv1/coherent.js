@@ -110,12 +110,15 @@ final URL. An empty body is not an error. A `422` response is not a failure eith
 partials are applied, since it is a form sent back with its errors (as
 Turbo does).
 
-Two response headers let the server steer the client:
+Three response headers let the server steer the client:
 
 - `Coherent-Location: /path`: the server followed a redirect itself and
   rendered the new page as partials; once they are applied, the address bar
   shows `/path` (`history.pushState`).
 - `Coherent-Redirect: url`: navigate there for real; the body is ignored.
+- `Coherent-Title: text`: the new page title, URI-encoded
+  (`encodeURIComponent`, since header values are Latin-1); the client sets
+  `document.title`, which a partial navigation would otherwise leave stale.
 
 To fall back to a full navigation:
 

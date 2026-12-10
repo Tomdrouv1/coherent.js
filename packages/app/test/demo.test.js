@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
+import { createAppClient } from '@coherent.js/tooling/testing/app';
 import { createTodoApp } from '../demo/app.js';
 import { createMemoryDb } from '../demo/db.js';
 
@@ -13,38 +14,8 @@ const SECRET = 'a-test-secret-that-is-long-enough-123456';
 
 /** A tiny browser: keeps cookies, sends Origin on POST like a real one. */
 function client(app) {
-  const jar = new Map();
-  const send = async (
-    path,
-    { form, partial = false, method, referer } = {}
-  ) => {
-    const headers = new Headers();
-    if (jar.size)
-      headers.set('cookie', [...jar].map(([k, v]) => `${k}=${v}`).join('; '));
-    if (partial) headers.set('coherent-partial', '1');
-    if (referer) headers.set('referer', ORIGIN + referer);
-    let body;
-    if (form) {
-      headers.set('origin', ORIGIN);
-      headers.set('content-type', 'application/x-www-form-urlencoded');
-      body = new URLSearchParams(form).toString();
-    }
-    const response = await app.fetch(
-      new Request(ORIGIN + path, {
-        method: method ?? (form ? 'POST' : 'GET'),
-        headers,
-        body,
-      })
-    );
-    for (const cookie of response.headers.getSetCookie()) {
-      const [pair] = cookie.split(';');
-      const [name, value] = pair.split('=');
-      if (/Max-Age=0/.test(cookie)) jar.delete(name);
-      else jar.set(name, value);
-    }
-    return { response, text: await response.text() };
-  };
-  return { send, jar };
+  const browser = createAppClient(app, { origin: ORIGIN });
+  return { send: browser.request, jar: browser.cookies };
 }
 
 describe('demo todo app', () => {

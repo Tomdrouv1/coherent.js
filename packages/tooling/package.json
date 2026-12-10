@@ -26,6 +26,10 @@
       "types": "./types/testing/matchers.d.ts",
       "default": "./dist/testing/matchers.js"
     },
+    "./testing/app": {
+      "types": "./types/testing/app.d.ts",
+      "default": "./dist/testing/app.js"
+    },
     "./lsp": {
       "types": "./dist/lsp/server.d.ts",
       "default": "./dist/lsp/server.js"

@@ -11,6 +11,7 @@ import { render, partial, isPartialRequest } from '@coherent.js/core';
 import { validateAgainstSchema } from '@coherent.js/api/validation';
 import { compileRoute, matchRoute } from './routes.js';
 import { HttpError, isFail } from './responses.js';
+import { manifestSchema } from './manifest.js';
 
 const APP_KEYS = new Set([
   'routes',
@@ -18,7 +19,9 @@ const APP_KEYS = new Set([
   'middleware',
   'context',
   'error',
+  'onError',
   'origin',
+  'maxBodySize',
 ]);
 
 /** id of the element partial re-renders replace: the layout's <body>. */
@@ -27,8 +30,10 @@ export const BODY_ID = 'coherent-body';
 /** Response headers the partial client acts on. */
 export const LOCATION_HEADER = 'coherent-location';
 export const REDIRECT_HEADER = 'coherent-redirect';
+/** The page title of a partial response, URI-encoded (headers are Latin-1). */
+export const TITLE_HEADER = 'coherent-title';
 
-/** Largest form or JSON body read, in bytes. */
+/** Default largest form or JSON body read, in bytes. */
 const MAX_BODY = 1024 * 1024;
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -45,7 +50,11 @@ const FORM_TYPES = [
  * @param {Function[]} [definition.middleware] - (ctx, next) => Promise<Response>
  * @param {(request: Request) => object} [definition.context] - adds to ctx (db, adapters…)
  * @param {(ctx) => object} [definition.error] - view for errors; gets ctx.status, ctx.error
+ * @param {(error: unknown, ctx) => void} [definition.onError] - reports 5xx
+ *   errors (default: console.error). Its own failures are ignored.
  * @param {string} [definition.origin] - public origin, when behind a proxy
+ * @param {number} [definition.maxBodySize] - largest request body read, in
+ *   bytes (default 1 MiB); larger bodies are answered with 413
  */
 export function createApp(definition) {
   if (!definition || typeof definition !== 'object') {
@@ -61,12 +70,31 @@ export function createApp(definition) {
   if (!Array.isArray(definition.routes) || definition.routes.length === 0) {
     throw new TypeError('createApp(): routes must be a non-empty array');
   }
-  for (const key of ['layout', 'context', 'error']) {
+  for (const key of ['layout', 'context', 'error', 'onError']) {
     if (
       definition[key] !== undefined &&
       typeof definition[key] !== 'function'
     ) {
       throw new TypeError(`createApp(): ${key} must be a function`);
+    }
+  }
+  const maxBodySize = definition.maxBodySize ?? MAX_BODY;
+  if (!Number.isSafeInteger(maxBodySize) || maxBodySize < 0) {
+    throw new TypeError(
+      'createApp(): maxBodySize must be a non-negative integer'
+    );
+  }
+  if (definition.origin !== undefined) {
+    let parsed;
+    try {
+      parsed = new URL(definition.origin);
+    } catch {
+      // reported below
+    }
+    if (parsed?.origin !== definition.origin) {
+      throw new TypeError(
+        'createApp(): origin must be an origin such as https://example.com (no path or trailing slash)'
+      );
     }
   }
   const appMiddleware = definition.middleware ?? [];
@@ -80,18 +108,20 @@ export function createApp(definition) {
   }
 
   const routes = definition.routes.map(compileRoute);
-  const seen = new Set();
+  const seen = new Map();
   for (const route of routes) {
-    if (seen.has(route.path)) {
+    // /todos/:id and /todos/:slug answer the same URLs.
+    const shape = route.path.replace(/:[^/]+/g, ':');
+    if (seen.has(shape)) {
       throw new TypeError(
-        `createApp(): two routes have the path ${route.path}`
+        `createApp(): ${route.path} matches the same URLs as ${seen.get(shape)}`
       );
     }
-    seen.add(route.path);
+    seen.set(shape, route.path);
   }
   routes.sort((a, b) => b.rank - a.rank);
 
-  const app = { definition, routes };
+  const app = { definition, routes, maxBodySize };
 
   async function fetch(request) {
     const url = new URL(request.url);
@@ -124,8 +154,10 @@ export function createApp(definition) {
   return Object.freeze({
     fetch,
     /** JSON description of the app: what tooling, docs and LLMs can read. */
-    manifest: () => manifest(routes),
+    manifest: () => manifest(routes, definition),
     routes: routes.map(({ path }) => path),
+    /** True when a route of the app matches this URL path. */
+    match: (pathname) => matchRoute(routes, pathname) !== null,
   });
 }
 
@@ -169,7 +201,7 @@ function methodNotAllowed(route) {
 async function act(app, ctx, route) {
   checkOrigin(app, ctx);
 
-  const values = await readBody(ctx.request);
+  const values = await readBody(ctx.request, app.maxBodySize);
   const result = route.input
     ? validateAgainstSchema(route.input, values, {
         coerceTypes: true,
@@ -298,6 +330,9 @@ async function page(app, ctx, route, status) {
     ctx.data ??= {};
   }
   ctx.form ??= { values: {}, errors: {} };
+  // load() may set ctx.title from data (a product name); meta.title is the
+  // static fallback.
+  ctx.title ??= route.meta?.title;
   return document(app, ctx, route.view(ctx), status);
 }
 
@@ -308,9 +343,17 @@ async function page(app, ctx, route, status) {
  * say) is updated with the rest.
  */
 function document(app, ctx, view, status) {
+  const title = typeof ctx.title === 'string' ? ctx.title : undefined;
   const tree = app.definition.layout
     ? app.definition.layout({ ...ctx, children: view })
-    : { html: { children: [{ head: {} }, { body: { children: view } }] } };
+    : {
+        html: {
+          children: [
+            { head: { children: title ? [{ title: { text: title } }] : [] } },
+            { body: { children: view } },
+          ],
+        },
+      };
   const body = findBody(tree);
   if (!body) {
     throw new TypeError(
@@ -319,10 +362,13 @@ function document(app, ctx, view, status) {
   }
   body.id = BODY_ID;
   if (ctx.isPartial) {
-    return html(
+    const response = html(
       render(partial(BODY_ID, body.children ?? [], { swap: 'inner' })),
       status
     );
+    // A partial navigation keeps <head>: the client sets document.title.
+    if (title) response.headers.set(TITLE_HEADER, encodeURIComponent(title));
+    return response;
   }
   return html(`<!DOCTYPE html>\n${render(tree)}`, status);
 }
@@ -340,7 +386,7 @@ function findBody(tree) {
 
 function renderError(app, ctx, error) {
   const status = error instanceof HttpError ? error.status : 500;
-  if (status >= 500) console.error(error);
+  if (status >= 500) report(app, ctx, error);
   const message =
     status < 500 ? error.message : 'Something went wrong on our side.';
   let response;
@@ -348,6 +394,7 @@ function renderError(app, ctx, error) {
     if (!app.definition.error) throw new Error('no error view');
     ctx.status = status;
     ctx.error = { status, message };
+    ctx.title = undefined;
     response = document(app, ctx, app.definition.error(ctx), status);
   } catch {
     response = new Response(message, {
@@ -357,6 +404,15 @@ function renderError(app, ctx, error) {
   }
   if (error.allow) response.headers.set('allow', error.allow);
   return response;
+}
+
+function report(app, ctx, error) {
+  try {
+    if (app.definition.onError) app.definition.onError(error, ctx);
+    else console.error(error);
+  } catch {
+    // A broken reporter must not turn the error page into another error.
+  }
 }
 
 function html(body, status) {
@@ -407,38 +463,75 @@ function checkOrigin(app, ctx) {
   }
 }
 
-/** The submitted form (or JSON) as a plain object. Repeated names become arrays. */
-async function readBody(request) {
-  // Declared size only: a chunked body without Content-Length is not capped
-  // here yet (see the design notes).
-  if (Number(request.headers.get('content-length')) > MAX_BODY) {
+/**
+ * The submitted form (or JSON) as a plain object. Repeated names become
+ * arrays. The body is read through a byte counter, so a chunked upload
+ * without Content-Length is capped like a declared one.
+ */
+async function readBody(request, limit) {
+  const declared = request.headers.get('content-length');
+  if (declared !== null && Number(declared) > limit) {
     throw new HttpError(413, 'Request body too large');
   }
   const type = (request.headers.get('content-type') ?? '').toLowerCase();
-  if (type.startsWith('application/json')) {
+  const isJson = type.startsWith('application/json');
+  const isForm =
+    type.startsWith('application/x-www-form-urlencoded') ||
+    type.startsWith('multipart/form-data');
+  if (!isJson && !isForm) return {};
+
+  const bytes = await readLimited(request, limit);
+  if (isJson) {
     try {
-      const data = await request.json();
-      return data && typeof data === 'object' ? data : {};
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      return data && typeof data === 'object' && !Array.isArray(data)
+        ? data
+        : {};
     } catch {
       throw new HttpError(400, 'Invalid JSON body');
     }
   }
-  if (
-    type.startsWith('application/x-www-form-urlencoded') ||
-    type.startsWith('multipart/form-data')
-  ) {
-    const form = await request.formData();
-    const values = Object.create(null);
-    for (const [name, value] of form) {
-      if (name in values) {
-        values[name] = [].concat(values[name], value);
-      } else {
-        values[name] = value;
-      }
-    }
-    return { ...values };
+  let form;
+  try {
+    form = await new Response(bytes, {
+      headers: { 'content-type': request.headers.get('content-type') },
+    }).formData();
+  } catch {
+    throw new HttpError(400, 'Invalid form body');
   }
-  return {};
+  const values = Object.create(null);
+  for (const [name, value] of form) {
+    if (name in values) {
+      values[name] = [].concat(values[name], value);
+    } else {
+      values[name] = value;
+    }
+  }
+  return { ...values };
+}
+
+async function readLimited(request, limit) {
+  if (!request.body) return new Uint8Array(0);
+  const chunks = [];
+  let size = 0;
+  const reader = request.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => {});
+      throw new HttpError(413, 'Request body too large');
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }
 
 function validateOrThrow(schema, data, status) {
@@ -471,9 +564,13 @@ function withHeaders(response, ...sources) {
   return copy;
 }
 
-function manifest(routes) {
+/** Version of the manifest format: see schema/app-manifest.schema.json. */
+const MANIFEST_VERSION = manifestSchema.properties.coherent.const;
+
+function manifest(routes, definition) {
   return {
-    coherent: 'app/3.0-prototype',
+    coherent: MANIFEST_VERSION,
+    ...(definition.origin && { origin: definition.origin }),
     routes: routes
       .map((route) => ({
         path: route.path,
