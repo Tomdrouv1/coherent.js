@@ -123,6 +123,13 @@ overrides:
   # svgo removeScripts left executable script content in place, and a ReDoS in
   # path-data parsing — the latter only fixed in 4.1.0.
   'svgo@>=4.0.0 <4.1.0': '^4.1.0'
+  # css-what call-stack exhaustion when parsing or serializing deeply nested
+  # selectors — fixed only in 8.1.0. Reached through astro and webpack's
+  # minimizer > svgo 4.1 (svgo and css-select 6 both ask for `^7.0.0`; no
+  # newer svgo exists). 8.x keeps the same API and only drops the CommonJS
+  # build, which svgo's CJS entry still loads through require(esm) on the
+  # Node >=22.12 floor.
+  'css-what@<8.1.0': '^8.1.0'
   # linkify-it quadratic-complexity DoS on `mailto:` links — fixed in 5.0.2.
   'linkify-it@<5.0.2': '^5.0.2'
   # body-parser DoS on invalid input — fixed in 2.3.0 (stays on major 2).

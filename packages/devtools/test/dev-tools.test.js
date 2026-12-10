@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as core from '@coherent.js/core';
 import { DevTools, createDevTools } from '../src/dev-tools.js';
+import { SOURCE_HOOKS_IMPORT } from '../../../scripts/test/coherent-sources.mjs';
 
 const DEVTOOLS_DIR = fileURLToPath(new URL('..', import.meta.url));
 const DEV_TOOLS_URL = pathToFileURL(
@@ -38,6 +39,7 @@ function runNode(body) {
   return spawnSync(
     process.execPath,
     [
+      SOURCE_HOOKS_IMPORT,
       '--input-type=module',
       '-e',
       `
