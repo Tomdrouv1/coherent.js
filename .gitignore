@@ -80,3 +80,4 @@ logs
 # Misc
 output.txt
 coverage-summary.json
+bundle-analysis.json
