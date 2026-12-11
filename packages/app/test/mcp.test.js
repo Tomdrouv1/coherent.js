@@ -202,6 +202,26 @@ describe('tools', () => {
     ]);
   });
 
+  it('render_view checks the whole node schema', async () => {
+    const bad = await tool('render_view', {
+      tree: [
+        { p: 'ok' },
+        { div: { disabled: 'yes', 'a"b': 'x', data: { a: 1 } } },
+      ],
+    });
+    expect(bad.isError).toBe(true);
+    expect(bad.structuredContent.errors.map((e) => e.path).sort()).toEqual([
+      '(tree)[1].div.a"b',
+      '(tree)[1].div.data',
+      '(tree)[1].div.disabled',
+    ]);
+
+    const classes = await tool('render_view', {
+      tree: { p: { className: ['a', { b: true, c: false }], text: 'x' } },
+    });
+    expect(classes.structuredContent.html).toBe('<p class="a b">x</p>');
+  });
+
   it('checkTree accepts scalars and text props, and names bad tags', () => {
     expect(checkTree(['a', 1, null, { p: 'text' }])).toEqual([]);
     expect(checkTree({ 'not a tag': {} })[0].message).toMatch(/not a tag name/);
