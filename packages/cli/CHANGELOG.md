@@ -5,9 +5,9 @@
 ### Patch Changes
 
 - e1ca163: Deprecate the parts of `@coherent.js/core` that leave the package in 3.0.
-  
+
   Core 3.0 keeps fourteen exports: `render`, `renderToStream`, `Island`, `escapeHtml`, `dangerouslySetInnerContent`, `isTrustedContent`, `memo`, `createErrorBoundary`, `validateComponent`, `VERSION`, and the partial-update helpers `partial`, `isPartialRequest`, `renderPartialStream` and `PARTIAL_HEADER`. The other 77 exports and the default export now emit a `DeprecationWarning` (code `COHERENT_DEP_V3`) on first use, once per export and per process, naming the replacement. Behaviour is unchanged. `node --no-deprecation` silences the warnings, `--throw-deprecation` makes them fatal, and the types mark each one `@deprecated`.
-  
+
   The integrations and dev tools no longer trigger these warnings on behalf of their users, and `coherent generate component` / `coherent generate page` now emit plain functions instead of `createComponent()`.
 
 ## 2.1.1
@@ -27,7 +27,7 @@
 ### Patch Changes
 
 - 8af9d73: Accept sqlite3 6, and move the CLI to glob 15.
-  
+
   - **database:** the optional `sqlite3` peer range is now `>=5.1.0 <7.0.0`. sqlite3 6 only updates its dependencies and the bundled SQLite (3.52), and the SQLite adapter's test suite passes on it unchanged. It also drops node-gyp 8, which pulled in a chain of deprecated packages with open advisories.
   - **cli:** `glob` goes from 13.0.7 to 15.0.2, past two `ignore`-pattern advisories (GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g) that were only fixed in 14.0.6. The CLI only calls `glob()`, which works the same. The published bundle is slightly smaller.
 
@@ -36,29 +36,29 @@
 ### Major Changes
 
 - 490a4e2: Coherent.js 2.0: the fixes from a full audit of the framework, several of which change behavior callers rely on.
-  
+
   The most likely to need changes in an application:
-  
+
   - Component errors propagate out of `render()` (pass `onError` to replace a failing component).
   - On Node, `provideContext()` throws outside `runWithContext()`: a value provided outside it leaked into the next request on the same connection.
   - Framework adapters no longer render every response as HTML: use `res.coherent()` / `reply.coherent()` / `ctx.coherent()`, or `autoRender: true`.
   - The api requires a JWT secret, and rate limiting keys on the socket address unless `trustProxy` is set.
   - `Model.create()` applies `fillable` / `guarded`.
   - The render cache is opt-in (`enableCache: true`).
-  
+
   `docs/migration/upgrading-from-1.1.md` lists every behavior change with what to do about it; each package's CHANGELOG has the full list of fixes.
 
 ### Minor Changes
 
 - 6f99265: Lock down the built-in dev server (`coherent dev --coherent`).
-  
+
   It served `/.env` and `/.git/config`, followed a symlink inside the project to
   any file on disk, answered any `Host` header (so a DNS-rebinding page could
   read it), accepted HMR WebSocket connections from any `Origin`, and broadcast
   absolute file paths to them.
-  
+
   **Behavior change:**
-  
+
   - Files are served only when their real path (after symlinks) is inside the
     project root, the workspace root that contains it (pnpm-workspace.yaml,
     lerna.json or `workspaces`), the real directory of the `node_modules/<pkg>`
@@ -75,9 +75,9 @@
     root-relative value as `webPath`. Error messages no longer include absolute
     paths, and malformed URLs get `400` instead of `500`.
 - 8946be2: CLI robustness fixes.
-  
+
   **Behavior change:**
-  
+
   - `bin/coherent.js` no longer catches every error and re-runs the whole CLI
     from `../src` (not shipped, so users saw a misleading "Failed to load"
     message — and a command that failed ran twice in a checkout). Load errors
@@ -104,7 +104,7 @@
 ### Patch Changes
 
 - a0c3f76: `@coherent.js/cli/build-tools`: stop breaking builds and stop pretending.
-  
+
   - The Rollup plugin's `resolveId` returned the raw relative id for any
     `*.coherent.js` import, so every build importing one failed with "Could not
     load ./components/Button.coherent.js". The plugin no longer claims module
@@ -119,13 +119,13 @@
     of a hard-coded `'1.1.1'`.
 - d1fb159: `coherent debug performance`, `debug hydration` and `debug bundle` no longer
   print canned data.
-  
+
   They reported the same made-up results for every project — a "UserList …
   virtualization" bottleneck, a "UserProfile" hydration mismatch, a 245KB bundle —
   and `debug hydration --url http://127.0.0.1:1` reported success.
-  
+
   **Behavior change:**
-  
+
   - `debug performance` times real requests to `--url` (default
     `http://localhost:3000`): min/median/mean/p95/max, status codes and response
     size. Profiling a single component (`debug performance <component>`) and
@@ -139,7 +139,7 @@
   - Any analysis whose status is `error` (unreachable URL, non-2xx page,
     unimplemented option) exits with code 1.
 - fae075b: Add `coherent dev --fs-allow <dirs>`.
-  
+
   The built-in dev server accepts an `fsAllow` list of extra directories it may
   serve files from (`startDevServer({ fsAllow })` / `createStaticHandler({ fsAllow
   })`), but `coherent dev` offered no way to set it: `--fs-allow` was an unknown
@@ -148,18 +148,18 @@
   directories, absolute or relative to the project root, and can be repeated
   (`--fs-allow ../shared,../assets --fs-allow /opt/fonts`). Dotfiles stay refused.
 - c8bd4e7: Stop `coherent dev` shutdown hanging on open connections.
-  
+
   - **Fixed:** the dev server's `close()` (run on Ctrl-C) closed WebSocket clients with a closing handshake that waits up to 30 seconds for the browser, and then waited for every open HTTP connection, so a tab that did not answer, a keep-alive socket in use or a request still in flight kept the process alive. Clients are now terminated and connections closed at once.
 - f8a36bc: `coherent generate api users` works: API names no longer have to be
   PascalCase.
-  
+
   Every `generate` type was validated with the component rule, so the README's
   own `coherent generate api users` exited 1 with "Name should start with a
   capital letter (PascalCase)". API names (`api`, `route`, `r`) may now use any
   case (`users`, `user-profile`, `UserProfile`); components and pages keep the
   PascalCase rule.
 - 0c1df6c: `coherent generate api` emits code that runs against `@coherent.js/api`.
-  
+
   The generated module imported `createApiRouter` (the package exports
   `createRouter`), passed `withValidation(schema)` as a second positional
   argument to `.post()` (the shortcuts take `(path, handler, options)`), and
@@ -168,10 +168,10 @@
   `user-profile` also produced `const user-profileSchema`, a syntax error, and
   the generated test file never parsed. Importing the module failed, so no route
   ever ran.
-  
+
   **Behavior change:** the generated file is now an object-route definition
   passed to `createRouter()`:
-  
+
   - REST (`--template rest`, `crud`, `graphql`): `GET/POST /<name>` and
     `GET/PUT/DELETE /<name>/:id` plus `GET /<name>/health`. Bodies are checked
     by the routes' `validation:` schemas (400 with the invalid fields), list
@@ -188,12 +188,12 @@
     another router with `router.addRoutes()`. The generated test file serves the
     router on a free port and sends real requests.
 - 3ec2472: Scaffolded auth no longer signs tokens with a public secret.
-  
+
   Generated JWT and session auth read `process.env.JWT_SECRET || 'your-secret-key-change-this'`
   (and the session equivalent), the scaffold wrote a known placeholder into `.env`,
   and nothing ever loaded `.env` — so every generated app signed tokens and session
   cookies with a value published in this CLI's source.
-  
+
   **Behavior change:** `coherent create --auth jwt|session` now writes a freshly
   generated random secret (`crypto.randomBytes(32)`, hex) into the git-ignored
   `.env`, and an empty `JWT_SECRET=` / `SESSION_SECRET=` placeholder into
@@ -206,16 +206,16 @@
   their environment.
 - 1c630ef: Scaffolded apps no longer rely on implicit auto-rendering by the framework
   adapters.
-  
+
   **Behavior change:** the generated Fastify home route renders explicitly with
   `reply.coherent(HomePage({}))`, and the generated Koa app passes
   `autoRender: true` to `setupCoherent()` (its `ctx.body = HomePage({})` route
   keeps working whether the adapter auto-renders by default or only on request).
   Express already rendered explicitly with `render()`.
 - f7889ad: Scaffolded Koa and Express apps render pages explicitly.
-  
+
   **Behavior change:**
-  
+
   - The generated Koa app renders its home page with `ctx.coherent(HomePage({}))`
     and no longer passes `autoRender: true` to `setupCoherent()`. Auto-rendering
     turns every single-key object body (`{ error }`, `{ user }`, `{ ok: true }`)
@@ -227,7 +227,7 @@
   - The Fastify/Koa auth `sendJson()` helper hands the object to the framework
     instead of pre-serializing it, now that nothing renders object bodies.
 - 11ed1dc: Make the `coherent create` combinations the CLI offers actually boot.
-  
+
   - **Fastify + auth** crashed on start with `FST_ERR_HOOK_INVALID_HANDLER`: the
     generated `authPlugin` ran in an encapsulated context, so the auth routes
     could not see `fastify.authenticate`. The plugin now sets the
@@ -248,16 +248,16 @@
   - The generated client hydration loader called `hydrate(element, Component)`;
     `@coherent.js/client` expects `hydrate(component, container)`.
 - 7fe129e: The scaffolded seo helper builds a sitemap of absolute URLs.
-  
+
   `getSitemap()` in the generated `src/utils/seo.js` called `generateSitemap()`
   without a `hostname`, so every `<loc>` was a bare path (`/about`), which
   search engines reject. It now passes the site origin from `BASE_URL`
   (`https://example.com` is a placeholder fallback), exposed as `getBaseUrl()`
   and shared with `getPageMeta()`'s canonical and image URLs.
 - 2ac52cb: Make the profiler measure accurately and stay bounded.
-  
+
   **Behavior change:**
-  
+
   - Profilers are disabled by default: `createProfiler()` / `new PerformanceProfiler()`
     record nothing until constructed with `{ enabled: true }` or `enable()` is
     called. `measure()` without a profiler and `profile()` without one use an
@@ -280,12 +280,12 @@
     are wrapped, with the original as `cause`), carrying a `duration` property,
     instead of a plain `{ error, duration }` object.
 - 16a6e7b: Revert an `error` → `_error` identifier rename that leaked into strings and object keys.
-  
+
   - Error events are listened for again: `pool.on('error')` (pg), the API router's `req`/`socket` `'error'` handlers, the CLI dev server's child-process `'error'`, and devtools' `window` `'error'`. Before, an idle PostgreSQL client error or a WebSocket client reset was an uncaught exception.
   - `DatabaseManager` emits `'error'` only when a listener is attached; the failure still surfaces through the rejected `connect()` promise.
   - JSON error responses from `@coherent.js/api`, the framework adapters, and the scaffolded API/JSON-RPC code use `error` instead of `_error` (JSON-RPC requires `error`). **Behavior change:** clients that read `body._error` must read `body.error`.
   - Messages, CSS classes (`component-error`, `error-message`), log levels, event types and the generated `.gitignore` (`yarn-error.log*`) are spelled correctly again; the CLI's load-failure fallback no longer crashes on `console._error`.
-  
+
   `withLoading`'s documented `_loading` / `_error` state keys are unchanged. An ESLint rule now rejects `_error` inside strings, template text and object keys in `packages/*/src` and `packages/*/bin`.
 
 ## 2.0.0-rc.0
@@ -293,29 +293,29 @@
 ### Major Changes
 
 - Coherent.js 2.0: the fixes from a full audit of the framework, several of which change behavior callers rely on.
-  
+
   The most likely to need changes in an application:
-  
+
   - Component errors propagate out of `render()` (pass `onError` to replace a failing component).
   - On Node, `provideContext()` throws outside `runWithContext()`: a value provided outside it leaked into the next request on the same connection.
   - Framework adapters no longer render every response as HTML: use `res.coherent()` / `reply.coherent()` / `ctx.coherent()`, or `autoRender: true`.
   - The api requires a JWT secret, and rate limiting keys on the socket address unless `trustProxy` is set.
   - `Model.create()` applies `fillable` / `guarded`.
   - The render cache is opt-in (`enableCache: true`).
-  
+
   `docs/migration/upgrading-from-1.1.md` lists every behavior change with what to do about it; each package's CHANGELOG has the full list of fixes.
 
 ### Minor Changes
 
 - 6f99265: Lock down the built-in dev server (`coherent dev --coherent`).
-  
+
   It served `/.env` and `/.git/config`, followed a symlink inside the project to
   any file on disk, answered any `Host` header (so a DNS-rebinding page could
   read it), accepted HMR WebSocket connections from any `Origin`, and broadcast
   absolute file paths to them.
-  
+
   **Behavior change:**
-  
+
   - Files are served only when their real path (after symlinks) is inside the
     project root, the workspace root that contains it (pnpm-workspace.yaml,
     lerna.json or `workspaces`), the real directory of the `node_modules/<pkg>`
@@ -332,9 +332,9 @@
     root-relative value as `webPath`. Error messages no longer include absolute
     paths, and malformed URLs get `400` instead of `500`.
 - 8946be2: CLI robustness fixes.
-  
+
   **Behavior change:**
-  
+
   - `bin/coherent.js` no longer catches every error and re-runs the whole CLI
     from `../src` (not shipped, so users saw a misleading "Failed to load"
     message — and a command that failed ran twice in a checkout). Load errors
@@ -361,7 +361,7 @@
 ### Patch Changes
 
 - a0c3f76: `@coherent.js/cli/build-tools`: stop breaking builds and stop pretending.
-  
+
   - The Rollup plugin's `resolveId` returned the raw relative id for any
     `*.coherent.js` import, so every build importing one failed with "Could not
     load ./components/Button.coherent.js". The plugin no longer claims module
@@ -376,13 +376,13 @@
     of a hard-coded `'1.1.1'`.
 - d1fb159: `coherent debug performance`, `debug hydration` and `debug bundle` no longer
   print canned data.
-  
+
   They reported the same made-up results for every project — a "UserList …
   virtualization" bottleneck, a "UserProfile" hydration mismatch, a 245KB bundle —
   and `debug hydration --url http://127.0.0.1:1` reported success.
-  
+
   **Behavior change:**
-  
+
   - `debug performance` times real requests to `--url` (default
     `http://localhost:3000`): min/median/mean/p95/max, status codes and response
     size. Profiling a single component (`debug performance <component>`) and
@@ -396,7 +396,7 @@
   - Any analysis whose status is `error` (unreachable URL, non-2xx page,
     unimplemented option) exits with code 1.
 - fae075b: Add `coherent dev --fs-allow <dirs>`.
-  
+
   The built-in dev server accepts an `fsAllow` list of extra directories it may
   serve files from (`startDevServer({ fsAllow })` / `createStaticHandler({ fsAllow
   })`), but `coherent dev` offered no way to set it: `--fs-allow` was an unknown
@@ -405,18 +405,18 @@
   directories, absolute or relative to the project root, and can be repeated
   (`--fs-allow ../shared,../assets --fs-allow /opt/fonts`). Dotfiles stay refused.
 - c8bd4e7: Stop `coherent dev` shutdown hanging on open connections.
-  
+
   - **Fixed:** the dev server's `close()` (run on Ctrl-C) closed WebSocket clients with a closing handshake that waits up to 30 seconds for the browser, and then waited for every open HTTP connection, so a tab that did not answer, a keep-alive socket in use or a request still in flight kept the process alive. Clients are now terminated and connections closed at once.
 - f8a36bc: `coherent generate api users` works: API names no longer have to be
   PascalCase.
-  
+
   Every `generate` type was validated with the component rule, so the README's
   own `coherent generate api users` exited 1 with "Name should start with a
   capital letter (PascalCase)". API names (`api`, `route`, `r`) may now use any
   case (`users`, `user-profile`, `UserProfile`); components and pages keep the
   PascalCase rule.
 - 0c1df6c: `coherent generate api` emits code that runs against `@coherent.js/api`.
-  
+
   The generated module imported `createApiRouter` (the package exports
   `createRouter`), passed `withValidation(schema)` as a second positional
   argument to `.post()` (the shortcuts take `(path, handler, options)`), and
@@ -425,10 +425,10 @@
   `user-profile` also produced `const user-profileSchema`, a syntax error, and
   the generated test file never parsed. Importing the module failed, so no route
   ever ran.
-  
+
   **Behavior change:** the generated file is now an object-route definition
   passed to `createRouter()`:
-  
+
   - REST (`--template rest`, `crud`, `graphql`): `GET/POST /<name>` and
     `GET/PUT/DELETE /<name>/:id` plus `GET /<name>/health`. Bodies are checked
     by the routes' `validation:` schemas (400 with the invalid fields), list
@@ -445,12 +445,12 @@
     another router with `router.addRoutes()`. The generated test file serves the
     router on a free port and sends real requests.
 - 3ec2472: Scaffolded auth no longer signs tokens with a public secret.
-  
+
   Generated JWT and session auth read `process.env.JWT_SECRET || 'your-secret-key-change-this'`
   (and the session equivalent), the scaffold wrote a known placeholder into `.env`,
   and nothing ever loaded `.env` — so every generated app signed tokens and session
   cookies with a value published in this CLI's source.
-  
+
   **Behavior change:** `coherent create --auth jwt|session` now writes a freshly
   generated random secret (`crypto.randomBytes(32)`, hex) into the git-ignored
   `.env`, and an empty `JWT_SECRET=` / `SESSION_SECRET=` placeholder into
@@ -463,16 +463,16 @@
   their environment.
 - 1c630ef: Scaffolded apps no longer rely on implicit auto-rendering by the framework
   adapters.
-  
+
   **Behavior change:** the generated Fastify home route renders explicitly with
   `reply.coherent(HomePage({}))`, and the generated Koa app passes
   `autoRender: true` to `setupCoherent()` (its `ctx.body = HomePage({})` route
   keeps working whether the adapter auto-renders by default or only on request).
   Express already rendered explicitly with `render()`.
 - f7889ad: Scaffolded Koa and Express apps render pages explicitly.
-  
+
   **Behavior change:**
-  
+
   - The generated Koa app renders its home page with `ctx.coherent(HomePage({}))`
     and no longer passes `autoRender: true` to `setupCoherent()`. Auto-rendering
     turns every single-key object body (`{ error }`, `{ user }`, `{ ok: true }`)
@@ -484,7 +484,7 @@
   - The Fastify/Koa auth `sendJson()` helper hands the object to the framework
     instead of pre-serializing it, now that nothing renders object bodies.
 - 11ed1dc: Make the `coherent create` combinations the CLI offers actually boot.
-  
+
   - **Fastify + auth** crashed on start with `FST_ERR_HOOK_INVALID_HANDLER`: the
     generated `authPlugin` ran in an encapsulated context, so the auth routes
     could not see `fastify.authenticate`. The plugin now sets the
@@ -505,16 +505,16 @@
   - The generated client hydration loader called `hydrate(element, Component)`;
     `@coherent.js/client` expects `hydrate(component, container)`.
 - 7fe129e: The scaffolded seo helper builds a sitemap of absolute URLs.
-  
+
   `getSitemap()` in the generated `src/utils/seo.js` called `generateSitemap()`
   without a `hostname`, so every `<loc>` was a bare path (`/about`), which
   search engines reject. It now passes the site origin from `BASE_URL`
   (`https://example.com` is a placeholder fallback), exposed as `getBaseUrl()`
   and shared with `getPageMeta()`'s canonical and image URLs.
 - 2ac52cb: Make the profiler measure accurately and stay bounded.
-  
+
   **Behavior change:**
-  
+
   - Profilers are disabled by default: `createProfiler()` / `new PerformanceProfiler()`
     record nothing until constructed with `{ enabled: true }` or `enable()` is
     called. `measure()` without a profiler and `profile()` without one use an
@@ -537,12 +537,12 @@
     are wrapped, with the original as `cause`), carrying a `duration` property,
     instead of a plain `{ error, duration }` object.
 - 16a6e7b: Revert an `error` → `_error` identifier rename that leaked into strings and object keys.
-  
+
   - Error events are listened for again: `pool.on('error')` (pg), the API router's `req`/`socket` `'error'` handlers, the CLI dev server's child-process `'error'`, and devtools' `window` `'error'`. Before, an idle PostgreSQL client error or a WebSocket client reset was an uncaught exception.
   - `DatabaseManager` emits `'error'` only when a listener is attached; the failure still surfaces through the rejected `connect()` promise.
   - JSON error responses from `@coherent.js/api`, the framework adapters, and the scaffolded API/JSON-RPC code use `error` instead of `_error` (JSON-RPC requires `error`). **Behavior change:** clients that read `body._error` must read `body.error`.
   - Messages, CSS classes (`component-error`, `error-message`), log levels, event types and the generated `.gitignore` (`yarn-error.log*`) are spelled correctly again; the CLI's load-failure fallback no longer crashes on `console._error`.
-  
+
   `withLoading`'s documented `_loading` / `_error` state keys are unchanged. An ESLint rule now rejects `_error` inside strings, template text and object keys in `packages/*/src` and `packages/*/bin`.
 
 ## 1.1.2
