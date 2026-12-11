@@ -127,14 +127,24 @@ Without JavaScript the same routes serve full pages and real redirects.
 
 The page is sent at once with the fallback in a placeholder. Each deferred
 part follows in the same response as soon as it settles, in the order they
-settle, as a partial and a small inline script that moves it into place. It
-works without `@coherent.js/client`, and on partial navigations the client
-applies the parts itself. A part that fails is reported to `onError` and
-renders its `error` option, or nothing: one slow service never breaks the
-page.
+settle, as a `<template for>`: the browser puts it in place by itself, with
+no JavaScript, using declarative partial updates (HTML standard, Chromium
+150+; WebKit and Mozilla support the proposal). Other browsers run a small
+constant inline script sent after each part, and on partial navigations
+`@coherent.js/client` applies the parts. A part that fails is reported to
+`onError` and renders its `error` option, or nothing: one slow service never
+breaks the page.
 
-- Without JavaScript in the browser the fallback stays: defer secondary
-  content, not the content the page is for.
+- Crawlers wait: search engines, link previews and AI crawlers (`isCrawler`,
+  by user agent; pass `createApp({ isCrawler })` to decide yourself) get the
+  page with every deferred part in place, so what they index is the content
+  and never a fallback. The view runs again with the settled values, which
+  is why `ctx.defer()` takes promises created in `load`: a promise created in
+  the view is a new one on every run, and after three runs it is streamed
+  as usual.
+- Without JavaScript in a browser that lacks `<template for>` (Firefox and
+  Safari today), the fallback stays: defer secondary content, not the
+  content the page is for.
 - The inline script is constant, so a Content-Security-Policy can allow it by
   hash: `script-src 'self' ${DEFER_SCRIPT_HASH}`.
 - A promise created in `load` and left alone while `load` awaits something

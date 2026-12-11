@@ -14,6 +14,7 @@ import {
   requireUser,
   validateManifest,
   DEFER_SCRIPT_HASH,
+  isCrawler,
   TITLE_HEADER,
 } from '@coherent.js/app';
 import { toNodeHandler } from '@coherent.js/app/node';
@@ -43,6 +44,7 @@ describe('ctx.defer()', () => {
   function productApp(slow, fast, options = {}) {
     return createApp({
       onError: options.onError ?? (() => {}),
+      ...(options.isCrawler && { isCrawler: options.isCrawler }),
       routes: [
         {
           path: '/',
@@ -82,17 +84,17 @@ describe('ctx.defer()', () => {
     const head = await read();
     expect(head).toContain('<h1>Product</h1>');
     expect(head).toContain(
-      '<div id="coherent-defer-1" aria-busy="true"><p>Loading slow…</p></div>'
+      '<div id="coherent-defer-1"><?start name="coherent-defer-1"><p>Loading slow…</p><?end></div>'
     );
     expect(head).toContain(
-      '<section id="coherent-defer-2" aria-busy="true">Loading fast…</section>'
+      '<section id="coherent-defer-2"><?start name="coherent-defer-2">Loading fast…<?end></section>'
     );
     expect(head).not.toContain('</body>');
 
     fast.resolve('Fast ready');
     const first = await read();
     expect(first).toBe(
-      '<template data-coherent-target="coherent-defer-2" data-coherent-swap="inner"><p>Fast ready</p></template>' +
+      '<template for="coherent-defer-2"><p>Fast ready</p></template>' +
         `<script>${DEFER_SCRIPT}</script>`
     );
 
@@ -179,8 +181,100 @@ describe('ctx.defer()', () => {
     const html = (await chunks(await get(app, '/'))).join('');
     expect(html).toContain('id="coherent-defer-2"');
     expect(html).toContain(
-      '<template data-coherent-target="coherent-defer-2" data-coherent-swap="inner"><p>inner</p></template>'
+      '<template for="coherent-defer-2"><p>inner</p></template>'
     );
+  });
+
+  it('renders deferred parts in place for crawlers, nested ones too', async () => {
+    const slow = deferred();
+    const fast = deferred();
+    setTimeout(() => slow.resolve('Slow ready'), 20);
+    fast.resolve('Fast ready');
+    const nested = createApp({
+      routes: [
+        {
+          path: '/',
+          load: () => ({ outer: Promise.resolve('outer') }),
+          view: (ctx) =>
+            ctx.defer(ctx.data.outer, (v) => ({
+              div: {
+                children: [
+                  { p: { text: v } },
+                  ctx.defer(
+                    ctx.data.outer.then(() => 'inner'),
+                    (w) => ({
+                      p: { text: w },
+                    })
+                  ),
+                ],
+              },
+            })),
+        },
+      ],
+    });
+    const bot = {
+      'user-agent':
+        'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    };
+
+    const response = await get(productApp(slow, fast), '/', bot);
+    expect(response.headers.get('x-accel-buffering')).toBeNull();
+    const html = await response.text();
+    expect(html).toContain('<p>Slow ready</p>');
+    expect(html).toContain('<p>Fast ready</p>');
+    expect(html).not.toContain('Loading');
+    expect(html).not.toContain('<template');
+    expect(html).not.toContain('<script>');
+
+    // The inner promise is a new one on every run of the view: after the
+    // passes run out it is streamed as usual, not lost.
+    const tree = (await chunks(await get(nested, '/', bot))).join('');
+    expect(tree).toContain('<p>outer</p>');
+    expect(tree).toContain('<p>inner</p>');
+  });
+
+  it('isCrawler() knows crawlers by user agent', () => {
+    const ua = (agent) =>
+      isCrawler(
+        new Request('https://x/', { headers: { 'user-agent': agent } })
+      );
+    for (const agent of [
+      'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      'Mozilla/5.0 (compatible; bingbot/2.0)',
+      'Slackbot-LinkExpanding 1.0',
+      'facebookexternalhit/1.1',
+      'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2)',
+      'Mozilla/5.0 (Linux; Android 11) Chrome-Lighthouse',
+    ]) {
+      expect(ua(agent), agent).toBe(true);
+    }
+    for (const agent of [
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0 Safari/537.36',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 Version/19.0 Mobile/15E148 Safari/604.1',
+      '',
+    ]) {
+      expect(ua(agent), agent).toBe(false);
+    }
+  });
+
+  it('lets createApp({ isCrawler }) decide who waits', async () => {
+    const slow = deferred();
+    const fast = deferred();
+    slow.resolve('S');
+    fast.resolve('F');
+    const app = productApp(slow, fast, {
+      isCrawler: (request) => request.headers.get('x-prerender') === '1',
+    });
+    expect(
+      await (await get(app, '/', { 'x-prerender': '1' })).text()
+    ).not.toContain('<template');
+    const browser = await get(app, '/', {
+      'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)',
+    });
+    expect((await chunks(browser)).join('')).toContain('<template for=');
+    expect(() =>
+      createApp({ routes: [{ path: '/', view: () => 'x' }], isCrawler: 1 })
+    ).toThrow(/isCrawler must be a function/);
   });
 
   it('is a plain string response when nothing is deferred', async () => {

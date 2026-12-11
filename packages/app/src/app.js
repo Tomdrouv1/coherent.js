@@ -14,13 +14,15 @@ import { HttpError, isFail } from './responses.js';
 import { manifestSchema } from './manifest.js';
 import {
   enableDefer,
+  waitForDeferred,
+  isCrawler,
   markPromisesHandled,
   deferredBody,
   eventStream,
   isPartialNode,
 } from './stream.js';
 
-/** ctx's deferred parts (see ctx.defer in stream.js). */
+/** ctx's deferred parts and known outcomes (see ctx.defer in stream.js). */
 const DEFERRED = Symbol('coherent.deferred');
 
 const APP_KEYS = new Set([
@@ -32,6 +34,7 @@ const APP_KEYS = new Set([
   'onError',
   'origin',
   'maxBodySize',
+  'isCrawler',
 ]);
 
 /** id of the element partial re-renders replace: the layout's <body>. */
@@ -65,6 +68,9 @@ const FORM_TYPES = [
  * @param {string} [definition.origin] - public origin, when behind a proxy
  * @param {number} [definition.maxBodySize] - largest request body read, in
  *   bytes (default 1 MiB); larger bodies are answered with 413
+ * @param {(request: Request) => boolean} [definition.isCrawler] - requests
+ *   that get deferred parts in place, after waiting for them (default: search
+ *   engine, link preview and AI crawler user agents)
  */
 export function createApp(definition) {
   if (!definition || typeof definition !== 'object') {
@@ -80,7 +86,7 @@ export function createApp(definition) {
   if (!Array.isArray(definition.routes) || definition.routes.length === 0) {
     throw new TypeError('createApp(): routes must be a non-empty array');
   }
-  for (const key of ['layout', 'context', 'error', 'onError']) {
+  for (const key of ['layout', 'context', 'error', 'onError', 'isCrawler']) {
     if (
       definition[key] !== undefined &&
       typeof definition[key] !== 'function'
@@ -131,7 +137,12 @@ export function createApp(definition) {
   }
   routes.sort((a, b) => b.rank - a.rank);
 
-  const app = { definition, routes, maxBodySize };
+  const app = {
+    definition,
+    routes,
+    maxBodySize,
+    isCrawler: definition.isCrawler ?? isCrawler,
+  };
 
   async function fetch(request) {
     const url = new URL(request.url);
@@ -145,7 +156,9 @@ export function createApp(definition) {
       headers: new Headers(), // added to the final response
       ...(definition.context ? await definition.context(request) : {}),
     };
-    Object.defineProperty(ctx, DEFERRED, { value: enableDefer(ctx) });
+    Object.defineProperty(ctx, DEFERRED, {
+      value: enableDefer(ctx, { report: (error) => report(app, ctx, error) }),
+    });
 
     let response;
     try {
@@ -370,7 +383,7 @@ function redirectBack(ctx) {
 // ---------------------------------------------------------------------------
 
 async function page(app, ctx, route, status) {
-  ctx[DEFERRED].length = 0;
+  ctx[DEFERRED].deferred.length = 0;
   if (route.load) {
     const data = await route.load(ctx);
     if (data instanceof Response) return followRedirect(app, ctx, data);
@@ -388,7 +401,11 @@ async function page(app, ctx, route, status) {
   // load() may set ctx.title from data (a product name); meta.title is the
   // static fallback.
   ctx.title ??= route.meta?.title;
-  return document(app, ctx, route.view(ctx), status);
+  const view =
+    !ctx.isPartial && app.isCrawler(ctx.request)
+      ? await waitForDeferred(() => route.view(ctx), ctx[DEFERRED])
+      : route.view(ctx);
+  return document(app, ctx, view, status);
 }
 
 /**
@@ -427,7 +444,8 @@ function document(app, ctx, view, status) {
   if (ctx.isPartial && title) {
     response.headers.set(TITLE_HEADER, encodeURIComponent(title));
   }
-  if (ctx[DEFERRED].length > 0) response.headers.set('x-accel-buffering', 'no');
+  if (ctx[DEFERRED].deferred.length > 0)
+    response.headers.set('x-accel-buffering', 'no');
   return response;
 }
 
@@ -436,7 +454,7 @@ function document(app, ctx, view, status) {
  * </body> at once, then each part as it settles, then the end.
  */
 function streamDeferred(app, ctx, page) {
-  const deferred = ctx[DEFERRED];
+  const { deferred } = ctx[DEFERRED];
   if (deferred.length === 0) return page;
   const end = ctx.isPartial ? -1 : page.lastIndexOf('</body>');
   return deferredBody({
@@ -470,7 +488,7 @@ function renderError(app, ctx, error) {
     ctx.status = status;
     ctx.error = { status, message };
     ctx.title = undefined;
-    ctx[DEFERRED].length = 0;
+    ctx[DEFERRED].deferred.length = 0;
     response = document(app, ctx, app.definition.error(ctx), status);
   } catch {
     response = new Response(message, {

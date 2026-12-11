@@ -10,6 +10,7 @@ import {
   channel,
   partial,
   DEFER_SCRIPT_HASH,
+  isCrawler,
 } from '@coherent.js/app';
 import { serve, toNodeHandler } from '@coherent.js/app/node';
 import { createMcpServer, serveMcp } from '@coherent.js/app/mcp';
@@ -96,6 +97,12 @@ createApp<{ db: Db }>({
 });
 updates.publish(1);
 const csp: string = `script-src 'self' ${DEFER_SCRIPT_HASH}`;
+const crawled: boolean = isCrawler(new Request('https://example.com/'));
+void crawled;
+createApp({
+  routes: [{ path: '/', view: () => ({ p: { text: 'x' } }) }],
+  isCrawler: (request) => request.headers.has('x-prerender'),
+});
 void csp;
 
 // MCP server.

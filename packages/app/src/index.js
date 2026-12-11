@@ -18,7 +18,7 @@ export {
   TITLE_HEADER,
 } from './app.js';
 export { validateManifest, manifestSchema } from './manifest.js';
-export { channel, DEFER_SCRIPT_HASH } from './stream.js';
+export { channel, DEFER_SCRIPT_HASH, isCrawler } from './stream.js';
 export {
   redirect,
   json,

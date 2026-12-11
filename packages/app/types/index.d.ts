@@ -47,8 +47,9 @@ export type Context<Extra extends object = Record<string, unknown>> = Extra & {
   signal: AbortSignal;
   /**
    * Render a slow part of the page later: returns a placeholder (the
-   * fallback), and streams `view(value)` into it once `promise` settles.
-   * Without JavaScript in the browser the fallback stays.
+   * fallback), and streams `view(value)` into it as a `<template for>` once
+   * `promise` settles. Crawlers (createApp({ isCrawler })) get it in place.
+   * Without JavaScript, a browser lacking `<template for>` keeps the fallback.
    */
   defer<T>(
     promise: T | Promise<T>,
@@ -136,6 +137,11 @@ export interface AppDefinition<Extra extends object = any> {
   origin?: string;
   /** Largest request body read, in bytes (default 1 MiB). */
   maxBodySize?: number;
+  /**
+   * Requests that get ctx.defer() parts in place, after waiting for them
+   * (default: isCrawler, by user agent).
+   */
+  isCrawler?: (request: Request) => boolean;
 }
 
 export interface ManifestRoute {
@@ -239,6 +245,9 @@ export function channel<T = unknown>(options?: { buffer?: number }): Channel<T>;
 
 /** CSP source that allows the inline script of ctx.defer(): script-src 'self' <hash>. */
 export const DEFER_SCRIPT_HASH: string;
+
+/** Whether a request comes from a search engine, link preview or AI crawler, by user agent. */
+export function isCrawler(request: Request): boolean;
 
 /** Redirects anonymous visitors to loginPath?next=<path>. */
 export function requireUser(options?: { loginPath?: string }): Middleware;
