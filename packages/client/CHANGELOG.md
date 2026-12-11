@@ -1,5 +1,36 @@
 # @coherent.js/client
 
+## 3.0.0-rc.0
+
+### Minor Changes
+
+- 019b043: New package `@coherent.js/app`: an application is one object and a route is an object `{ path, params, middleware, load, view, input, action, meta }`. The app answers Web-standard `app.fetch(Request)`; `@coherent.js/app/node` runs it on node:http (`serve`) or mounts it in Express, Koa or Fastify (`toNodeHandler`, which hands unmatched paths to `next()`).
+  
+  - Form posts are checked against `Origin` and validated against the route's `input` JSON Schema; an invalid form re-renders the view with `ctx.form` and status 422. Actions return `redirect()`, `fail()`, partials, a Response or data.
+  - Partial requests get the page body as one morphed partial, with the page title in `Coherent-Title`; redirects are rendered in place (`Coherent-Location`). Without JavaScript everything degrades to full pages.
+  - `session()` (signed id cookie, pluggable store), `auth({ findUser })` and `requireUser()`.
+  - Request bodies are capped (`maxBodySize`, default 1 MiB) while they are read, chunked uploads included. 5xx errors go to `onError`.
+  - `app.manifest()` describes the routes as JSON; `manifestSchema` (also `@coherent.js/app/manifest.schema.json`) and `validateManifest()` check a manifest written by hand or proposed by an LLM before its code exists. `createApp()` refuses non-JSON `meta` or schemas, `params` that describe parameters the path lacks, and routes that match the same URLs.
+  
+  `@coherent.js/client/partial`: applies 422 responses (a form sent back with its errors), updates the address bar from `Coherent-Location`, navigates on `Coherent-Redirect`, and sets `document.title` from `Coherent-Title`.
+  
+  `@coherent.js/app/testing`: `createAppClient(app)`, a small cookie-keeping browser that calls `app.fetch()` and sends `Origin` on posts like a real one.
+- 6e05674: `@coherent.js/app`: responses that keep going after the first byte.
+  
+  - `ctx.defer(promise, view, { fallback, error, tag })` sends the page at once with a fallback and streams the part into it, in the same response, when the promise settles. The parts work without `@coherent.js/client` (a constant inline script, allowed by `DEFER_SCRIPT_HASH` in a CSP); without JavaScript the fallback stays. A failed part is reported to `onError` and never breaks the page.
+  - A route's `events` async generator answers GET requests that accept `text/event-stream` with server-sent events: yielded `partial()` nodes, strings or `{ event, data, id, retry }` objects. Middleware runs first; `ctx.signal` aborts when the client disconnects. The manifest marks such routes `events: true`.
+  - `channel()`: in-process publish/subscribe for those generators.
+  - `@coherent.js/app/node` aborts the request signal and stops reading the body when the client closes the connection, and waits for `drain` on a full socket.
+  
+  `@coherent.js/client/partial`: `data-coherent-events="/url"` opens an EventSource and applies its `partial` events; it closes when the element leaves the page.
+  
+  `@coherent.js/app/testing`: `createAppClient` takes `stream: true` to leave an endless body unread.
+
+### Patch Changes
+
+- Updated dependencies [f1003de]
+  - @coherent.js/core@3.0.0-rc.0
+
 ## 2.2.0
 
 ### Minor Changes
