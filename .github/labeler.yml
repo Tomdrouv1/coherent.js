@@ -44,12 +44,6 @@ features:
           - packages/devtools/src/performance/**/*
           - packages/state/**/*
 
-# Backend & Database labels
-backend:
-  - changed-files:
-      - any-glob-to-any-file:
-          - packages/database/**/*
-
 # Build tools labels
 build-tools:
   - changed-files:

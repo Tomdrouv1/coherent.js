@@ -25,7 +25,8 @@ const published = readdirSync(packagesDir, { withFileTypes: true })
 
 describe('published package files', () => {
   it('finds the public packages', () => {
-    expect(published.length).toBeGreaterThanOrEqual(12);
+    // @coherent.js/database is gone in 3.0.
+    expect(published.length).toBeGreaterThanOrEqual(11);
   });
 
   for (const { dir, manifest } of published) {

@@ -85,25 +85,6 @@ const PACKAGE_EXPORTS = {
     'createEventHandlers',
     'createEventComponent',
   ],
-  '@coherent.js/database': [
-    'setupDatabase',
-    'PostgreSQLAdapter',
-    'MySQLAdapter',
-    'SQLiteAdapter',
-    'MongoDBAdapter',
-    'createQuery',
-    'executeQuery',
-    'createModel',
-    'createMigration',
-    'createDatabaseManager',
-    'withDatabase',
-    'withTransaction',
-    'withModel',
-    'withPagination',
-    'createConnection',
-    'runMigrations',
-    'DEFAULT_DB_CONFIG',
-  ],
   '@coherent.js/integrations/express': ['setupCoherent', 'expressEngine'],
   '@coherent.js/integrations/fastify': [
     'coherentFastify',
@@ -354,103 +335,6 @@ describe('Import audit: generated code imports from actual exports', () => {
       expect(allErrors).toEqual([]);
     } finally {
       await cleanupTempDir(tempDir);
-    }
-  });
-
-  test('fullstack template with database has valid imports', async () => {
-    const tempDir = await createTempDir();
-
-    try {
-      await scaffoldProject(tempDir, {
-        name: 'test-import-db',
-        template: 'fullstack',
-        runtime: 'built-in',
-        database: 'postgres',
-        packages: ['api'],
-        skipInstall: true,
-        skipGit: true,
-      });
-
-      const files = await getAllSourceFiles(join(tempDir, 'src'));
-      const allErrors = [];
-
-      for (const filePath of files) {
-        const code = await readFile(filePath, 'utf-8');
-        const imports = extractImports(code);
-        const errors = validateImports(imports);
-
-        if (errors.length > 0) {
-          allErrors.push(`${filePath}:\n  ${errors.join('\n  ')}`);
-        }
-      }
-
-      expect(allErrors).toEqual([]);
-    } finally {
-      await cleanupTempDir(tempDir);
-    }
-  });
-
-  test('fullstack template with jwt auth has valid imports', async () => {
-    const tempDir = await createTempDir();
-
-    try {
-      await scaffoldProject(tempDir, {
-        name: 'test-import-auth',
-        template: 'fullstack',
-        runtime: 'express',
-        database: 'sqlite',
-        auth: 'jwt',
-        skipInstall: true,
-        skipGit: true,
-      });
-
-      const files = await getAllSourceFiles(join(tempDir, 'src'));
-      const allErrors = [];
-
-      for (const filePath of files) {
-        const code = await readFile(filePath, 'utf-8');
-        const imports = extractImports(code);
-        const errors = validateImports(imports);
-
-        if (errors.length > 0) {
-          allErrors.push(`${filePath}:\n  ${errors.join('\n  ')}`);
-        }
-      }
-
-      expect(allErrors).toEqual([]);
-    } finally {
-      await cleanupTempDir(tempDir);
-    }
-  });
-
-  describe('database adapter imports', () => {
-    const databases = ['postgres', 'mysql', 'sqlite', 'mongodb'];
-
-    for (const database of databases) {
-      test(`${database} adapter import is valid`, async () => {
-        const tempDir = await createTempDir();
-
-        try {
-          await scaffoldProject(tempDir, {
-            name: `test-import-${database}`,
-            template: 'fullstack',
-            runtime: 'built-in',
-            database,
-            skipInstall: true,
-            skipGit: true,
-          });
-
-          // Read db/index.js specifically
-          const dbIndexPath = join(tempDir, 'src/db/index.js');
-          const code = await readFile(dbIndexPath, 'utf-8');
-          const imports = extractImports(code);
-          const errors = validateImports(imports);
-
-          expect(errors).toEqual([]);
-        } finally {
-          await cleanupTempDir(tempDir);
-        }
-      });
     }
   });
 });

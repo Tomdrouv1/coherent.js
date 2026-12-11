@@ -168,27 +168,9 @@ Other methods: `getStats()`, `reset()`, `measure(name, fn)`, `measureAsync(name,
 
 ## Database Layer
 
-See the [database guide](../database/index.md) for details.
-
-```javascript
-import { createDatabaseManager, executeQuery } from '@coherent.js/database';
-
-const db = createDatabaseManager({ type: 'sqlite', database: ':memory:' });
-await db.connect();
-
-await db.query('CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, active INTEGER)');
-const { rows } = await executeQuery(db, {
-  table: 'users',
-  select: ['id', 'name'],
-  where: { active: 1 },
-  orderBy: { name: 'ASC' },
-  limit: 10
-});
-```
-
-- `createQuery(config)` returns a copy of the query object; `executeQuery(db, config)` validates it, builds the SQL and runs it.
-- Identifiers, operators, `orderBy` directions and `limit` / `offset` are validated, and UPDATE/DELETE without `where` throws unless `allowFullTable: true` is passed.
-- `DatabaseManager` is also available from `@coherent.js/database/connection`.
+`@coherent.js/database` was removed in 3.0. See
+[Bring your own database](../data/bring-your-own-database.md) for the pattern
+and the data layers that replace it.
 
 ## Client-side Hydration
 

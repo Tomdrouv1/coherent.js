@@ -98,7 +98,7 @@ pnpm commitlint --edit "$1"
 
     // 3. Create license files for packages
     console.log('📄 Creating license files...');
-    const packages = ['core', 'api', 'database', 'client', 'express', 'fastify', 'koa', 'nextjs'];
+    const packages = ['core', 'api', 'client', 'express', 'fastify', 'koa', 'nextjs'];
     
     for (const pkg of packages) {
       try {

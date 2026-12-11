@@ -51,7 +51,6 @@ The project uses pnpm workspaces with packages in `/packages/`:
 
 - **`@coherent.js/core`** - Core framework with component system, rendering engines, and state management
 - **`@coherent.js/api`** - API framework with validation, routing, and OpenAPI generation  
-- **`@coherent.js/database`** - Database layer with adapters for PostgreSQL, MySQL, SQLite, MongoDB
 - **`@coherent.js/client`** - Client-side hydration and progressive enhancement utilities
 - **`@coherent.js/state`** - Reactive state containers, observables, persistence, validation, and the SSR context API (`provideContext` / `useContext` / `createContextProvider`)
 - **`@coherent.js/integrations`** - Framework integration adapters bundled as subpath exports (`/express`, `/fastify`, `/koa`, `/nextjs`, `/astro`, `/remix`, `/sveltekit`)
@@ -133,7 +132,8 @@ At the start of every new session, before other work, check the dependencies so 
    - Don't run `pnpm security:update` (`pnpm update --latest`) blindly: it bumps every major at once.
 
 Keep these in place, they exist for audit reasons:
-- The `overrides` in `pnpm-workspace.yaml` (e.g. `tar: '^8.1.5'`) and the patches in `patches/` (`sqlite3@…`, `node-gyp@…`). The patches are pinned to exact versions: bumping sqlite3 or node-gyp means regenerating the patch (`pnpm patch`), or dropping it with its override only once upstream no longer needs it.
+- The `overrides` in `pnpm-workspace.yaml`. Drop one only once nothing in the lockfile reaches the package it pins, or upstream ships the fix in the range its dependents ask for.
+- There is no database layer (`@coherent.js/database` was removed in 3.0, see `docs/data/bring-your-own-database.md`); don't add database drivers or native build dependencies back to the workspace.
 - `@types/vscode` is bumped by hand together with `engines.vscode` in `packages/vscode-extension`.
 
 ### Code Style

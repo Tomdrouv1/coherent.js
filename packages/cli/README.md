@@ -39,29 +39,29 @@ pnpm exec coherent create my-app
 
 ### `coherent create <name>`
 
-Create a new Coherent.js project with scaffolding. The CLI provides an interactive setup with runtime selection, database configuration, and optional package selection.
+Create a new Coherent.js project with scaffolding. The CLI provides an interactive setup with runtime, language and optional package selection.
 
 ```bash
 coherent create my-app
-coherent create my-app --template fullstack --runtime express --database sqlite
+coherent create my-app --template fullstack --runtime express
 coherent create my-app --skip-install --skip-git
 ```
 
 **Options:**
 - `-t, --template <template>` - Project template (`basic` or `fullstack`)
 - `--runtime <runtime>` - `built-in`, `express`, `fastify` or `koa`
-- `--database <database>` - `postgres`, `mysql`, `sqlite` or `mongodb`
-- `--auth <auth>` - `jwt` or `session`
 - `--language <language>` - `javascript` or `typescript`
 - `--skip-prompts` - Use the defaults instead of asking (automatic without a terminal)
 - `--skip-install` - Skip npm install
 - `--skip-git` - Skip git initialization
 
-Unknown option values are rejected before anything is created. Project names must be a single lowercase npm-style name (`[a-z0-9][a-z0-9._-]*`). With `--auth`, the generated `.env` holds a random `JWT_SECRET` / `SESSION_SECRET`, the generated app refuses to start without it, and the `dev` / `start` scripts load `.env` (`node --env-file-if-exists=.env`); set the secret in every deployed environment.
+Unknown option values are rejected before anything is created. Project names must be a single lowercase npm-style name (`[a-z0-9][a-z0-9._-]*`). The `dev` / `start` scripts load `.env` when it exists (`node --env-file-if-exists=.env`).
+
+**Removed in 3.0:** `--database`, `--auth` and `--use-docker` went away with `@coherent.js/database`. They now fail with a pointer to [Bring your own database](../../docs/data/bring-your-own-database.md).
 
 **Available Templates:**
 - `basic` - Simple Coherent.js app with routing (choose any runtime interactively)
-- `fullstack` - API + SSR with database integration (includes runtime, database, and package selection)
+- `fullstack` - SSR app with the API package preselected
 
 **Interactive Setup:**
 
@@ -73,16 +73,8 @@ When you create a project, the CLI will guide you through:
    - Fastify (fast and low overhead)
    - Koa (next generation framework)
 
-2. **Database Selection** (fullstack):
-   - PostgreSQL
-   - MySQL
-   - SQLite
-   - MongoDB
-   - None
-
-3. **Optional Packages** (all templates):
+2. **Optional Packages** (all templates):
    - `@coherent.js/api` - API framework with validation & OpenAPI
-   - `@coherent.js/database` - Database adapters and query builder
    - `@coherent.js/client` - Client-side hydration
    - `@coherent.js/i18n` - Internationalization
    - `@coherent.js/forms` - Form handling
@@ -90,28 +82,19 @@ When you create a project, the CLI will guide you through:
    - `@coherent.js/seo` - SEO utilities
    - `@coherent.js/tooling/testing` - Testing helpers (subpath of `@coherent.js/tooling`)
 
-4. **Authentication Scaffolding** (when database or API selected):
-   - JWT Authentication (token-based)
-   - Session Authentication (cookie-based)
-   - None
-
 **Example: Full Stack App**
 
 ```bash
 coherent create my-app
 # Template: Full Stack
 # Runtime: Express
-# Database: PostgreSQL
 # Packages: api, client, i18n
-# Auth: JWT
 
 # Generated structure includes:
 # - Express server setup
-# - PostgreSQL configuration & models
 # - API routes with validation
 # - Client-side hydration setup
 # - i18n configuration with example locales
-# - JWT authentication middleware & routes
 ```
 
 ### `coherent generate <type> <name>`
@@ -131,7 +114,6 @@ coherent g component UserProfile --template interactive
 - `component` (aliases: `comp`, `c`) - UI component
 - `page` (alias: `p`) - Full page with routing  
 - `api` (aliases: `route`, `r`) - API endpoint
-- `model` (alias: `m`) - Database model
 - `middleware` (alias: `mw`) - Express/Fastify middleware
 
 **Options:**
@@ -209,18 +191,8 @@ my-app/
 │   ├── pages/              # Page components
 │   │   ├── Home.js
 │   │   └── Home.test.js
-│   ├── api/                # API routes (if API or auth selected)
-│   │   ├── routes.js
-│   │   └── auth.js         (if auth selected)
-│   ├── db/                 # Database (if database selected)
-│   │   ├── config.js
-│   │   ├── index.js
-│   │   └── models/
-│   │       └── User.js
-│   ├── middleware/         # Middleware (Express/Koa with auth)
-│   │   └── auth.js
-│   ├── plugins/            # Plugins (Fastify with auth)
-│   │   └── auth.js
+│   ├── api/                # API routes (if API selected)
+│   │   └── routes.js
 │   ├── i18n/               # i18n (if i18n selected)
 │   │   ├── config.js
 │   │   └── locales/
@@ -234,7 +206,6 @@ my-app/
 ├── public/                 # Static assets
 │   └── js/
 │       └── hydration.js    (if client selected)
-├── data/                   # Data directory (if SQLite selected)
 ├── tests/                  # Test files
 │   ├── basic.test.js
 │   ├── helpers/            (if testing selected)
@@ -243,7 +214,6 @@ my-app/
 │       └── HomePage.test.js
 ├── package.json
 ├── README.md
-├── .env.example            (if database or auth selected)
 └── .gitignore
 ```
 
@@ -338,7 +308,6 @@ The CLI automatically detects your project setup and adapts accordingly:
 - **Package.json scripts** - Uses existing `dev`, `build`, `test` scripts
 - **Build tools** - Supports Vite, Webpack, Rollup, esbuild
 - **Frameworks** - Works with Express, Fastify, Next.js, Koa
-- **Databases** - Generates appropriate models for your database
 
 **Stability:** the bundler integrations exported from `@coherent.js/cli/build-tools` (`createVitePlugin`, `createSSRPlugin`, `createWebpackPlugin`, `createRollupPlugin` and the webpack loader `coherentLoader`) are experimental pass-throughs: they don't transform Coherent.js components yet, and each prints a one-time notice saying so (pass `{ silent: true }` to hide it). `coherent dev` / `coherent build` run your own Vite, webpack or Rollup configuration when one exists.
 
@@ -370,7 +339,7 @@ pnpm test
 
 ## 📚 Examples
 
-### Create a fullstack blog application with PostgreSQL
+### Create a fullstack blog application
 
 ```bash
 # Create project with interactive setup
@@ -379,9 +348,7 @@ coherent create my-blog
 # In the CLI prompts:
 # - Template: Fullstack
 # - Runtime: Express
-# - Database: PostgreSQL
 # - Packages: api, client, seo
-# - Auth: JWT
 
 # Generate components
 cd my-blog
@@ -395,12 +362,6 @@ coherent g page Dashboard --template dashboard
 # Generate API
 coherent g api articles --template crud
 coherent g api comments --template rest
-
-# Configure database in .env
-# DB_HOST=localhost
-# DB_NAME=my_blog
-# DB_USER=postgres
-# DB_PASSWORD=yourpassword
 
 # Start development
 coherent dev
@@ -427,7 +388,7 @@ coherent g component Form --template layout
 coherent build --analyze
 ```
 
-### Create a custom API with MongoDB
+### Create a custom API
 
 ```bash
 # Create project
@@ -436,19 +397,13 @@ coherent create my-api
 # In the CLI prompts:
 # - Template: Full Stack
 # - Runtime: Fastify
-# - Database: MongoDB
 # - Packages: api
-# - Auth: JWT
 
 # Project includes:
 # - Fastify server setup
-# - MongoDB connection & models
 # - API routes with validation
-# - JWT authentication (login, register, /me routes)
-# - Environment configuration (.env.example)
 
 cd my-api
-# Configure MongoDB in .env
 coherent dev
 ```
 
