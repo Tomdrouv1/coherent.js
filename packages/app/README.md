@@ -324,6 +324,10 @@ the list kept in sync across a user's tabs with server-sent events.
 Run it with `pnpm build && pnpm --filter @coherent.js/app demo`; its tests
 are in `test/demo.test.js`.
 
+The same app runs live on [coherentjs.dev/demo](https://coherentjs.dev/demo/),
+which is a static site: there `app.fetch()` answers in a service worker, with
+a browser database adapter (`website/src/demo/`). Only the adapter changes.
+
 ## Limits
 
 - One action per route: several forms on a page post to several routes.

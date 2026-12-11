@@ -232,6 +232,19 @@ async function copyPublic() {
 }
 
 // ---------------------------------------------------------------------------
+// Live demo
+// ---------------------------------------------------------------------------
+
+// packages/app/demo runs in a service worker (website/src/demo/sw.js): this
+// static site has no server. demo/index.html registers the worker.
+async function buildDemo() {
+  console.log('Building the live demo...');
+  const { buildDemo: build } = await import('./src/demo/build-demo.js');
+  await build(DIST_DIR);
+  console.log('  /demo');
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -250,6 +263,9 @@ async function main() {
 
   // Build docs with Shiki highlighting
   await buildDocs();
+
+  // Live demo: the todo app of @coherent.js/app in a service worker
+  await buildDemo();
 
   // Sitemap covers every page written above
   await writeSitemap();

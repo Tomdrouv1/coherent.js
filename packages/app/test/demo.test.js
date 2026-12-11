@@ -249,4 +249,29 @@ describe('demo todo app', () => {
     expect(event).toContain('data-coherent-target="todo-count"');
     await reader.cancel();
   });
+
+  it('runs under a path prefix, as on the website', async () => {
+    const mounted = createTodoApp({
+      db: createMemoryDb(),
+      secret: SECRET,
+      base: '/demo',
+    });
+    const { send } = client(mounted);
+    let res = await send('/demo/todos');
+    expect(res.response.headers.get('location')).toBe(
+      '/demo/login?next=%2Fdemo%2Ftodos'
+    );
+    res = await send('/demo/login');
+    expect(res.text).toContain('href="/demo/register"');
+    expect(res.text).toContain("from '/demo/coherent-partial.js'");
+    res = await send('/demo/register', {
+      form: { email: 'ada@example.com', password: 'correct horse' },
+    });
+    expect(res.response.headers.get('location')).toBe('/demo/todos');
+    await send('/demo/todos', { form: { title: 'Mounted' } });
+    res = await send('/demo/todos');
+    expect(res.text).toContain('data-coherent-events="/demo/todos"');
+    expect(res.text).toContain('data-coherent-post="/demo/todos/1/toggle"');
+    expect((await send('/todos')).response.status).toBe(404);
+  });
 });

@@ -68,6 +68,7 @@ export function Home({ highlightCode } = {}) {
           ] } },
           { div: { className: 'cta', children: [
             { a: { className: 'button primary', href: 'starter-app', text: 'Get Started' } },
+            { a: { className: 'button secondary', href: 'demo/', text: 'Live Demo' } },
             { a: { className: 'button secondary', href: 'docs', text: 'Documentation' } },
             { a: { className: 'button', href: 'examples', text: 'Examples' } }
           ] } },
