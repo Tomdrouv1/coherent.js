@@ -407,6 +407,6 @@ A handler receives one wrapped event with `originalEvent`, `target`, `preventDef
 
 Now that you understand basic components, explore:
 
-1. [State Management](state.md) - Handle dynamic data
-2. [Component Styling](./styling.md) - Make components look great
-3. [Advanced Components](advanced.md) - Complex patterns and optimization
+1. [Component Styling](./styling.md) - Make components look great
+2. [Hydration](../client/hydration.md) - Make components interactive in the browser
+3. [Building an app](../app/guide.md) - Routes, forms and sessions with `@coherent.js/app`

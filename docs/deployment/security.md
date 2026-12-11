@@ -1,22 +1,20 @@
 # Coherent.js Security Guide
 
-This guide covers the security features built into Coherent.js — the renderer, the `@coherent.js/api` router and the other packages — and how to use them safely.
+This guide covers the security features built into Coherent.js (the renderer in `@coherent.js/core` and the application layer in `@coherent.js/app`) and what stays your job.
 
 ## Table of Contents
 
 - [Rendering and XSS](#rendering-and-xss)
-- [Authentication & Authorization](#authentication--authorization)
-- [Input Validation](#input-validation)
-- [Rate Limiting & DoS Protection](#rate-limiting--dos-protection)
-- [Security Headers](#security-headers)
-- [CORS Configuration](#cors-configuration)
-- [Request Size Limits](#request-size-limits)
-- [Error Messages](#error-messages)
-- [Password Security](#password-security)
-- [CSRF Protection](#csrf-protection)
-- [Database Queries](#database-queries)
-- [Development Server](#development-server)
-- [Security Testing](#security-testing)
+- [Cross-site form posts (CSRF)](#cross-site-form-posts-csrf)
+- [Input validation](#input-validation)
+- [Request size limits](#request-size-limits)
+- [Sessions and login](#sessions-and-login)
+- [Error messages](#error-messages)
+- [Content Security Policy and headers](#content-security-policy-and-headers)
+- [Rate limiting](#rate-limiting)
+- [Passwords](#passwords)
+- [Database queries](#database-queries)
+- [Security testing](#security-testing)
 
 ## Rendering and XSS
 
@@ -58,305 +56,167 @@ Text and attribute values are escaped as always, and the render **throws** on an
 
 Throwing, rather than quietly dropping the offending part, keeps a planted payload from turning into a page that looks right: catch the error and render a fallback. Some markup stays allowed because it is ordinary HTML: `style` attributes, links to any http(s) URL, and forms, including a `<form action="https://...">` with a password field. A tree can therefore still build a convincing phishing form or a link to any site. Validate the tree against your own schema first if layout must be constrained too.
 
-Related helpers:
+## Cross-site form posts (CSRF)
 
-- `@coherent.js/seo` writes JSON-LD with `<`, `>` and `&` escaped, so structured data cannot swallow the page.
-- `@coherent.js/i18n` can escape interpolated params: `createTranslator({ escape: true })` or `t(key, params, { escape: true })`. `text:` is escaped by core anyway; this matters when you insert a translation through `html:`.
+A form posted from another site carries the visitor's cookies. `@coherent.js/app` refuses it: on a `POST`, `PUT`, `PATCH` or `DELETE` with a form body (`application/x-www-form-urlencoded`, `multipart/form-data` or `text/plain`), the request's `Origin` header must equal the app's origin, otherwise the answer is 403 and the action does not run. Browsers send `Origin` on every such request, so there is no token to render or check. The session cookie is `SameSite=Lax` by default, a second layer.
 
-## Authentication & Authorization
-
-### JWT Authentication
-
-`@coherent.js/api` has no default secret: `withAuth()`, `generateJWT()` and `verifyToken()` throw without one.
+Behind a reverse proxy, the URL the app sees may not be the public one. Give the public origin to the check:
 
 ```javascript
-import { createRouter, withAuth, withRole, generateJWT } from '@coherent.js/api';
+import { serve } from '@coherent.js/app/node';
 
-const secret = process.env.JWT_SECRET; // e.g. `openssl rand -hex 32`
-const auth = withAuth({ secret });     // verifies Authorization: Bearer <jwt> (HS256)
-
-// Issue a token (payload, expiresIn, secret)
-const token = generateJWT({ sub: 123, role: 'user' }, '24h', secret);
-
-const router = createRouter({
-  api: {
-    profile: {
-      GET: { middleware: [auth], handler: (req) => ({ user: req.user }) }
-    },
-    admin: {
-      GET: { middleware: [auth, withRole('admin')], handler: () => ({ message: 'Admin access granted' }) }
-    }
-  }
-});
+serve(app, { port: 3000, origin: 'https://example.com' });
+// or createApp({ routes, origin: 'https://example.com' })
 ```
 
-Middleware that answers (401 from `withAuth`, 403 from `withRole`) stops the chain: the handler does not run. Signatures are compared in constant time, and `verifyToken()` returns `null` for an invalid, forged or expired token.
+JSON bodies are not checked this way: a cross-site `fetch()` with `Content-Type: application/json` needs a CORS preflight, which the app does not grant. If you add CORS headers yourself, you take that protection away.
 
-### Custom Authentication
+## Input validation
 
-`withAuth({ verify })` accepts any scheme; the verifier may be async and returns the user or `null`:
-
-```javascript
-const apiKeyAuth = withAuth({
-  verify: async (req) => {
-    const apiKey = req.headers['x-api-key'];
-    return apiKey ? await getUserByApiKey(apiKey) : null; // null → 401
-  }
-});
-```
-
-Or throw an error class from middleware:
-
-```javascript
-import { AuthenticationError } from '@coherent.js/api';
-
-const requireApiKey = async (req) => {
-  if (!(await validateApiKey(req.headers['x-api-key']))) {
-    throw new AuthenticationError('Invalid API key'); // answered with 401
-  }
-};
-```
-
-## Input Validation
-
-```javascript
-import { createRouter } from '@coherent.js/api';
-
-const userSchema = {
-  type: 'object',
-  properties: {
-    username: { type: 'string', minLength: 3, maxLength: 30, pattern: '^[a-zA-Z0-9_]+$' },
-    email: { type: 'string', format: 'email', maxLength: 255 },
-    age: { type: 'integer', minimum: 13, maximum: 120 }
-  },
-  required: ['username', 'email'],
-  additionalProperties: false
-};
-
-const router = createRouter({
-  api: {
-    users: {
-      POST: {
-        validation: userSchema,              // or middleware: [withValidation(userSchema)]
-        handler: (req) => createUser(req.body) // req.body is the validated data
-      }
-    }
-  }
-});
-```
-
-Invalid input is answered with 400 and `details.errors: [{ field, message, rule }]`. JSON bodies are parsed with `__proto__`, `constructor` and `prototype` keys removed at every depth.
-
-### Custom Validation
-
-```javascript
-import { ApiError, ConflictError } from '@coherent.js/api';
-
-const validateUserInput = async (req) => {
-  if (await userExists(req.body.username)) {
-    throw new ConflictError('Username already exists');    // 409
-  }
-  if (await isEmailBlocked(req.body.email)) {
-    throw new ApiError('Email domain not allowed', 400);
-  }
-};
-```
-
-`withSanitization()` from `@coherent.js/api/middleware` HTML-escapes every string in `req.body`, `req.query` and `req.params` (idempotently). Prefer escaping at render time, which core already does; sanitizing input changes the data you store.
-
-## Rate Limiting & DoS Protection
-
-### Router Rate Limiting
-
-The router limits every client to 100 requests per minute by default and answers 429 with `Retry-After`:
-
-```javascript
-const router = createRouter(routes, {
-  rateLimit: { windowMs: 60_000, maxRequests: 100 },
-  trustProxy: 1 // one reverse proxy in front of the server
-});
-```
-
-- The client is the **TCP peer address**. Behind a reverse proxy, set `trustProxy` to the number of proxies that append to `X-Forwarded-For` (`true` means one); the client is then read that many hops from the right, so spoofed leading entries are ignored. Without it, every client shares the proxy's budget.
-- `rateLimit.keyGenerator(req)` supplies your own key (for example the user id); `rateLimit: false` disables the limiter when the proxy already limits.
-- Each router has its own store, capped at 100,000 clients.
-
-### Per-Route Limits
-
-`withRateLimit({ windowMs, max })` from `@coherent.js/api/middleware` adds a stricter limit to one route (it keys on `req.ip`, or the socket address):
-
-```javascript
-import { withRateLimit } from '@coherent.js/api/middleware';
-
-router.post('/api/login', loginHandler, {
-  middleware: [withRateLimit({ windowMs: 5 * 60_000, max: 5 })]
-});
-```
-
-## Security Headers
-
-The router adds these headers to every response (`enableSecurityHeaders: false` turns them off):
+Declare what an action accepts with `input`, a JSON Schema:
 
 ```javascript
 {
-  'X-Content-Type-Options': 'nosniff',
-  'X-Frame-Options': 'DENY',
-  'X-XSS-Protection': '1; mode=block',
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'",
-  'Referrer-Policy': 'strict-origin-when-cross-origin'
+  path: '/signup',
+  view: SignupPage,
+  input: {
+    type: 'object',
+    properties: {
+      username: { type: 'string', minLength: 3, maxLength: 30, pattern: '^[a-zA-Z0-9_]+$' },
+      email: { type: 'string', format: 'email', maxLength: 255 },
+      age: { type: 'integer', minimum: 13, maximum: 120 }
+    },
+    required: ['username', 'email']
+  },
+  action: async (ctx) => {
+    await createUser(ctx.input); // validated, coerced, unknown fields removed
+    return redirect('/welcome');
+  }
 }
 ```
 
-Add others with middleware:
+Form values are coerced to the declared types and fields the schema does not list are stripped, so a client cannot slip `isAdmin=1` into `ctx.input`. Invalid input renders the view again with `ctx.form = { values, errors }` and status 422; the action never sees it. Route `params` are validated the same way before `load` runs. Without `input`, the action receives the raw body: declare a schema for every action.
+
+Checks a schema cannot express (a username already taken) belong in the action: return `fail(409, { errors: { username: 'Already taken' } })`.
+
+## Request size limits
 
 ```javascript
-const addCustomHeaders = (req, res) => {
-  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
-};
-
-router.get('/api/secure', () => ({ message: 'Secure endpoint' }), { middleware: [addCustomHeaders] });
+createApp({ routes, maxBodySize: 5 * 1024 * 1024 }); // default 1 MiB
 ```
 
-## CORS Configuration
+Larger bodies are answered with 413. A `Content-Length` above the limit is refused before the body is read, and the body is counted while it is read, so a chunked upload without `Content-Length` is capped too. Uploads are held in memory up to that limit: for large files, use a dedicated upload route or direct-to-storage uploads.
+
+## Sessions and login
 
 ```javascript
-createRouter(routes, { corsOrigin: 'https://yourdomain.com' });
+import { createApp, session, auth, requireUser } from '@coherent.js/app';
 
-createRouter(routes, {
-  corsOrigin: ['https://app.yourdomain.com', 'https://admin.yourdomain.com']
+const app = createApp({
+  routes,
+  middleware: [
+    session({ secret: process.env.SESSION_SECRET, store: redisStore }),
+    auth({ findUser: (id) => db.users.find(id) })
+  ]
 });
 ```
 
-The request's `Origin` is matched against the allowlist and echoed back on a
-match, together with `Vary: Origin` so caches do not serve one origin's
-response to another. An unlisted origin receives no CORS headers.
-`Access-Control-Allow-Credentials: true` is sent only for an explicitly configured origin, never with `'*'`.
+- `session()` throws without a `secret` of at least 32 characters (`openssl rand -hex 32`). The cookie holds only a random id, HMAC-signed, `HttpOnly`, `SameSite=Lax` and `Secure` on https; the data stays in the store.
+- The default `memoryStore()` loses sessions on restart and is not shared between instances. Pass any store with async `get`, `set` and `delete` (Redis, SQL) in production.
+- `ctx.login(user)` regenerates the session id, which prevents session fixation. `ctx.logout()` destroys the session.
+- `requireUser({ loginPath })` sends anonymous visitors to `/login?next=<path>`. When your login action redirects to `next`, accept only a path on your own site (it starts with `/` and not `//`), or the login page becomes an open redirect.
+- Checking the password is your code's job: see [Passwords](#passwords).
 
-### WebSockets
+## Error messages
 
-WebSocket routes (`enableWebSockets: true`) accept only same-origin browser handshakes unless `wsAllowedOrigins` (router) or `allowedOrigins` (route) lists the origins to allow, which prevents cross-site WebSocket hijacking. Messages above `wsMaxPayload` (1 MiB) close the connection.
+Throw `httpError(404)`, `notFound()` or any error from a middleware, `load` or `action`: the app's `error` view renders with `ctx.status`. The message of a 5xx error is never shown to the visitor; the error goes to `onError(error, ctx)` (default `console.error`). Send it to your error tracker there.
 
-## Request Size Limits
+## Content Security Policy and headers
 
-```javascript
-createRouter(routes, { maxBodySize: 5 * 1024 * 1024 }); // default 1 MB
-```
-
-Larger bodies are answered with 413; a `Content-Length` above the limit is rejected before the body is read, and the connection is closed. For an endpoint that needs its own limit, check it in middleware:
+The app does not set security headers for you: add them in a middleware, or at the proxy.
 
 ```javascript
-import { ApiError } from '@coherent.js/api';
+import { DEFER_SCRIPT_HASH } from '@coherent.js/app';
 
-const limitUploads = (req) => {
-  if (Number(req.headers['content-length'] ?? 0) > 50 * 1024 * 1024) {
-    throw new ApiError('File too large', 413);
-  }
+const securityHeaders = async (ctx, next) => {
+  const response = await next();
+  response.headers.set('Content-Security-Policy',
+    `default-src 'self'; script-src 'self' ${DEFER_SCRIPT_HASH}; object-src 'none'; base-uri 'none'`);
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  return response;
 };
 ```
 
-The router-level `maxBodySize` must be at least as large as any per-route limit, since the body is read before the route runs.
+`ctx.defer()` streams its parts with one constant inline script; `DEFER_SCRIPT_HASH` lets a strict CSP allow that script without `'unsafe-inline'`. Add `Strict-Transport-Security` once the whole site is served over https.
 
-## Error Messages
+## Rate limiting
 
-5xx responses carry only the generic status text (`{ "error": "Internal Server Error" }`); the real error is logged with `console.error`. `exposeErrors: true` (or `NODE_ENV=development`) sends the message, for local debugging only. The same rule applies to `createErrorHandler()` for Express, and the Fastify adapter routes render errors through Fastify's own error handler.
+There is no built-in rate limiter. Limit at the proxy or the platform (nginx `limit_req`, a CDN or load-balancer rule), or in a middleware backed by a shared store such as Redis when you run several instances. Limit login and signup routes more strictly than the rest. Behind a proxy, key the limit on the client address the proxy reports, not on the proxy's own address.
 
-## Password Security
+## Passwords
+
+Store a slow, salted hash: Node's built-in `crypto.scrypt`, or argon2 or bcrypt from npm.
 
 ```javascript
-import { hashPassword, verifyPassword, generateJWT } from '@coherent.js/api';
+import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 
-// Registration
-const passwordHash = hashPassword(password);   // "<salt>:<hash>", synchronous
-await createUser({ username, passwordHash });
+const scryptAsync = promisify(scrypt);
 
-// Login
-const user = await getUserByUsername(username);
-if (!user || !verifyPassword(password, user.passwordHash)) {
-  throw new AuthenticationError('Invalid credentials');
+export async function hashPassword(password) {
+  const salt = randomBytes(16);
+  const hash = await scryptAsync(password, salt, 64);
+  return `${salt.toString('hex')}:${hash.toString('hex')}`;
 }
-const token = generateJWT({ sub: user.id }, '1h', process.env.JWT_SECRET);
-```
 
-`hashPassword()` uses PBKDF2-SHA512 with 10,000 iterations, below current OWASP guidance; for new systems prefer argon2, scrypt or bcrypt. `verifyPassword()` compares in constant time.
-
-### Password Policies
-
-```javascript
-const validatePassword = (password) => {
-  if (password.length < 12) {
-    throw new ApiError('Password must be at least 12 characters long', 400);
-  }
-};
-```
-
-Length matters more than character classes; also reject passwords known from breaches.
-
-## CSRF Protection
-
-`@coherent.js/forms/csrf` (server-only) issues stateless tokens tied to a session:
-
-```javascript
-import { render } from '@coherent.js/core';
-import { createFormBuilder } from '@coherent.js/forms';
-import { createCsrfToken, verifyCsrfToken } from '@coherent.js/forms/csrf';
-
-const signup = createFormBuilder({ action: '/signup', method: 'post', fields: [/* ... */] });
-
-// GET: the token becomes a hidden _csrf input
-const csrfToken = createCsrfToken(process.env.CSRF_SECRET, req.session.id);
-res.send(render(signup.buildForm({ csrfToken })));
-
-// POST: reject the request unless the token matches this session
-if (!verifyCsrfToken(req.body._csrf, process.env.CSRF_SECRET, req.session.id, { maxAge: 3_600_000 })) {
-  return res.status(403).send('Invalid CSRF token');
+export async function verifyPassword(password, stored) {
+  const [salt, hash] = stored.split(':').map((part) => Buffer.from(part, 'hex'));
+  const candidate = await scryptAsync(password, salt, hash.length);
+  return timingSafeEqual(candidate, hash);
 }
 ```
 
-`verifyCsrfToken()` returns `false` (it never throws) for a missing, malformed, forged, expired or other-session token, and compares in constant time. See [Forms](../packages/forms.md).
+Length matters more than character classes: ask for at least 12 characters, and reject passwords known from breaches.
 
-## Database Queries
+## Database queries
 
-- `db.query(sql, params)`: always use `?` placeholders for values.
-- The object query builder (`executeQuery`) binds values and validates identifiers, operators, `orderBy` directions and `limit` / `offset`; it refuses UPDATE and DELETE without `where` unless `allowFullTable: true`.
-- **Do not pass request data as a WHERE value unchecked**: a plain object is read as an operator object, so `where: { id: req.body.id }` lets a client send `{ "id": { ">": 0 } }`. Check the type first (`Number.isInteger(id)`), or use `Model.where()`, which rejects operator objects and arrays.
+Coherent.js has no database layer (see [Bring your own database](../data/bring-your-own-database.md)). Whatever client you use, pass values as bound parameters (`$1`, `?`), never by building SQL strings from request data, and check the type of every value that comes from `ctx.input` or `ctx.params` before it reaches a query builder that reads objects as operators.
 
-## Development Server
+## Security testing
 
-The CLI's built-in development server (`coherent dev --coherent`) serves only files whose real path (after symlinks) is inside the project, its workspace root or the real directory of a linked `node_modules` package; dotfiles such as `.env` and `.git` are refused. Requests whose `Host` is not `localhost`, an IP address, the bound host or a name passed with `--allowed-hosts a,b` get 403, and HMR WebSocket connections from another origin are refused. It is still a development tool: do not expose it publicly.
-
-## Security Testing
+`createAppClient` from `@coherent.js/app/testing` calls `app.fetch` directly, with no server and no port:
 
 ```javascript
 import { describe, it, expect } from 'vitest';
+import { render } from '@coherent.js/core';
+import { createAppClient } from '@coherent.js/app/testing';
+import { app } from '../src/app.js';
+
+const client = createAppClient(app);
 
 describe('security', () => {
-  it('rejects unauthenticated requests', async () => {
-    const res = await fetch(`${baseUrl}/api/profile`);
-    expect(res.status).toBe(401);
+  it('refuses cross-site form posts', async () => {
+    const res = await app.fetch(new Request('http://localhost/signup', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://evil.example' },
+      body: 'username=mallory'
+    }));
+    expect(res.status).toBe(403);
   });
 
   it('rejects invalid input', async () => {
-    const res = await fetch(`${baseUrl}/api/users`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: '<script>', email: 'nope' })
-    });
-    expect(res.status).toBe(400);
+    const res = await client.post('/signup', { username: '<b>', email: 'nope' });
+    expect(res.status).toBe(422);
   });
 
   it('escapes user content in pages', () => {
     const html = render({ p: { text: '<script>alert(1)</script>' } });
     expect(html).not.toContain('<script>');
   });
-
-  it('does not leak internal errors', async () => {
-    const res = await fetch(`${baseUrl}/api/boom`);
-    expect(await res.json()).toEqual({ error: 'Internal Server Error' });
-  });
 });
 ```
 
 ## Conclusion
 
-Security is a shared responsibility. Keep dependencies updated, keep secrets out of code, set `trustProxy` behind proxies, validate input, and let the renderer escape output. To report a vulnerability, see the project's [security policy](../../SECURITY.md).
+Security is a shared responsibility. Keep dependencies updated, keep secrets out of code, give the app its public `origin` behind a proxy, declare an `input` schema for every action, and let the renderer escape output. To report a vulnerability, see the project's [security policy](../../SECURITY.md).

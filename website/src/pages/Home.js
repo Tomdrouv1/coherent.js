@@ -39,14 +39,16 @@ const CounterIsland = Island(function CounterComponent() {
 });
 
 export function Home({ highlightCode } = {}) {
-  const codeSnippet = `const App = () => ({
-  div: {
-    className: 'app',
-    children: [
-      { h1: { text: 'Hello World' } },
-      { p: { text: 'Pure objects. Zero JSX.' } }
-    ]
-  }
+  const codeSnippet = `const app = createApp({
+  routes: [{
+    path: '/todos',
+    load: () => ({ todos: db.todos.all() }),
+    view: ({ data }) => ({
+      ul: { children: data.todos.map((t) => ({ li: { text: t.title } })) }
+    }),
+    input: { type: 'object', properties: { title: { type: 'string', minLength: 1 } }, required: ['title'] },
+    action: async ({ input }) => { await db.todos.add(input); return redirect('/todos'); }
+  }]
 });`;
 
   return {
@@ -60,7 +62,7 @@ export function Home({ highlightCode } = {}) {
           // Floating accent orb
           { div: { className: 'hero-orb', 'aria-hidden': 'true' } },
           { h1: { className: 'title', text: 'Coherent.js' } },
-          { p: { className: 'lead', text: 'Fast SSR and hydration with plain JS objects. Minimal API. Maximum clarity.' } },
+          { p: { className: 'lead', text: 'A server framework in plain objects and functions: routes, forms, sessions and streaming, with pages that work without JavaScript.' } },
           { div: { className: 'badges', children: [
             { img: { src: versionBadgeUrl, alt: `version ${version}`, className: 'badge' } }
           ] } },
@@ -80,12 +82,12 @@ export function Home({ highlightCode } = {}) {
         { section: { className: 'install reveal', children: [
           { h2: { text: 'Install' } },
           { div: { className: 'install-tabs', children: [
-            { button: { className: 'install-tab active', 'data-pkg': 'pnpm', text: 'pnpm', onclick: 'switchInstallTab(this, "pnpm add @coherent.js/core")' } },
-            { button: { className: 'install-tab', 'data-pkg': 'npm', text: 'npm', onclick: 'switchInstallTab(this, "npm install @coherent.js/core")' } },
-            { button: { className: 'install-tab', 'data-pkg': 'yarn', text: 'yarn', onclick: 'switchInstallTab(this, "yarn add @coherent.js/core")' } }
+            { button: { className: 'install-tab active', 'data-pkg': 'pnpm', text: 'pnpm', onclick: 'switchInstallTab(this, "pnpm add @coherent.js/core @coherent.js/app")' } },
+            { button: { className: 'install-tab', 'data-pkg': 'npm', text: 'npm', onclick: 'switchInstallTab(this, "npm install @coherent.js/core @coherent.js/app")' } },
+            { button: { className: 'install-tab', 'data-pkg': 'yarn', text: 'yarn', onclick: 'switchInstallTab(this, "yarn add @coherent.js/core @coherent.js/app")' } }
           ] } },
           { div: { className: 'code-block-wrapper', children: [
-            { pre: { className: 'code-block', children: [ { code: { id: 'install-cmd', text: 'pnpm add @coherent.js/core' } } ] } },
+            { pre: { className: 'code-block', children: [ { code: { id: 'install-cmd', text: 'pnpm add @coherent.js/core @coherent.js/app' } } ] } },
             { button: { className: 'copy-btn', 'aria-label': 'Copy to clipboard', onclick: 'copyCode(this)', text: 'Copy' } }
           ] } }
         ] } },
@@ -94,10 +96,10 @@ export function Home({ highlightCode } = {}) {
         { section: { className: 'features reveal', children: [
           { h2: { text: 'Why Coherent.js?' } },
           { ul: { className: 'features-grid', children: [
-            { li: { children: [ { span: { className: 'feature-icon', text: '🧩' } }, { h3: { text: 'Object-Based Components' } }, { p: { text: 'Author UI as plain JS objects. Zero JSX, zero build step required for core rendering.' } } ] } },
+            { li: { children: [ { span: { className: 'feature-icon', text: '🧩' } }, { h3: { text: 'Plain Objects, No Build Step' } }, { p: { text: 'Views are JavaScript objects and functions. No JSX, no compiler, escaped by default.' } } ] } },
             { li: { children: [ { span: { className: 'feature-icon', text: '🏝️' } }, { h3: { text: 'Islands Architecture' } }, { p: { text: 'Ship zero JavaScript by default. Only hydrate the interactive parts of your page.' } } ] } },
-            { li: { children: [ { span: { className: 'feature-icon', text: '🔧' } }, { h3: { text: 'FP-First Patterns' } }, { p: { text: 'Built-in composition tools (HOCs, pipe, combine) for functional programming lovers.' } } ] } },
-            { li: { children: [ { span: { className: 'feature-icon', text: '⚡' } }, { h3: { text: 'Extreme Performance' } }, { p: { text: '50x faster cache key generation and streaming SSR for lightning-fast responses.' } } ] } }
+            { li: { children: [ { span: { className: 'feature-icon', text: '🧭' } }, { h3: { text: 'Routes as Data' } }, { p: { text: 'A route is { path, load, view, input, action }. Forms are validated by JSON Schema, and the app publishes a manifest that tools and AI agents can read.' } } ] } },
+            { li: { children: [ { span: { className: 'feature-icon', text: '⚡' } }, { h3: { text: 'Web Standards' } }, { p: { text: 'app.fetch(Request) runs on Node, Bun and Workers. Streaming with ctx.defer(), live updates over server-sent events.' } } ] } }
           ] } }
         ] } },
 
@@ -114,7 +116,7 @@ export function Home({ highlightCode } = {}) {
           { ul: { className: 'links', children: [
             { li: { children: [ { a: { href: 'docs/getting-started/installation', text: 'Getting Started' } } ] } },
             { li: { children: [ { a: { href: 'docs/api/reference', text: 'API Reference' } } ] } },
-            { li: { children: [ { a: { href: 'docs/deployment/integrations', text: 'Framework Integrations' } } ] } },
+            { li: { children: [ { a: { href: 'docs/app/guide', text: 'App Guide' } } ] } },
             { li: { children: [ { a: { href: 'changelog', text: 'Changelog' } } ] } }
           ] } }
         ] } },

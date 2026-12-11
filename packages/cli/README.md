@@ -297,7 +297,7 @@ PUT    /users/:id      Update an item
 DELETE /users/:id      Delete an item
 ```
 
-The module exports the routes (`usersRoutes`) and a router (`default`). Serve it on its own with `usersAPI.createServer().listen(3000)`, or forward requests to `usersAPI.handle(req, res)` from another server (see the [API usage guide](../../docs/api/usage.md)).
+The module exports the routes (`usersRoutes`) and a router (`default`). Serve it on its own with `usersAPI.createServer().listen(3000)`, or forward requests to `usersAPI.handle(req, res)` from another server (see the [API usage guide](https://github.com/Tomdrouv1/coherent.js/blob/v2.2.0/docs/api/usage.md)).
 
 `coherent generate api users --template rpc` generates a JSON-RPC 2.0 endpoint instead: one `POST /rpc/users` route dispatching on `method`, with `result` / `error` envelopes, the standard error codes, batches and notifications.
 

@@ -145,6 +145,7 @@ async function collectDocs(dir, base = '') {
 // Logical section order for the docs sidebar (must match index.js)
 const SECTION_ORDER = [
   'getting-started',
+  'app',
   'components',
   'client',
   'server',

@@ -1,0 +1,171 @@
+# App Guide
+
+`@coherent.js/app` is the application layer of Coherent.js. An app is one object, a route is an object, and everything else is a function. The app answers Web-standard `fetch` requests, so it runs on Node, Bun, Deno or a Worker, and a test is `await app.fetch(new Request(url))`.
+
+This guide walks through the main pieces. The [package README](https://github.com/Tomdrouv1/coherent.js/blob/main/packages/app/README.md) is the full reference.
+
+```bash
+npm install @coherent.js/core @coherent.js/app
+```
+
+## Routes
+
+A route is `{ path, params, middleware, load, view, input, action, meta, events }`. Only `path` is required, plus at least one of `view`/`load` (answers GET), `action` (answers POST) or `events` (server-sent events).
+
+```javascript
+import { createApp, redirect, fail, notFound } from '@coherent.js/app';
+
+const app = createApp({
+  context: () => ({ db }), // whatever every route needs, such as your data layer
+  layout: ({ title, children }) => Page({ title, children }),
+  error: ({ status, error }) => ({ h1: { text: status === 404 ? 'Not found' : 'Something went wrong' } }),
+  routes: [
+    {
+      path: '/posts/:id',
+      params: { type: 'object', properties: { id: { type: 'integer' } } },
+      load: async ({ db, params }) => {
+        const post = await db.posts.find(params.id);
+        if (!post) throw notFound();
+        return { post };
+      },
+      view: ({ data }) => PostPage(data.post),
+    },
+  ],
+});
+```
+
+Every function receives `ctx`: `request`, `url`, `params` (validated and coerced against `params`), `data` (what `load` returned), `form`, `input` (in an action), `title`, `headers` (added to the response) and whatever `context()` returns.
+
+`createApp()` checks every route when it starts and throws a `TypeError` naming the route and the problem: unknown keys, parameters missing from the path, schemas that are not plain JSON, or two routes matching the same URLs.
+
+## Forms and actions
+
+A POST checks `Origin` against the app's origin (cross-site posts get a 403), reads the body (form, multipart or JSON, capped by `maxBodySize`, 1 MiB by default) and validates it against the route's `input` JSON Schema. Types are coerced and unknown fields are stripped.
+
+- An invalid form renders the view again with `ctx.form = { values, errors }` and status 422.
+- Otherwise the action runs. It returns `redirect('/x')` (303), `fail(400, { errors, message })` (the view again with those errors), partials, a `Response`, or data (the view again with `ctx.result`).
+
+```javascript
+{
+  path: '/signup',
+  view: ({ form }) => SignupForm(form),
+  input: {
+    type: 'object',
+    required: ['email', 'password'],
+    properties: {
+      email: { type: 'string', format: 'email', trim: true },
+      password: { type: 'string', minLength: 12 },
+    },
+  },
+  action: async ({ db, input, login }) => {
+    if (await db.users.exists(input.email)) {
+      return fail(400, { errors: { email: 'This email is already registered' } });
+    }
+    await login(await db.users.create(input));
+    return redirect('/');
+  },
+}
+```
+
+## Sessions and login
+
+```javascript
+import { session, auth, requireUser } from '@coherent.js/app';
+
+createApp({
+  middleware: [
+    session({ secret: process.env.SESSION_SECRET }),
+    auth({ findUser: (id, { db }) => db.users.find(id) }),
+  ],
+  routes: [{ path: '/account', middleware: [requireUser()], view: ({ user }) => Account(user) }],
+});
+```
+
+- `session()` keeps a random id in a signed, HttpOnly, SameSite cookie, and the data in a store: in memory by default (lost on restart), or any object with async `get`, `set` and `delete` (Redis, SQL).
+- `auth()` adds `ctx.user`, `ctx.login(user)` (which issues a new session id) and `ctx.logout()`. Checking the password is your code's job.
+- `requireUser()` sends anonymous visitors to `/login?next=<path>`.
+
+## Page updates without reloads
+
+Add `@coherent.js/client/partial` to the page and call `enablePartials()`. Links and forms marked for it are fetched with the `Coherent-Partial` header, and the app answers with the page body as one partial that the client morphs in place, so focus, scroll position and typed text survive. Redirects and page titles follow. Without JavaScript the same routes serve full pages. See [Partial updates](../client/partial-updates.md).
+
+## Slow parts of a page: `ctx.defer()`
+
+Start the slow work in `load` without awaiting it, and defer it in the view:
+
+```javascript
+{
+  path: '/products/:id',
+  load: async ({ params }) => ({
+    product: await getProduct(params.id),
+    reviews: getReviews(params.id), // not awaited
+  }),
+  view: (ctx) => ({
+    main: {
+      children: [
+        ProductCard(ctx.data.product),
+        ctx.defer(ctx.data.reviews, Reviews, {
+          fallback: { p: { text: 'Loading reviews…' } },
+          error: { p: { text: 'Reviews are unavailable.' } },
+        }),
+      ],
+    },
+  }),
+}
+```
+
+The page is sent at once with the fallback. Each deferred part follows in the same response when it settles. Browsers with declarative partial updates (Chromium 150+) put it in place without JavaScript, and the others run a small constant inline script, which a Content-Security-Policy can allow by hash (`DEFER_SCRIPT_HASH`). A part that fails renders its `error` option, so one slow service never breaks the page. Search engines, link previews and AI crawlers get the page with every part already in place.
+
+## Live updates: `events`
+
+A route's `events` async generator answers `EventSource` requests with server-sent events. `channel()` is the publish/subscribe that connects actions to open streams:
+
+```javascript
+import { channel, partial, redirect } from '@coherent.js/app';
+
+const changes = channel();
+
+{
+  path: '/todos',
+  view: TodosPage, // its root has data-coherent-events="/todos"
+  async action({ db, user, input }) {
+    await db.todos.create(user.id, input.title);
+    changes.publish(user.id);
+    return redirect('/todos');
+  },
+  async *events({ db, user, signal }) {
+    for await (const userId of changes.subscribe(signal)) {
+      if (userId === user.id) yield partial('todos', TodoList(await db.todos.list(user.id)));
+    }
+  },
+}
+```
+
+With several server instances, give the channel an adapter: `@coherent.js/app/redis` (Redis pub/sub) and `@coherent.js/app/postgres` (`LISTEN`/`NOTIFY`) ship with the package and take the client you already have.
+
+## Running the app
+
+- `serve(app, { port })` from `@coherent.js/app/node` runs it on `node:http`. Behind a proxy, pass `origin: 'https://example.com'` so the CSRF check compares the public origin.
+- `toNodeHandler(app)` mounts it in an existing Express, Koa or Fastify server, so you can move an app over route by route. Paths the app has no route for go to `next()`.
+- Anywhere else, `app.fetch` is the handler: `Bun.serve({ fetch: app.fetch })`, or `export default { fetch: app.fetch }` in a Worker.
+
+## Testing
+
+```javascript
+import { createAppClient } from '@coherent.js/app/testing';
+
+const browser = createAppClient(app);
+await browser.post('/signup', { email: 'ada@example.com', password: 'correct horse battery' });
+const { status, text } = await browser.get('/account');
+```
+
+The client keeps cookies and sends `Origin` on posts like a browser, so sessions and the CSRF check behave as in production.
+
+## For tools and AI agents
+
+- `app.manifest()` returns the routes as JSON (paths, methods, `params` and `input` schemas, `meta`), and `validateManifest()` checks a manifest written by hand or proposed by an LLM before its code exists.
+- `coherent-mcp ./src/app.js` serves an app to an AI coding agent over the Model Context Protocol, with tools to read the manifest, validate routes, render a proposed view safely and fetch pages of the running app.
+
+## Demo
+
+`packages/app/demo/` is a todo app with accounts, partial updates, the same flows without JavaScript, and lists kept in sync across tabs with server-sent events. From a clone of the repository: `pnpm install && pnpm build && pnpm --filter @coherent.js/app demo`.

@@ -1,258 +1,120 @@
-# 🚀 Coherent.js
+# Coherent.js
 
-**High-performance server-side rendering framework built on pure JavaScript objects**
+**Server-rendered web apps from plain JavaScript objects and functions.**
 
 [![npm version](https://badge.fury.io/js/%40coherent.js%2Fcore.svg)](https://badge.fury.io/js/%40coherent.js%2Fcore)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## ⚡ **Performance**
+A page is an object. A route is an object. There is no template language, no JSX and no build step, and the whole app answers Web-standard `fetch` requests.
 
-Measured, not claimed — run `pnpm perf:render` to reproduce on your machine:
+```javascript
+import { createApp, redirect } from '@coherent.js/app';
+import { serve } from '@coherent.js/app/node';
 
-- **~0.2 ms** to render a ~300-node page, **~5 ms** for a 1,000 × 5 table (Node 22, median, fresh data every render)
-- about **4–5× the cost of a hand-written template string** producing the same HTML — the price of the object model and escaping
-- **Streaming** with `renderToStream()`: the first bytes of a 10,000-row page leave after ~20 ms instead of ~80–100 ms
-- **Per-package bundle size gated by CI** (see `packages/*/bundle-size.json`), and a rendering budget gate (`pnpm perf:gate`)
+const todos = [];
 
-## 🎯 **Why Coherent.js?**
+const app = createApp({
+  routes: [
+    {
+      path: '/',
+      view: ({ form }) => ({
+        main: {
+          children: [
+            { h1: { text: 'Todos' } },
+            { ul: { children: todos.map((title, i) => ({ li: { key: i, text: title } })) } },
+            {
+              form: {
+                method: 'post',
+                children: [
+                  { input: { name: 'title', value: form?.values?.title ?? '' } },
+                  form?.errors?.title && { p: { text: form.errors.title } },
+                  { button: { text: 'Add' } },
+                ],
+              },
+            },
+          ],
+        },
+      }),
+      input: {
+        type: 'object',
+        required: ['title'],
+        properties: { title: { type: 'string', trim: true, minLength: 1 } },
+      },
+      action: ({ input }) => {
+        todos.push(input.title);
+        return redirect('/');
+      },
+    },
+  ],
+});
 
-### **Plain Objects, Plain Functions**
-- **Components are functions that return objects**: compose them like any other data, and wrap the pure ones in `memo()` to cache their output
-- **State lives outside the tree**: `@coherent.js/state` provides reactive containers and form/list helpers when you need them
+serve(app, { port: 3000 });
+```
 
-### **Production-Optimized**
-- **Tree Shaking**: `sideEffects: false` across all packages
-- **Subpath exports**: import only what you use (`@coherent.js/devtools/visualizer`, `@coherent.js/integrations/express`…)
-- **Opt-in caching**: `memo()` per component, and `render(c, { enableCache: true })` for whole renders of identical trees
+That route renders the page, checks the form post's `Origin`, validates the input against its JSON Schema, renders the form again with the errors and status 422 when it is invalid, and redirects after a valid post. It works without JavaScript in the browser.
 
-### **Developer Experience**
-- **Pure Objects**: No JSX, no compilation, just JavaScript
-- **TypeScript Support**: type definitions ship with every package
-- **DevTools**: component tree visualization, performance monitoring
-- **Migration guide**: side-by-side translations from React, Vue, template engines and Express. Moving over is a rewrite of the view layer, not a drop-in swap
+## Packages
 
-## 🚀 **Quick Start**
+| Package | What it does |
+| --- | --- |
+| [`@coherent.js/core`](packages/core) | Renders a tree of plain objects to HTML, as a string or a stream. Escapes by default, and has an `untrusted` mode for trees that come from data or a language model. |
+| [`@coherent.js/app`](packages/app) | Routes `{ path, load, view, input, action }`, form validation, sessions and login, CSRF check, streaming of slow parts (`ctx.defer()`), server-sent events, and an MCP server for AI coding agents. |
+| [`@coherent.js/client`](packages/client) | Optional browser code: page updates without reloads (`@coherent.js/client/partial`, about 3 KB gzipped) and hydration of interactive islands. |
 
 ```bash
-# Install Coherent.js
-pnpm add @coherent.js/core @coherent.js/state @coherent.js/api
-
-# Development tools (tree-shakable)
-pnpm add -D @coherent.js/devtools
+npm install @coherent.js/core @coherent.js/app
 ```
 
-### **Your First Component**
+ESM-only, Node.js 22.12+ (or Bun, Deno, Workers for `@coherent.js/app`). Type definitions ship with every package.
 
-```javascript
-// A component is a function that returns an object
-const Welcome = ({ name }) => ({
-  div: {
-    className: 'welcome',
-    children: [
-      { h1: { text: `Welcome, ${name}!` }},
-      { p: { text: 'Built with pure JavaScript objects' }}
-    ]
-  }
-});
+## Why
 
-// Form state with validation (@coherent.js/state)
-import { createFormState } from '@coherent.js/state';
+- **Data all the way down.** Views are plain objects, and the tree's shape is published as a JSON Schema. `app.manifest()` describes the routes as JSON. A tool, a test or a language model can read, generate and validate an app's structure and pages without parsing code.
+- **Web standards.** `app.fetch(Request) → Response`. Tests call it directly, with no server; the same app runs on `node:http`, Bun, Deno or a Worker, or inside an existing Express, Koa or Fastify server with `toNodeHandler(app)`.
+- **Progressive by default.** Every route works as plain HTML forms and links. `@coherent.js/client` adds partial updates on top; deferred parts stream into the page natively in browsers that support declarative partial updates.
+- **Small.** core and app have no runtime dependencies besides each other. Bring your own database ([guide](docs/data/bring-your-own-database.md)).
 
-const userForm = createFormState({
-  name: '',
-  email: ''
-});
+## Performance
 
-userForm.addValidator('email', (value) => {
-  if (!value.includes('@')) return 'Valid email required';
-});
-```
+Measured, not claimed. Run `pnpm perf:render` to reproduce on your machine:
 
-### **Production Bundle Optimization**
+- **~0.2 ms** to render a ~300-node page, **~5 ms** for a 1,000 × 5 table (Node 22, median, fresh data every render)
+- about **4–5× the cost of a hand-written template string** producing the same HTML: the price of the object model and escaping
+- **Streaming** with `renderToStream()`: the first bytes of a 10,000-row page leave after ~20 ms instead of ~80–100 ms
+- Per-package bundle size and a rendering budget are gated in CI
 
-```javascript
-// ✅ Tree-shakable imports (recommended)
-import { render } from '@coherent.js/core';
-import { createFormState } from '@coherent.js/state';
-import { logComponentTree } from '@coherent.js/devtools/visualizer';
+## Documentation
 
-// ❌ Avoid: Import entire packages
-import * as coherent from '@coherent.js/core';
-```
+- [Quick Start](docs/getting-started/quick-start.md)
+- [App guide](docs/app/guide.md) and the full [`@coherent.js/app` reference](packages/app/README.md)
+- [Components](docs/components/basics.md), [Partial updates](docs/client/partial-updates.md), [API reference](docs/api/reference.md)
+- [Upgrading to 3.0](docs/migration/upgrading-to-3.0.md) from Coherent.js 2.x
 
-## 📊 **Performance Benchmarks**
+`packages/app/demo/` is a complete todo app with accounts, partial updates and live sync across tabs: `pnpm install && pnpm build && pnpm --filter @coherent.js/app demo`.
 
-`benchmarks/render-bench.js` renders realistic trees with warm-up and several timed rounds, and checks the output byte-for-byte against a hand-written template-string baseline. Typical results (Node 22, median ms per render):
+## Coming from 2.x
 
-| Case | `render()` | Template-string baseline | Overhead |
-|------|-----------:|-------------------------:|---------:|
-| Page, ~300 nodes | 0.22 | 0.05 | ~4.5× |
-| Table, 1,000 × 5 | 4.9 | 1.1 | ~4.5× |
-| Tree, 90 levels deep | 0.06 | 0.001 | ~45× |
+3.0 publishes three packages instead of twelve. `@coherent.js/state`, `forms`, `api`, `integrations`, `devtools`, `i18n`, `seo`, `tooling`, `cli` and `database` get no 3.x release; their 2.2.0 versions stay on npm. [Upgrading to 3.0](docs/migration/upgrading-to-3.0.md) maps each one, and each removed core export, to what replaces it.
 
-Numbers vary with hardware; compare runs on the same machine.
+## Editor support
 
-## 🏗️ **Architecture Overview**
-
-```
-📦 Core Framework
-├── Components (functions returning objects)
-├── Rendering (SSR + streaming)
-├── Performance (memo, opt-in render cache)
-└── Utils (tree-shakable)
-
-🧩 State Management
-├── Reactive State (core)
-├── Enhanced Patterns (FormState, ListState)
-├── Persistence & Validation
-└── Tree-shakable modules
-
-🌐 API Framework
-├── Smart Routing (LRU cached)
-├── Middleware & Security
-├── Validation & Serialization
-└── Modular exports
-
-🔧 DevTools
-├── Component Visualizer
-├── Performance Dashboard
-├── Enhanced Error Context
-└── Tree-shakable
-```
-
-## 📚 **Documentation**
-
-- **[Getting Started](docs/getting-started/quick-start.md)** - 5-minute setup
-- **[Deployment Guide](docs/deployment/index.md)** - Production deployment
-- **[Migration Guide](docs/migration/guide.md)** - From React/Vue/Express
-- **[Upgrading from 1.1](docs/migration/upgrading-from-1.1.md)** - Behavior changes and how to adapt
-- **[API Reference](docs/api/reference.md)** - Complete documentation
-- **[Examples](examples/)** - Full-stack applications
-
-## 📦 **Which Package Do I Need?**
-
-| Use Case | Package(s) |
-|----------|------------|
-| Server-side rendering | `@coherent.js/core` |
-| Client-side hydration | `@coherent.js/core` + `@coherent.js/client` |
-| Express integration | `@coherent.js/core` + `@coherent.js/integrations` |
-| Fastify integration | `@coherent.js/core` + `@coherent.js/integrations` |
-| Next.js integration | `@coherent.js/core` + `@coherent.js/integrations` |
-| State management | `@coherent.js/state` |
-| Forms & validation | `@coherent.js/forms` |
-| SEO (meta tags, sitemap, JSON-LD) | `@coherent.js/seo` |
-| Database | Bring your own ([guide](docs/data/bring-your-own-database.md)) |
-| API routing & middleware | `@coherent.js/api` |
-| Internationalization | `@coherent.js/i18n` |
-| Testing utilities | `@coherent.js/tooling/testing` |
-| Performance profiling & optimization | `@coherent.js/devtools/performance` |
-
-> All packages are ESM-only and require Node.js 22+. Install with `pnpm add @coherent.js/<name>`.
-
-## 🛠️ **Development Tools**
-
-```javascript
-// Development only (excluded from production bundle)
-import { logComponentTree } from '@coherent.js/devtools/visualizer';
-import { createPerformanceDashboard } from '@coherent.js/devtools/performance';
-
-// Component debugging
-logComponentTree(MyComponent, 'MyComponent', {
-  colorOutput: true,
-  showProps: true
-});
-
-// Performance monitoring
-const dashboard = createPerformanceDashboard();
-dashboard.startMonitoring();
-```
-
-## 🚀 **Production Deployment**
-
-```javascript
-// vite.config.js
-export default {
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'coherent-core': ['@coherent.js/core'],
-          'coherent-state': ['@coherent.js/state']
-        }
-      }
-    }
-  }
-};
-```
-
-## 📦 **Packages**
-
-### **Core**
-- `@coherent.js/core` - Framework core
-- `@coherent.js/state` - State management
-- `@coherent.js/api` - API framework
-- `@coherent.js/client` - Client utilities
-
-### **Features**
-- `@coherent.js/forms` - Form utilities
-- `@coherent.js/devtools` - Development tools
-
-### **Integrations**
-- `@coherent.js/integrations` - Framework integration adapters via subpath exports (`/express`, `/fastify`, `/koa`, `/nextjs`, `/astro`, `/remix`, `/sveltekit`)
-
-### **Tooling**
-- `@coherent.js/tooling` - Testing utilities (`/testing` subpath) and Language Server (`coherent-language-server` binary)
-- `coherent-language-support` - VS Code extension
-
-## IDE Support
-
-Coherent.js provides first-class IDE support for an excellent developer experience.
-
-### VS Code Extension
-
-The **Coherent.js Language Support** extension provides:
-
-- **IntelliSense** - Autocomplete for HTML attributes and event handlers
-- **Validation** - Real-time warnings for invalid attributes and HTML nesting
-- **Snippets** - Quick patterns like `cel`, `ccomp`, `cinput`, and more
-- **Hover Info** - Type information and documentation on hover
-
-CI builds it as a VSIX (the `coherent-vscode-extension` artifact); you can also build it locally and install the file:
+The **Coherent.js Language Support** extension for VS Code adds completion for tags and attributes, warnings for invalid attributes and HTML nesting, snippets and hover information. CI builds it as a VSIX (the `coherent-vscode-extension` artifact); to build it locally:
 
 ```bash
 pnpm --filter coherent-language-support run package
 code --install-extension packages/vscode-extension/coherent-language-support-*.vsix
 ```
 
-### Language Server (for other editors)
+## Quality gates
 
-The `@coherent.js/tooling` package ships a `coherent-language-server` binary that provides LSP support for any editor:
+Every push runs lint, type checks, the test suite with coverage, API and type surface checks (declared types must match runtime exports), publint, bundle-size budgets, the rendering performance budget, and Playwright end-to-end tests.
 
-```bash
-# Install globally
-npm install -g @coherent.js/tooling
+## Getting help
 
-# Run the server
-coherent-language-server --stdio
-```
+- [Documentation](docs/)
+- [Issues](https://github.com/Tomdrouv1/coherent.js/issues)
+- [Discussions](https://github.com/Tomdrouv1/coherent.js/discussions)
 
-Configure your editor's LSP client to use `coherent-language-server` for JavaScript and TypeScript files.
-
-## 🎯 **Quality Gates**
-
-Every push runs lint, type checks, the test suite with coverage, API- and type-surface checks (declared types must match runtime exports), publint, bundle-size budgets, the rendering performance budget, and Playwright end-to-end tests.
-
-## 🆘 **Getting Help**
-
-- 📖 [Documentation](docs/) - Complete guides and API reference
-- 🚀 [Examples](examples/) - Full-stack applications
-- 🐛 [Issues](https://github.com/Tomdrouv1/coherent.js/issues) - Report bugs
-- 💬 [Discussions](https://github.com/Tomdrouv1/coherent.js/discussions) - Community support
-
-## 📄 **License**
+## License
 
 MIT © [Coherent.js Team](https://github.com/Tomdrouv1/coherent.js)
-
----
-
-**🎉 Start building high-performance web applications with Coherent.js today!**

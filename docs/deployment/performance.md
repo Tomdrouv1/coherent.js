@@ -26,17 +26,24 @@ Every memoized component has its own bounded LRU cache. By default the key is de
 ### 2. Whole-render cache
 
 ```javascript
-import { render, createCacheManager } from '@coherent.js/core';
+import { render } from '@coherent.js/core';
 
-const pageCache = createCacheManager({ maxCacheSize: 500, ttlMs: 60_000 });
+// Any object with get(key) and set(key, html) works; this one keeps 500 entries
+const entries = new Map();
+const pageCache = {
+  get: (key) => entries.get(key),
+  set(key, html) {
+    if (entries.size >= 500) entries.delete(entries.keys().next().value);
+    entries.set(key, html);
+  }
+};
 
 const html = render(AboutPage(), { enableCache: true, cache: pageCache });
 ```
 
 - Off by default. When enabled, one entry is stored per whole render, keyed on the complete component tree, so it only helps when **identical trees** are rendered again.
 - Trees containing functions, class instances or Dates are never cached.
-- Without `cache`, a shared process-wide cache is used; pass your own to bound it (`maxCacheSize`, `maxMemoryMB`, `ttlMs`) and to `clear()` it.
-- `cacheSize` is deprecated and ignored.
+- Without `cache`, a shared process-wide cache is used; pass your own (any `{ get, set }` object, such as an LRU) to bound it or clear it.
 
 ### 3. HTTP caching
 
@@ -65,10 +72,13 @@ const html = render(Dashboard({ user, feed }));
 ### Stream large pages
 
 ```javascript
-import { renderToStream, streamingUtils } from '@coherent.js/core';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { renderToStream } from '@coherent.js/core';
 
+res.setHeader('Content-Type', 'text/html; charset=utf-8');
 try {
-  await streamingUtils.streamToResponse(renderToStream(LargePage({ rows })), res);
+  await pipeline(Readable.from(renderToStream(LargePage({ rows }))), res);
 } catch (error) {
   console.error('Streaming failed:', error); // the response has been aborted
 }
@@ -84,16 +94,15 @@ The event loop gets a turn after every chunk: the first bytes of a 10,000-row pa
 
 ### Monitor renders
 
+Time renders yourself and send the numbers to the metrics system you already use:
+
 ```javascript
-import { render, performanceMonitor } from '@coherent.js/core';
+import { render } from '@coherent.js/core';
 
-render(Page(data), { enableMonitoring: true });
-
-const { renderTime } = performanceMonitor.generateReport().metrics;
-console.log(renderTime.avg, renderTime.p95); // ms
+const start = performance.now();
+const html = render(Page(data));
+metrics.observe('render_ms', performance.now() - start);
 ```
-
-Monitoring is off by default and costs a little per render; enable it where you need numbers.
 
 ## 🚀 Production Performance Optimization
 
@@ -161,7 +170,7 @@ Set heap limits when starting Node (`node --max-old-space-size=2048 cluster.js`,
 
 #### 1. Ship only what the page uses
 
-`@coherent.js/client` is only needed on pages with interactive components. Import from subpaths (`@coherent.js/client/router`, `@coherent.js/devtools/profiler`...) so bundlers can drop the rest; every package declares `sideEffects: false`.
+`@coherent.js/client` is only needed on pages with interactive components. Import from subpaths (`@coherent.js/client/router`, `@coherent.js/client/partial`...) so bundlers can drop the rest; the package declares `sideEffects: false`.
 
 ```javascript
 // vite.config.js
@@ -253,7 +262,7 @@ function monitoredRender(name, tree) {
 }
 ```
 
-For profiling in development, `@coherent.js/devtools/profiler` records timings once enabled (`createProfiler({ enabled: true })`), and `node --cpu-prof` shows where the time goes.
+For profiling in development, `node --cpu-prof` shows where the time goes.
 
 ### Production Deployment Optimizations
 
@@ -351,4 +360,4 @@ server {
 }
 ```
 
-Behind this proxy, the app sees nginx's address. Tell your framework to read the client from `X-Forwarded-For` (`app.set('trust proxy', 1)` in Express), and set `trustProxy: 1` on the `@coherent.js/api` router, so that per-client rate limits do not collapse into one shared budget.
+Behind this proxy, the app sees nginx's address. Tell your framework to read the client from `X-Forwarded-For` (`app.set('trust proxy', 1)` in Express), so that per-client rate limits do not collapse into one shared budget.

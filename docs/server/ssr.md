@@ -181,7 +181,7 @@ const BlogPost = ({ post, baseUrl }) => {
 };
 ```
 
-`generateMeta()` from `@coherent.js/seo` builds the title, description, Open Graph and Twitter tags in one call (see [SEO](../packages/seo.md)).
+With `@coherent.js/app`, a route's `meta.title` or `ctx.title` sets the page title, and the layout receives it. The other tags are ordinary elements in the layout's `head`.
 
 ## Data Fetching for SSR
 
@@ -276,7 +276,8 @@ async function handleBlogPost(slug) {
 ```javascript
 import http from 'node:http';
 import { Readable } from 'node:stream';
-import { renderToStream, streamingUtils } from '@coherent.js/core';
+import { pipeline } from 'node:stream/promises';
+import { renderToStream } from '@coherent.js/core';
 
 // Component with large content
 const LargePage = ({ products = [] }) => ({
@@ -316,8 +317,8 @@ const server = http.createServer(async (req, res) => {
   res.write('<!DOCTYPE html>');
 
   try {
-    // Writes with backpressure
-    await streamingUtils.streamToResponse(renderToStream(LargePage({ products }), { chunkSize: 16384 }), res);
+    // Writes with backpressure, and destroys the response if rendering fails
+    await pipeline(Readable.from(renderToStream(LargePage({ products }), { chunkSize: 16384 })), res);
   } catch (error) {
     // The status line is already sent, so the response is aborted instead of
     // ending as a truncated 200
@@ -325,11 +326,11 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// Or pipe it:
-// Readable.from(renderToStream(LargePage({ products }))).pipe(res);
 ```
 
-Errors propagate out of the iteration (and `onError` works as in `render()`). Streaming trades total render time for time-to-first-byte; for small pages `render()` is faster. When you use the SSR context API of `@coherent.js/state`, wrap a streaming render in `runWithContext()`.
+Errors propagate out of the iteration (and `onError` works as in `render()`). Streaming trades total render time for time-to-first-byte; for small pages `render()` is faster.
+
+With `@coherent.js/app`, you don't stream by hand: a page is sent as soon as its view returns, and `ctx.defer()` streams the slow parts into it in the same response (see the [App guide](../app/guide.md#slow-parts-of-a-page-ctxdefer)).
 
 ### Progressive Content Loading
 
@@ -486,16 +487,24 @@ const html = render(component, { minify: true, maxDepth: 100 });
 
 - **`minify`**: reduces HTML size; check the output if you rely on whitespace.
 - **`maxDepth`** (default 100): a guard against accidentally deep trees.
-- **Caching is off by default.** `enableCache: true` stores whole renders keyed on the complete component tree; it only pays off when identical trees are rendered again, and trees containing functions are never cached. Give it its own bounded cache:
+- **Caching is off by default.** `enableCache: true` stores whole renders keyed on the complete component tree; it only pays off when identical trees are rendered again, and trees containing functions are never cached. The `cache` option takes any object with `get(key)` and `set(key, html)`, for example a bounded map of your own:
 
 ```javascript
-import { render, createCacheManager } from '@coherent.js/core';
+import { render } from '@coherent.js/core';
 
-const pageCache = createCacheManager({ maxCacheSize: 500, ttlMs: 5 * 60 * 1000 });
+const pages = new Map();
+const pageCache = {
+  get: (key) => pages.get(key) ?? null,
+  set: (key, html) => {
+    if (pages.size >= 500) pages.delete(pages.keys().next().value); // drop the oldest
+    pages.set(key, html);
+  },
+};
+
 const html = render(StaticPage(), { enableCache: true, cache: pageCache });
 ```
 
-`cacheSize` is deprecated and ignored. For expensive components rendered with the same props, `memo()` is usually the better tool.
+For expensive components rendered with the same props, `memo()` is usually the better tool.
 
 ### Memoizing Static Components
 
@@ -536,89 +545,65 @@ const HomePage = ({ content }) => ({
 
 ### Monitoring
 
+Time renders like any other function call, and watch the process with the tools you already use (`node --cpu-prof`, your APM):
+
 ```javascript
-import { render, performanceMonitor } from '@coherent.js/core';
-
-const html = render(component, { enableMonitoring: true });
-
-setInterval(() => {
-  const { metrics } = performanceMonitor.generateReport();
-  console.log('SSR stats:', {
-    avgRenderMs: metrics.renderTime.avg,
-    heapMB: Math.round(process.memoryUsage().heapUsed / 1024 / 1024)
-  });
-}, 60_000).unref();
+const start = performance.now();
+const html = render(Page(data));
+metrics.observe('render_ms', performance.now() - start); // your metrics client
 ```
-
-A cache from `createCacheManager()` is bounded by `maxCacheSize` and `maxMemoryMB`; call `pageCache.clear()` to drop it.
 
 ## SEO Optimization
 
 ### Structured Data
 
-Use `@coherent.js/seo` rather than `JSON.stringify` into a script: it escapes `<`, `>` and `&` so no value can close the `<script>` element.
+JSON-LD goes in a `script` element. Escape `<`, `>` and `&` in the JSON so that no value can close the element:
 
 ```javascript
-import { generateStructuredData } from '@coherent.js/seo';
+import { dangerouslySetInnerContent } from '@coherent.js/core';
 
-const ProductPage = ({ product }) => ({
-  html: {
-    children: [
-      { head: {
-        children: [
-          { title: { text: `${product.name} | My Store` } },
-          { meta: { name: 'description', content: product.description } },
-          generateStructuredData('product', {
-            name: product.name,
-            description: product.description,
-            image: product.images,
-            offers: {
-              price: product.price,
-              currency: 'USD',
-              availability: product.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'
-            }
-          })
-        ]
-      }},
-      { body: {
-        children: [
-          { h1: { text: product.name } },
-          { img: { src: product.images[0], alt: product.name } },
-          { p: { text: product.description } }
-        ]
-      }}
-    ]
-  }
+const jsonLd = (data) => ({
+  script: {
+    type: 'application/ld+json',
+    html: dangerouslySetInnerContent(
+      JSON.stringify({ '@context': 'https://schema.org', ...data })
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')
+    ),
+  },
 });
+
+const ProductHead = ({ product }) => [
+  { title: { text: `${product.name} | My Store` } },
+  { meta: { name: 'description', content: product.description } },
+  jsonLd({
+    '@type': 'Product',
+    name: product.name,
+    description: product.description,
+    offers: { '@type': 'Offer', price: product.price, priceCurrency: 'USD' },
+  }),
+];
 ```
 
-### Sitemap Generation
+### Sitemap
+
+A sitemap is a small XML string. Escape the URLs with `escapeHtml()`:
 
 ```javascript
-import { generateSitemap } from '@coherent.js/seo';
+import { escapeHtml } from '@coherent.js/core';
 
-// db.pages.listPublished() comes from your own data module.
-async function sitemapXml(db) {
-  const pages = await db.pages.listPublished();
-
-  return generateSitemap(
-    pages.map((page) => ({
-      url: `/${page.slug}`,
-      lastmod: new Date(page.updated_at).toISOString().slice(0, 10),
-      changefreq: 'weekly',
-      priority: 0.8
-    })),
-    { hostname: 'https://mysite.com' }
-  );
-}
-
-app.get('/sitemap.xml', async (req, res) => {
-  res.type('application/xml').send(await sitemapXml(db));
-});
+const sitemap = (hostname, pages) =>
+  '<?xml version="1.0" encoding="UTF-8"?>\n' +
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+  pages.map((page) => `<url><loc>${escapeHtml(hostname + page.path)}</loc><lastmod>${page.updated}</lastmod></url>`).join('') +
+  '</urlset>';
 ```
+
+With `@coherent.js/app`, serve it from a route whose `load` returns a `Response`: `load: async ({ db }) => new Response(sitemap('https://mysite.com', await db.pages.list()), { headers: { 'content-type': 'application/xml' } })`.
 
 ## Next Steps
 
-- [Express Integration](../deployment/integrations.md) - Use with Express.js
+- [App guide](../app/guide.md) - Routes, forms and streaming
 - [Client-Side Hydration](../client/hydration.md) - Add interactivity
 - [Performance Optimization](../deployment/performance.md) - Advanced performance techniques

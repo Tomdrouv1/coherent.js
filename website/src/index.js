@@ -177,6 +177,7 @@ export function rewriteDocLinks(html, docDir) {
 // Logical section order for the docs sidebar
 const SECTION_ORDER = [
   'getting-started',
+  'app',
   'components',
   'client',
   'server',
