@@ -109,3 +109,37 @@ void csp;
 const mcp = createMcpServer(app, { name: 'todos', allowActions: false });
 void mcp.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
 void serveMcp(app);
+
+// Channel adapters.
+import { memoryAdapter, type ChannelAdapter } from '@coherent.js/app';
+import { redisAdapter } from '@coherent.js/app/redis';
+import { postgresAdapter, MAX_PAYLOAD } from '@coherent.js/app/postgres';
+
+declare const redisClient: {
+  publish(channel: string, message: string): Promise<number>;
+  subscribe(
+    channel: string,
+    listener: (message: string) => void
+  ): Promise<void>;
+  unsubscribe(
+    channel: string,
+    listener: (message: string) => void
+  ): Promise<void>;
+};
+declare const pgPool: import('@coherent.js/app/postgres').PostgresPool;
+
+const viaRedis = channel<{ id: number }>({
+  adapter: redisAdapter({
+    publisher: redisClient,
+    subscriber: redisClient,
+    name: 'todos',
+  }),
+  onError: (error) => console.error(error),
+});
+const viaPostgres = channel({
+  adapter: postgresAdapter({ pool: pgPool, name: 'todos' }),
+});
+const custom: ChannelAdapter<string> = memoryAdapter<string>();
+const published: Promise<void> = viaRedis.publish({ id: 1 });
+const ready: Promise<void> = viaPostgres.subscribe().ready;
+void [custom, published, ready, MAX_PAYLOAD];

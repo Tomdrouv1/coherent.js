@@ -184,9 +184,42 @@ const changes = channel();
   generator waits on. A comment is sent every 15 seconds so proxies keep the
   connection open. On reconnection, `Last-Event-ID` is in
   `ctx.request.headers`.
-- `channel()` is publish/subscribe inside one process. With several
-  instances, use anything with the same `publish` and `subscribe(signal)`
-  over Redis, Postgres `LISTEN/NOTIFY` and so on.
+- `channel()` is publish/subscribe inside one process by default. With
+  several instances, give it an adapter (below).
+
+### Several instances: channel adapters
+
+An adapter carries a channel's messages between processes. Two ship with
+the package, without dependencies: they take the client you already made.
+
+```js
+import { channel } from '@coherent.js/app';
+
+// Redis pub/sub, with the `redis` package (node-redis 4+)
+import { createClient } from 'redis';
+import { redisAdapter } from '@coherent.js/app/redis';
+const publisher = await createClient({ url }).connect();
+const subscriber = await publisher.duplicate().connect(); // its own connection
+const changes = channel({ adapter: redisAdapter({ publisher, subscriber, name: 'todos' }) });
+
+// Postgres LISTEN/NOTIFY, with the `pg` package
+import pg from 'pg';
+import { postgresAdapter } from '@coherent.js/app/postgres';
+const changes = channel({ adapter: postgresAdapter({ pool: new pg.Pool(), name: 'todos' }) });
+```
+
+- The channel subscribes upstream when the first local stream opens and
+  unsubscribes when the last one closes; the Postgres adapter holds one
+  pooled client for `LISTEN` only meanwhile.
+- Messages travel as JSON (`partial()` nodes do). Postgres caps a
+  notification at 8000 bytes: publish ids and let `events` read the rest.
+- `publish()` resolves once the adapter took the message and never rejects:
+  failures go to `channel({ onError })` (default `console.error`), so an
+  action never fails because Redis blinked.
+- Any `{ publish(message), subscribe(onMessage) → unsubscribe }` object is
+  an adapter, as long as it delivers every message, the publisher's own
+  included. For ioredis, wrap `sub.subscribe(name)` and
+  `sub.on('message', (channel, text) => ...)` that way.
 
 ### Why no WebSockets
 

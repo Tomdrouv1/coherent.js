@@ -21,6 +21,14 @@
       "types": "./types/mcp.d.ts",
       "default": "./dist/mcp.js"
     },
+    "./redis": {
+      "types": "./types/redis.d.ts",
+      "default": "./dist/redis.js"
+    },
+    "./postgres": {
+      "types": "./types/postgres.d.ts",
+      "default": "./dist/postgres.js"
+    },
     "./manifest.schema.json": "./schema/app-manifest.schema.json"
   },
   "keywords": [
