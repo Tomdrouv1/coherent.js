@@ -1,6 +1,6 @@
 {
   "name": "@coherent.js/app",
-  "version": "2.1.1",
+  "version": "3.0.0-rc.0",
   "description": "The Coherent.js application layer: an app is an object, a route is an object { path, load, view, input, action }, and the app answers Web-standard Fetch requests.",
   "type": "module",
   "main": "./dist/index.js",
