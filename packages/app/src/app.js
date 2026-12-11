@@ -635,7 +635,10 @@ function validateOrThrow(schema, data, status) {
   return result.data;
 }
 
-/** A copy of `response` with `headers` added (Set-Cookie appended, others set). */
+/**
+ * A copy of `response` with `headers` added: Set-Cookie appended, Vary merged,
+ * others set.
+ */
 function withHeaders(response, ...sources) {
   const extra = sources
     .flatMap((source) =>
@@ -645,10 +648,29 @@ function withHeaders(response, ...sources) {
   if (extra.length === 0) return response;
   const copy = new Response(response.body, response);
   for (const [name, value] of extra) {
-    if (name.toLowerCase() === 'set-cookie') copy.headers.append(name, value);
+    const lower = name.toLowerCase();
+    if (lower === 'set-cookie') copy.headers.append(name, value);
+    else if (lower === 'vary')
+      copy.headers.set(name, mergeVary(copy.headers.get(name), value));
     else copy.headers.set(name, value);
   }
   return copy;
+}
+
+/**
+ * The union of two Vary values. Replacing it would drop `Coherent-Partial`,
+ * and a shared cache could then serve a page's partial fragment to a full
+ * navigation. `*` absorbs every other field (RFC 9110, 12.5.5).
+ */
+function mergeVary(current, added) {
+  const fields = new Map();
+  for (const field of `${current ?? ''},${added}`.split(',')) {
+    const name = field.trim();
+    if (name && !fields.has(name.toLowerCase()))
+      fields.set(name.toLowerCase(), name);
+  }
+  if (fields.has('*')) return '*';
+  return [...fields.values()].join(', ');
 }
 
 /** Version of the manifest format: see schema/app-manifest.schema.json. */
