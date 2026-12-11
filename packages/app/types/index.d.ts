@@ -41,7 +41,7 @@ export type Context<Extra extends object = Record<string, unknown>> = Extra & {
   params: Record<string, unknown>;
   /** True when the request came from the partial client. */
   isPartial: boolean;
-  /** Added to the final response (Set-Cookie is appended). */
+  /** Added to the final response: Set-Cookie is appended, Vary merged, others set. */
   headers: Headers;
   /** Aborted when the client goes away: pass it to what an events generator awaits. */
   signal: AbortSignal;
@@ -96,7 +96,12 @@ export interface Route<Extra extends object = any> {
   /** JSON Schema of the params (values are coerced from strings). */
   params?: JsonSchema;
   middleware?: Middleware<Extra>[];
-  /** Answers GET and re-renders. A load without a view must return a Response. */
+  /**
+   * Answers GET, and runs again (ctx.method 'POST') before the view is shown
+   * again after an action: invalid input, fail() or data. A Response returned
+   * then replaces the page and its errors. A load without a view must return
+   * a Response.
+   */
   load?: (ctx: Context<Extra>) => unknown | Response | Promise<unknown | Response>;
   view?: (ctx: Context<Extra>) => View;
   /** JSON Schema of the submitted form or JSON body. Needs an action. */

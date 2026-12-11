@@ -12,7 +12,8 @@ import {
   DEFER_SCRIPT_HASH,
   isCrawler,
 } from '@coherent.js/app';
-import { serve, toNodeHandler } from '@coherent.js/app/node';
+import { serve, toNodeHandler, toRequest } from '@coherent.js/app/node';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createMcpServer, serveMcp } from '@coherent.js/app/mcp';
 
 interface Db {
@@ -68,6 +69,9 @@ void ok;
 serve(app, { port: 3000 });
 const handler = toNodeHandler(app, { fallthrough: true });
 void handler;
+// An adapter of its own passes `res`, so that a closed connection aborts.
+export const adapt = (req: IncomingMessage, res: ServerResponse): Request =>
+  toRequest(req, 'https://example.com', res);
 
 // @ts-expect-error unknown route keys are refused
 createApp({ routes: [{ path: '/', lod: () => null }] });

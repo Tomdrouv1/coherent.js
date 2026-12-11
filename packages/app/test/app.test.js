@@ -186,6 +186,124 @@ describe('actions', () => {
   });
 });
 
+describe('load() when an action shows the page again', () => {
+  // The view of a refused form still needs what load returns (the list next
+  // to the "add" form), so load runs again, as SvelteKit and Remix do. A load
+  // that only redirects GETs has to tell the two apart by ctx.method.
+  const load = vi.fn(({ method, form }) => ({
+    todos: ['milk'],
+    seen: { method, refused: Object.keys(form?.errors ?? {}).length > 0 },
+  }));
+  const app = createApp({
+    routes: [
+      {
+        path: '/todos',
+        load,
+        view: ({ data, form }) => ({
+          div: {
+            children: [
+              {
+                ul: { children: data.todos.map((text) => ({ li: { text } })) },
+              },
+              { p: { id: 'error', text: form.errors._form ?? '' } },
+            ],
+          },
+        }),
+        action: () => fail(400, { message: 'List is full' }),
+      },
+      {
+        path: '/contact',
+        load: (ctx) =>
+          ctx.method === 'POST' ? {} : redirect('/en/contact', 302),
+        view: ({ form }) => ({ p: { text: form.errors._form ?? 'sent' } }),
+        action: () => fail(400, { message: 'Message is empty' }),
+      },
+    ],
+  });
+
+  it('runs load after fail(), with the refused form already in ctx', async () => {
+    load.mockClear();
+    const res = await post(app, '/todos', {});
+    expect(res.status).toBe(400);
+    const text = await res.text();
+    expect(text).toContain('<li>milk</li>');
+    expect(text).toContain('List is full');
+    expect(load).toHaveBeenCalledOnce();
+    expect(load.mock.results[0].value.seen).toEqual({
+      method: 'POST',
+      refused: true,
+    });
+  });
+
+  it('keeps the errors of a route whose load redirects only GETs', async () => {
+    expect((await get(app, '/contact')).status).toBe(302);
+    const res = await post(app, '/contact', {});
+    expect(res.status).toBe(400);
+    expect(await res.text()).toContain('Message is empty');
+  });
+});
+
+describe('Vary', () => {
+  const app = createApp({
+    routes: [
+      {
+        path: '/cookie',
+        load: (ctx) => {
+          ctx.headers.set('vary', 'Cookie');
+          return {};
+        },
+        view: () => ({ p: { text: 'hi' } }),
+      },
+      {
+        path: '/twice',
+        load: (ctx) => {
+          ctx.headers.set('vary', 'coherent-partial, Accept-Language');
+          return {};
+        },
+        view: () => null,
+      },
+      {
+        path: '/star',
+        load: (ctx) => {
+          ctx.headers.set('vary', '*');
+          return {};
+        },
+        view: () => null,
+      },
+      {
+        path: '/away',
+        load: (ctx) => {
+          ctx.headers.set('vary', 'Cookie');
+          return redirect('/cookie', 302);
+        },
+      },
+    ],
+  });
+
+  it("adds a route's Vary to the framework's instead of replacing it", async () => {
+    const res = await get(app, '/cookie');
+    expect(res.headers.get('vary')).toBe('Coherent-Partial, Cookie');
+    const partial = await get(app, '/cookie', { 'coherent-partial': '1' });
+    expect(partial.headers.get('vary')).toBe('Coherent-Partial, Cookie');
+  });
+
+  it('lists a field once whatever its case', async () => {
+    expect((await get(app, '/twice')).headers.get('vary')).toBe(
+      'Coherent-Partial, Accept-Language'
+    );
+  });
+
+  it('keeps * alone, since it already covers every field', async () => {
+    expect((await get(app, '/star')).headers.get('vary')).toBe('*');
+  });
+
+  it("keeps a redirect's own Vary when it is followed for a partial request", async () => {
+    const res = await get(app, '/away', { 'coherent-partial': '1' });
+    expect(res.headers.get('coherent-location')).toBe('/cookie');
+    expect(res.headers.get('vary')).toBe('Coherent-Partial, Cookie');
+  });
+});
+
 describe('errors, layout and middleware', () => {
   it('renders the error view in the layout and hides 500 details', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});

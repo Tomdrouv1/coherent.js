@@ -34,7 +34,7 @@ const app = createApp({
 });
 ```
 
-Every function receives `ctx`: `request`, `url`, `params` (validated and coerced against `params`), `data` (what `load` returned), `form`, `input` (in an action), `title`, `headers` (added to the response) and whatever `context()` returns.
+Every function receives `ctx`: `request`, `url`, `params` (validated and coerced against `params`), `data` (what `load` returned), `form`, `input` (in an action), `title`, `headers` (added to the response; `Set-Cookie` is appended and `Vary` merged with the framework's `Vary: Coherent-Partial`, every other header replaces its value) and whatever `context()` returns.
 
 `createApp()` checks every route when it starts and throws a `TypeError` naming the route and the problem: unknown keys, parameters missing from the path, schemas that are not plain JSON, or two routes matching the same URLs.
 
@@ -44,6 +44,12 @@ A POST checks `Origin` against the app's origin (cross-site posts get a 403), re
 
 - An invalid form renders the view again with `ctx.form = { values, errors }` and status 422.
 - Otherwise the action runs. It returns `redirect('/x')` (303), `fail(400, { errors, message })` (the view again with those errors), partials, a `Response`, or data (the view again with `ctx.result`).
+
+Whenever the view is shown again (an invalid form, `fail()`, or data), `load` runs first, so the view gets fresh `ctx.data`: the list next to the "add" form, say. In that run `ctx.method` is `'POST'` and `ctx.form` or `ctx.result` is already set. A `load` that returns a `Response` there replaces the page and its errors, so a `load` that only redirects GET requests checks the method:
+
+```javascript
+load: (ctx) => (ctx.method === 'POST' ? {} : redirect('/en/contact', 302)),
+```
 
 ```javascript
 {

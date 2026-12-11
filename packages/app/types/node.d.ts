@@ -19,5 +19,10 @@ export function toNodeHandler(
   options?: { origin?: string; fallthrough?: boolean }
 ): (req: IncomingMessage, res: ServerResponse, next?: (error?: unknown) => void) => Promise<void>;
 
-export function toRequest(req: IncomingMessage, origin?: string): Request;
+/**
+ * A Web `Request` from a Node request. Pass `res` so that the request's signal
+ * also aborts when the client closes the connection before the response ends
+ * (an event stream needs it).
+ */
+export function toRequest(req: IncomingMessage, origin?: string, res?: ServerResponse): Request;
 export function send(res: ServerResponse, response: Response, head?: boolean): Promise<void>;
