@@ -32,7 +32,7 @@ describe('createApp() checks the definition', () => {
       { routes: [{ path: 'x', view: () => null }] },
       /path must be a string starting with/,
     ],
-    [{ routes: [{ path: '/' }] }, /needs a view, a load or an action/],
+    [{ routes: [{ path: '/' }] }, /needs a view, a load, an action or events/],
     [{ routes: [{ path: '/', view: 'nope' }] }, /view must be a function/],
     [
       { routes: [{ path: '/', view: () => null, input: {} }] },

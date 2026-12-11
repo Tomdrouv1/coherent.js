@@ -216,4 +216,37 @@ describe('demo todo app', () => {
       meta: { title: 'My todos' },
     });
   });
+
+  it("pushes list changes to the user's other tabs over server-sent events", async () => {
+    const browser = createAppClient(app, { origin: ORIGIN });
+    await browser.post('/register', {
+      email: 'live@example.com',
+      password: 'password123',
+    });
+    const other = createAppClient(app, { origin: ORIGIN });
+    await other.post('/register', {
+      email: 'other@example.com',
+      password: 'password123',
+    });
+
+    const { response, headers } = await browser.get('/todos', {
+      headers: { accept: 'text/event-stream' },
+      stream: true,
+    });
+    expect(headers.get('content-type')).toContain('text/event-stream');
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    expect(decoder.decode((await reader.read()).value)).toBe(': connected\n\n');
+
+    // Someone else's change is not sent; this user's change, from another
+    // tab, is.
+    await other.post('/todos', { title: 'Not mine' });
+    await browser.post('/todos', { title: 'Buy milk' });
+    const event = decoder.decode((await reader.read()).value);
+    expect(event).toMatch(/^event: partial\n/);
+    expect(event).toContain('Buy milk');
+    expect(event).not.toContain('Not mine');
+    expect(event).toContain('data-coherent-target="todo-count"');
+    await reader.cancel();
+  });
 });

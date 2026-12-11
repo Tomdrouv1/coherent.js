@@ -17,14 +17,16 @@ export interface AppRequestOptions {
   /** Path or URL sent as Referer. */
   referer?: string;
   headers?: HeadersInit;
+  /** Leave the body unread (an event stream never ends): read response.body. */
+  stream?: boolean;
 }
 
 export interface AppResponse {
   response: Response;
   status: number;
   headers: Headers;
-  /** The body, already read. */
-  text: string;
+  /** The body, already read; undefined with `stream`. */
+  text: string | undefined;
 }
 
 export interface AppClient {

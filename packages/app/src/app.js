@@ -12,6 +12,16 @@ import { validateAgainstSchema } from '@coherent.js/api/validation';
 import { compileRoute, matchRoute } from './routes.js';
 import { HttpError, isFail } from './responses.js';
 import { manifestSchema } from './manifest.js';
+import {
+  enableDefer,
+  markPromisesHandled,
+  deferredBody,
+  eventStream,
+  isPartialNode,
+} from './stream.js';
+
+/** ctx's deferred parts (see ctx.defer in stream.js). */
+const DEFERRED = Symbol('coherent.deferred');
 
 const APP_KEYS = new Set([
   'routes',
@@ -131,9 +141,11 @@ export function createApp(definition) {
       method: request.method.toUpperCase(),
       params: {},
       isPartial: isPartialRequest(request),
+      signal: request.signal, // aborted when the client goes away
       headers: new Headers(), // added to the final response
       ...(definition.context ? await definition.context(request) : {}),
     };
+    Object.defineProperty(ctx, DEFERRED, { value: enableDefer(ctx) });
 
     let response;
     try {
@@ -175,6 +187,12 @@ async function dispatch(app, ctx) {
 
   const handler = () => {
     if (ctx.method === 'GET' || ctx.method === 'HEAD') {
+      if (
+        route.events &&
+        (wantsEvents(ctx.request) || (!route.view && !route.load))
+      ) {
+        return events(app, ctx, route);
+      }
       if (!route.view && !route.load) throw methodNotAllowed(route);
       return page(app, ctx, route, 200);
     }
@@ -190,12 +208,47 @@ async function dispatch(app, ctx) {
 function methodNotAllowed(route) {
   const error = new HttpError(405);
   error.allow = [
-    (route.view || route.load) && 'GET, HEAD',
+    (route.view || route.load || route.events) && 'GET, HEAD',
     route.action && 'POST',
   ]
     .filter(Boolean)
     .join(', ');
   return error;
+}
+
+function wantsEvents(request) {
+  return (request.headers.get('accept') ?? '').includes('text/event-stream');
+}
+
+/**
+ * A route's `events(ctx)`: an async iterable (an async generator) whose
+ * values are sent as server-sent events. Middleware has run, so
+ * requireUser() protects a stream like a page. `ctx.signal` aborts when the
+ * client disconnects; `Last-Event-ID` is in ctx.request.headers on reconnect.
+ */
+async function events(app, ctx, route) {
+  const headers = {
+    'content-type': 'text/event-stream; charset=utf-8',
+    'cache-control': 'no-cache',
+    'x-accel-buffering': 'no', // nginx: do not buffer the stream
+  };
+  if (ctx.method === 'HEAD') return new Response(null, { headers });
+  const controller = new globalThis.AbortController();
+  ctx.signal = globalThis.AbortSignal.any([
+    ctx.request.signal,
+    controller.signal,
+  ]);
+  const source = await route.events(ctx);
+  if (!source || typeof source[Symbol.asyncIterator] !== 'function') {
+    throw new TypeError(
+      `${route.path}: events must return an async iterable (write it as an async function*)`
+    );
+  }
+  const body = eventStream(source, {
+    abort: () => controller.abort(),
+    report: (error) => report(app, ctx, error),
+  });
+  return new Response(body, { status: 200, headers });
 }
 
 async function act(app, ctx, route) {
@@ -229,7 +282,7 @@ async function act(app, ctx, route) {
     });
   }
   if (outcome instanceof Response) return followRedirect(app, ctx, outcome);
-  if (isPartialResult(outcome)) {
+  if (isPartialNode(outcome)) {
     if (ctx.isPartial) return html(render(outcome), 200);
     // No JavaScript: the browser posted a real form. Send it back to the
     // page it came from, which renders the new state in full.
@@ -317,9 +370,11 @@ function redirectBack(ctx) {
 // ---------------------------------------------------------------------------
 
 async function page(app, ctx, route, status) {
+  ctx[DEFERRED].length = 0;
   if (route.load) {
     const data = await route.load(ctx);
     if (data instanceof Response) return followRedirect(app, ctx, data);
+    markPromisesHandled(data);
     if (!route.view) {
       throw new TypeError(
         `${route.path}: a load without a view must return a Response`
@@ -361,16 +416,36 @@ function document(app, ctx, view, status) {
     );
   }
   body.id = BODY_ID;
+  let page;
   if (ctx.isPartial) {
-    const response = html(
-      render(partial(BODY_ID, body.children ?? [], { swap: 'inner' })),
-      status
-    );
-    // A partial navigation keeps <head>: the client sets document.title.
-    if (title) response.headers.set(TITLE_HEADER, encodeURIComponent(title));
-    return response;
+    page = render(partial(BODY_ID, body.children ?? [], { swap: 'inner' }));
+  } else {
+    page = `<!DOCTYPE html>\n${render(tree)}`;
   }
-  return html(`<!DOCTYPE html>\n${render(tree)}`, status);
+  const response = html(streamDeferred(app, ctx, page), status);
+  // A partial navigation keeps <head>: the client sets document.title.
+  if (ctx.isPartial && title) {
+    response.headers.set(TITLE_HEADER, encodeURIComponent(title));
+  }
+  if (ctx[DEFERRED].length > 0) response.headers.set('x-accel-buffering', 'no');
+  return response;
+}
+
+/**
+ * The page as is, or, when the view deferred parts, a stream: the page up to
+ * </body> at once, then each part as it settles, then the end.
+ */
+function streamDeferred(app, ctx, page) {
+  const deferred = ctx[DEFERRED];
+  if (deferred.length === 0) return page;
+  const end = ctx.isPartial ? -1 : page.lastIndexOf('</body>');
+  return deferredBody({
+    head: end === -1 ? page : page.slice(0, end),
+    tail: end === -1 ? '' : page.slice(end),
+    deferred,
+    inline: !ctx.isPartial,
+    report: (error) => report(app, ctx, error),
+  });
 }
 
 function findBody(tree) {
@@ -395,6 +470,7 @@ function renderError(app, ctx, error) {
     ctx.status = status;
     ctx.error = { status, message };
     ctx.title = undefined;
+    ctx[DEFERRED].length = 0;
     response = document(app, ctx, app.definition.error(ctx), status);
   } catch {
     response = new Response(message, {
@@ -541,13 +617,6 @@ function validateOrThrow(schema, data, status) {
   return result.data;
 }
 
-function isPartialResult(value) {
-  const isOne = (v) => Boolean(v?.template?.['data-coherent-target']);
-  return Array.isArray(value)
-    ? value.length > 0 && value.every(isOne)
-    : isOne(value);
-}
-
 /** A copy of `response` with `headers` added (Set-Cookie appended, others set). */
 function withHeaders(response, ...sources) {
   const extra = sources
@@ -575,9 +644,10 @@ function manifest(routes, definition) {
       .map((route) => ({
         path: route.path,
         methods: [
-          (route.view || route.load) && 'GET',
+          (route.view || route.load || route.events) && 'GET',
           route.action && 'POST',
         ].filter(Boolean),
+        ...(route.events && { events: true }),
         ...(route.params && { params: route.params }),
         ...(route.input && { input: route.input }),
         ...(route.meta && { meta: route.meta }),

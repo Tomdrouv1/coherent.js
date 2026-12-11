@@ -30,6 +30,7 @@ export const PARTIAL_HEADER = 'Coherent-Partial';
 const TARGET_ATTR = 'data-coherent-target';
 const SWAP_ATTR = 'data-coherent-swap';
 const SKIP_ATTR = 'data-coherent-morph';
+const EVENTS_ATTR = 'data-coherent-events';
 
 // ---------------------------------------------------------------------------
 // Morphing
@@ -552,6 +553,11 @@ function sameOrigin(url, doc) {
  * - `data-coherent-trigger="load"` with `data-coherent-get`: request as soon
  *   as the element is in the page, whose content is the fallback until then
  *   (a server island). Also applies to such elements that partials insert.
+ * - `data-coherent-events="/url"` on any element: listen to the URL's
+ *   server-sent events (an `events` route of @coherent.js/app; an empty value
+ *   means the current page) and apply each `partial` event. The connection
+ *   closes when the element leaves the page; EventSource reconnects on its
+ *   own after a network error.
  *
  * The element that made a request gets `aria-busy="true"` until it is done.
  * Failures (an error status, a redirect, a response with no partials) are
@@ -559,7 +565,7 @@ function sameOrigin(url, doc) {
  * origin are skipped unless `allowCrossOrigin` is set; clicks with a
  * modifier key or another mouse button are left to the browser.
  *
- * @param {{ root?: Document|Element, fetch?: typeof fetchPartial, allowCrossOrigin?: boolean }} [options]
+ * @param {{ root?: Document|Element, fetch?: typeof fetchPartial, allowCrossOrigin?: boolean, EventSource?: typeof EventSource }} [options]
  * @returns {() => void} turns the attributes off again
  */
 export function enablePartials(options = {}) {
@@ -567,6 +573,48 @@ export function enablePartials(options = {}) {
   const doc = root.ownerDocument ?? root;
   const request = options.fetch ?? fetchPartial;
   const loaded = new WeakSet();
+  const EventSourceCtor =
+    options.EventSource ??
+    doc.defaultView?.EventSource ??
+    globalThis.EventSource;
+  /** @type {Map<Element, { url: string, source: EventSource }>} */
+  const streams = new Map();
+
+  function onSwapped(scope) {
+    loadTriggers(scope);
+    syncEvents();
+  }
+
+  /** Open a stream per data-coherent-events element, close orphaned ones. */
+  function syncEvents() {
+    for (const [element, stream] of streams) {
+      if (
+        !element.isConnected ||
+        element.getAttribute(EVENTS_ATTR) === null ||
+        resolveUrl(element.getAttribute(EVENTS_ATTR), doc) !== stream.url
+      ) {
+        stream.source.close();
+        streams.delete(element);
+      }
+    }
+    if (typeof EventSourceCtor !== 'function') return;
+    if (typeof root.querySelectorAll !== 'function') return;
+    for (const element of root.querySelectorAll(`[${EVENTS_ATTR}]`)) {
+      if (streams.has(element)) continue;
+      const url = resolveUrl(element.getAttribute(EVENTS_ATTR), doc);
+      if (!options.allowCrossOrigin && !sameOrigin(url, doc)) {
+        console.warn(
+          `[Coherent.js] cross-origin event stream ${url} skipped (pass allowCrossOrigin: true)`
+        );
+        continue;
+      }
+      const source = new EventSourceCtor(url);
+      source.addEventListener('partial', (event) => {
+        applyPartials(event.data, { document: doc, onSwap: onSwapped });
+      });
+      streams.set(element, { url, source });
+    }
+  }
 
   async function run(element, url, init) {
     if (!url) return;
@@ -578,7 +626,7 @@ export function enablePartials(options = {}) {
     }
     element.setAttribute('aria-busy', 'true');
     try {
-      await request(url, { ...init, document: doc, onSwap: loadTriggers });
+      await request(url, { ...init, document: doc, onSwap: onSwapped });
       if (
         element.hasAttribute('data-coherent-reset') &&
         typeof element.reset === 'function'
@@ -653,9 +701,21 @@ export function enablePartials(options = {}) {
   root.addEventListener('click', onClick);
   root.addEventListener('submit', onSubmit);
   loadTriggers(root);
+  syncEvents();
 
   return () => {
     root.removeEventListener('click', onClick);
     root.removeEventListener('submit', onSubmit);
+    for (const { source } of streams.values()) source.close();
+    streams.clear();
   };
+}
+
+function resolveUrl(value, doc) {
+  const base = doc.location?.href ?? doc.baseURI;
+  try {
+    return new URL(value || base, base).href;
+  } catch {
+    return value;
+  }
 }

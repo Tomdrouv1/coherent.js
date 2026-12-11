@@ -15,6 +15,7 @@ import {
   fail,
   notFound,
   partial,
+  channel,
 } from '@coherent.js/app';
 import {
   Layout,
@@ -50,6 +51,13 @@ const safeNext = (url) => {
 
 export function createTodoApp({ db, secret }) {
   const signedIn = requireUser();
+  // Every change to a user's list, so their other tabs follow it live.
+  const changes = channel();
+  const changed = (user) => changes.publish(user.id);
+  const listPartials = (todos) => [
+    partial('todos', todos.map(TodoItem), { swap: 'inner' }),
+    partial('todo-count', TodoCount(todos)),
+  ];
 
   return createApp({
     context: () => ({ db }),
@@ -124,8 +132,17 @@ export function createTodoApp({ db, secret }) {
             title: { type: 'string', trim: true, minLength: 1, maxLength: 200 },
           },
         },
+        // Server-sent events on the same URL: the page listens with
+        // data-coherent-events and morphs the list when another tab changes it.
+        async *events({ db, user, signal }) {
+          for await (const userId of changes.subscribe(signal)) {
+            if (userId === user.id)
+              yield listPartials(await db.todos.list(user.id));
+          }
+        },
         async action({ db, user, input }) {
           await db.todos.create(user.id, input.title);
+          changed(user);
           // Post/Redirect/Get. With JavaScript, the app renders /todos right
           // away and the client morphs the page: no second request.
           return redirect('/todos');
@@ -138,6 +155,7 @@ export function createTodoApp({ db, secret }) {
         async action({ db, user, params }) {
           const todo = (await db.todos.get(user.id, params.id)) ?? notFound();
           await db.todos.update(todo, { done: !todo.done });
+          changed(user);
           // Targeted partials: only what changed. Without JavaScript the app
           // turns this into a redirect back to the page.
           return [
@@ -153,6 +171,7 @@ export function createTodoApp({ db, secret }) {
         async action({ db, user, params }) {
           const todo = (await db.todos.get(user.id, params.id)) ?? notFound();
           await db.todos.remove(todo);
+          changed(user);
           return [
             partial(`todo-${todo.id}`, null, { swap: 'remove' }),
             partial('todo-count', TodoCount(await db.todos.list(user.id))),

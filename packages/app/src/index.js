@@ -4,7 +4,7 @@
  * An app is an object, a route is an object, everything else is a function:
  *
  *   createApp({ layout, middleware, context, error, onError, routes: [
- *     { path, params, middleware, load, view, input, action, meta },
+ *     { path, params, middleware, load, view, input, action, events, meta },
  *   ] })
  *
  * See packages/app/README.md.
@@ -18,6 +18,7 @@ export {
   TITLE_HEADER,
 } from './app.js';
 export { validateManifest, manifestSchema } from './manifest.js';
+export { channel, DEFER_SCRIPT_HASH } from './stream.js';
 export {
   redirect,
   json,

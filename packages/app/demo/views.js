@@ -155,6 +155,7 @@ export const TodoCount = (todos) => {
 
 export const TodosPage = ({ data, form }) => ({
   section: {
+    'data-coherent-events': '/todos',
     children: [
       { h1: { text: 'My todos' } },
       {

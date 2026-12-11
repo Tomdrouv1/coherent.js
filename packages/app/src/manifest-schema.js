@@ -38,7 +38,7 @@ export const manifestSchema = {
           },
           methods: {
             description:
-              'GET when the route has a view or a load, POST when it has an action.',
+              'GET when the route has a view, a load or events, POST when it has an action.',
             type: 'array',
             minItems: 1,
             maxItems: 2,
@@ -55,6 +55,11 @@ export const manifestSchema = {
             description:
               'JSON Schema of the submitted form or JSON body. Needs POST.',
             type: 'object',
+          },
+          events: {
+            description:
+              'The route streams server-sent events on GET (text/event-stream). Needs GET.',
+            const: true,
           },
           meta: {
             description: 'Free JSON. title is the page title.',

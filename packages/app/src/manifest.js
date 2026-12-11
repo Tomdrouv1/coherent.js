@@ -13,7 +13,8 @@ export { manifestSchema };
  * Check a manifest against the schema, then against the rules createApp()
  * enforces that a schema cannot express: unique paths, valid and unique
  * `:name` parameters, params that only describe parameters the path has, and
- * input only on routes that accept POST.
+ * input only on routes that accept POST, events only on routes that accept
+ * GET.
  *
  * @param {unknown} manifest
  * @returns {{ valid: boolean, errors: Array<{ path: string, message: string }> }}
@@ -73,6 +74,12 @@ export function validateManifest(manifest) {
       errors.push({
         path: `${at}.input`,
         message: 'input needs POST (a route with an action)',
+      });
+    }
+    if (route.events && !route.methods.includes('GET')) {
+      errors.push({
+        path: `${at}.events`,
+        message: 'events needs GET',
       });
     }
   });

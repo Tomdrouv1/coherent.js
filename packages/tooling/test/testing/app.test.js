@@ -87,4 +87,18 @@ describe('createAppClient()', () => {
   it('needs an app with fetch()', () => {
     expect(() => createAppClient({})).toThrow(/expected an app/);
   });
+
+  it('leaves an endless body unread with stream', async () => {
+    const app = {
+      fetch: async () =>
+        new Response(new ReadableStream({ start() {} }), {
+          headers: { 'content-type': 'text/event-stream' },
+        }),
+    };
+    const { text, response } = await createAppClient(app).get('/live', {
+      stream: true,
+    });
+    expect(text).toBeUndefined();
+    await response.body.cancel();
+  });
 });
