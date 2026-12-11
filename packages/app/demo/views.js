@@ -3,7 +3,7 @@
  * functions render the full page and the partials.
  */
 
-export const Layout = ({ user, title, children }) => ({
+export const Layout = ({ user, title, children, base = '' }) => ({
   html: {
     lang: 'en',
     children: [
@@ -16,7 +16,7 @@ export const Layout = ({ user, title, children }) => ({
             {
               script: {
                 type: 'module',
-                html: "import { enablePartials } from '/coherent-partial.js'; enablePartials();",
+                html: `import { enablePartials } from '${base}/coherent-partial.js'; enablePartials();`,
               },
             },
           ],
@@ -33,7 +33,7 @@ export const Layout = ({ user, title, children }) => ({
                     ? {
                         form: {
                           method: 'post',
-                          action: '/logout',
+                          action: `${base}/logout`,
                           'data-coherent-partial': true,
                           children: [
                             { span: { text: user.email } },
@@ -44,8 +44,8 @@ export const Layout = ({ user, title, children }) => ({
                     : {
                         nav: {
                           children: [
-                            link('/login', 'Log in'),
-                            link('/register', 'Sign up'),
+                            link(`${base}/login`, 'Log in'),
+                            link(`${base}/register`, 'Sign up'),
                           ],
                         },
                       },
@@ -121,14 +121,14 @@ export const CredentialsPage = ({ form, title, action, submit, next }) => ({
   },
 });
 
-export const TodoItem = (todo) => ({
+export const TodoItem = (todo, base = '') => ({
   li: {
     id: `todo-${todo.id}`,
     className: todo.done ? 'done' : undefined,
     children: [
       {
         button: {
-          'data-coherent-post': `/todos/${todo.id}/toggle`,
+          'data-coherent-post': `${base}/todos/${todo.id}/toggle`,
           'aria-label': todo.done ? 'Mark as not done' : 'Mark as done',
           text: todo.done ? '☑' : '☐',
         },
@@ -137,7 +137,7 @@ export const TodoItem = (todo) => ({
       {
         form: {
           method: 'post',
-          action: `/todos/${todo.id}/delete`,
+          action: `${base}/todos/${todo.id}/delete`,
           'data-coherent-partial': true,
           children: [
             { button: { 'aria-label': `Delete ${todo.title}`, text: '✕' } },
@@ -153,16 +153,16 @@ export const TodoCount = (todos) => {
   return { p: { id: 'todo-count', text: `${left} left of ${todos.length}` } };
 };
 
-export const TodosPage = ({ data, form }) => ({
+export const TodosPage = ({ data, form, base = '' }) => ({
   section: {
-    'data-coherent-events': '/todos',
+    'data-coherent-events': `${base}/todos`,
     children: [
       { h1: { text: 'My todos' } },
       {
         form: {
           id: 'new-todo',
           method: 'post',
-          action: '/todos',
+          action: `${base}/todos`,
           'data-coherent-partial': true,
           'data-coherent-reset': true,
           children: [
@@ -176,18 +176,23 @@ export const TodosPage = ({ data, form }) => ({
           ],
         },
       },
-      { ul: { id: 'todos', children: data.todos.map(TodoItem) } },
+      {
+        ul: {
+          id: 'todos',
+          children: data.todos.map((todo) => TodoItem(todo, base)),
+        },
+      },
       TodoCount(data.todos),
     ],
   },
 });
 
-export const ErrorPage = ({ error }) => ({
+export const ErrorPage = ({ error, base = '' }) => ({
   section: {
     children: [
       { h1: { text: `Error ${error.status}` } },
       { p: { text: error.message } },
-      link('/', 'Back home'),
+      link(`${base}/`, 'Back home'),
     ],
   },
 });

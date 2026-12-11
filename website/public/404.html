@@ -8,6 +8,11 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/styles.css">
   <script src="/theme-init.js"></script>
+  <script>
+    // A demo page opened before its service worker runs (first visit, hard
+    // reload): start the demo instead of showing a 404.
+    if (location.pathname.startsWith('/demo/')) location.replace('/demo/');
+  </script>
 </head>
 <body>
   <main style="min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1rem; padding: 2rem;">

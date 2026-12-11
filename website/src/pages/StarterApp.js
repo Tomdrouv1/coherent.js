@@ -229,7 +229,7 @@ hydrate(Counter, document.querySelector('.counter'), { initialState: { count: 0 
                 className: 'starter-section',
                 children: [
                   { h2: { text: 'Ready to Start?', className: 'starter-section-title' } },
-                  { p: { text: 'Get the starter app and build your first Coherent.js application in minutes. For a full app with routes, forms, accounts and live updates, see the todo demo of @coherent.js/app.', className: 'starter-code-intro' } },
+                  { p: { text: 'Get the starter app and build your first Coherent.js application in minutes. For a full app with routes, forms, accounts and live updates, try the live todo demo of @coherent.js/app: it runs right in your browser.', className: 'starter-code-intro' } },
                   {
                     div: {
                       className: 'starter-cta-buttons',
@@ -244,10 +244,9 @@ hydrate(Counter, document.querySelector('.counter'), { initialState: { count: 0 
                         },
                         {
                           a: {
-                            href: 'https://github.com/Tomdrouv1/coherent.js/tree/main/packages/app/demo',
-                            target: '_blank',
+                            href: '/demo/',
                             className: 'button secondary',
-                            text: 'Todo App Demo'
+                            text: 'Try the Todo App Live'
                           }
                         },
                         {

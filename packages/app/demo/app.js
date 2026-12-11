@@ -42,44 +42,66 @@ const todoId = {
 };
 
 /** Only same-site paths in ?next=, never //evil.example or https://… */
-const safeNext = (url) => {
+const safeNext = (url, fallback) => {
   const next = url.searchParams.get('next');
   return next && next.startsWith('/') && !next.startsWith('//')
     ? next
-    : '/todos';
+    : fallback;
 };
 
-export function createTodoApp({ db, secret }) {
-  const signedIn = requireUser();
+/**
+ * @param {object} options
+ * @param {string} [options.base] - path prefix the app is mounted under
+ *   ('/demo' on the website, where it runs in a service worker); '' at the root
+ * @param {object} [options.store] - session store (default: in memory)
+ * @param {Function[]} [options.middleware] - run before the session; the
+ *   website's service worker keeps the session cookie with one
+ */
+export function createTodoApp({
+  db,
+  secret,
+  base = '',
+  store,
+  middleware = [],
+}) {
+  const to = (path) => base + path;
+  const signedIn = requireUser({ loginPath: to('/login') });
   // Every change to a user's list, so their other tabs follow it live.
   const changes = channel();
   const changed = (user) => changes.publish(user.id);
   const listPartials = (todos) => [
-    partial('todos', todos.map(TodoItem), { swap: 'inner' }),
+    partial(
+      'todos',
+      todos.map((todo) => TodoItem(todo, base)),
+      {
+        swap: 'inner',
+      }
+    ),
     partial('todo-count', TodoCount(todos)),
   ];
 
   return createApp({
-    context: () => ({ db }),
+    context: () => ({ db, base }),
     middleware: [
-      session({ secret }),
+      ...middleware,
+      session({ secret, store }),
       auth({ findUser: (id) => db.users.findById(id) }),
     ],
     layout: Layout,
     error: ErrorPage,
     routes: [
       {
-        path: '/',
-        load: ({ user }) => redirect(user ? '/todos' : '/login'),
+        path: to('/'),
+        load: ({ user }) => redirect(to(user ? '/todos' : '/login')),
       },
       {
-        path: '/register',
+        path: to('/register'),
         meta: { title: 'Sign up' },
         view: ({ form }) =>
           CredentialsPage({
             form,
             title: 'Sign up',
-            action: '/register',
+            action: to('/register'),
             submit: 'Create account',
           }),
         input: credentials,
@@ -90,17 +112,17 @@ export function createTodoApp({ db, secret }) {
               errors: { email: 'This email is already registered' },
             });
           login(user);
-          return redirect('/todos');
+          return redirect(to('/todos'));
         },
       },
       {
-        path: '/login',
+        path: to('/login'),
         meta: { title: 'Log in' },
         view: ({ form, url }) =>
           CredentialsPage({
             form,
             title: 'Log in',
-            action: '/login',
+            action: to('/login'),
             submit: 'Log in',
             next: url.searchParams.get('next'),
           }),
@@ -109,18 +131,18 @@ export function createTodoApp({ db, secret }) {
           const user = await db.users.verify(input);
           if (!user) return fail(400, { message: 'Wrong email or password' });
           login(user);
-          return redirect(safeNext(url));
+          return redirect(safeNext(url, to('/todos')));
         },
       },
       {
-        path: '/logout',
+        path: to('/logout'),
         action({ logout }) {
           logout();
-          return redirect('/login');
+          return redirect(to('/login'));
         },
       },
       {
-        path: '/todos',
+        path: to('/todos'),
         meta: { title: 'My todos' },
         middleware: [signedIn],
         load: async ({ db, user }) => ({ todos: await db.todos.list(user.id) }),
@@ -145,11 +167,11 @@ export function createTodoApp({ db, secret }) {
           changed(user);
           // Post/Redirect/Get. With JavaScript, the app renders /todos right
           // away and the client morphs the page: no second request.
-          return redirect('/todos');
+          return redirect(to('/todos'));
         },
       },
       {
-        path: '/todos/:id/toggle',
+        path: to('/todos/:id/toggle'),
         params: todoId,
         middleware: [signedIn],
         async action({ db, user, params }) {
@@ -159,13 +181,13 @@ export function createTodoApp({ db, secret }) {
           // Targeted partials: only what changed. Without JavaScript the app
           // turns this into a redirect back to the page.
           return [
-            partial(`todo-${todo.id}`, TodoItem(todo)),
+            partial(`todo-${todo.id}`, TodoItem(todo, base)),
             partial('todo-count', TodoCount(await db.todos.list(user.id))),
           ];
         },
       },
       {
-        path: '/todos/:id/delete',
+        path: to('/todos/:id/delete'),
         params: todoId,
         middleware: [signedIn],
         async action({ db, user, params }) {

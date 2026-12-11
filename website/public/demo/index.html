@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live demo | Coherent.js</title>
+  <style>
+    body{font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem}
+    code{background:#f3f3f3;padding:.1rem .3rem;border-radius:3px}
+  </style>
+</head>
+<body>
+  <h1>Coherent.js live demo</h1>
+  <p id="status">Starting the demo…</p>
+  <p>This is <a href="https://github.com/Tomdrouv1/coherent.js/tree/main/packages/app/demo">the todo app of <code>@coherent.js/app</code></a>: sign up, add todos, open a second tab and watch it follow. This site has no server, so the app's own <code>app.fetch()</code> answers in a service worker in your browser, and your data stays in this browser.</p>
+  <p><a href="/">Back to coherentjs.dev</a></p>
+  <script>
+    const status = document.getElementById('status');
+    if (!('serviceWorker' in navigator)) {
+      status.textContent = 'This browser cannot run the demo: it needs service workers.';
+    } else {
+      navigator.serviceWorker
+        .register('/demo-sw.js', { scope: '/demo/' })
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => {
+          if (navigator.serviceWorker.controller) {
+            location.replace('/demo/');
+          } else if (!sessionStorage.getItem('coherent-demo-reloaded')) {
+            sessionStorage.setItem('coherent-demo-reloaded', '1');
+            location.reload();
+          } else {
+            status.innerHTML = 'The demo is ready: <a href="/demo/">open it</a>.';
+          }
+        })
+        .catch((error) => {
+          status.textContent = 'The demo could not start: ' + error.message;
+        });
+    }
+  </script>
+</body>
+</html>
