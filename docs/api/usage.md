@@ -202,7 +202,7 @@ An invalid body is answered with 400:
 }
 ```
 
-Supported keywords include `type` (also `integer`, `email`, `url`, `uuid`, `phone`, `credit-card`, `date`, and type arrays), `required`, `enum`, `const`, `pattern`, `minLength`/`maxLength`, `minimum`/`maximum`/`exclusiveMinimum`/`exclusiveMaximum`, `min`/`max`, `items`, `minItems`/`maxItems`, nested `properties`, `additionalProperties`, `nullable`, `format`, `custom`, `message`, `trim`, `transform` and `default`. Options: `abortEarly`, `stripUnknown`, `allowUnknown`, `coerceTypes`.
+Supported keywords include `type` (also `integer`, `email`, `url`, `uuid`, `phone`, `credit-card`, `date`, and type arrays), `required`, `enum`, `const`, `pattern`, `minLength`/`maxLength`, `minimum`/`maximum`/`exclusiveMinimum`/`exclusiveMaximum`, `min`/`max`, `items`, `minItems`/`maxItems`, nested `properties`, `additionalProperties`, `minProperties`/`maxProperties`, `propertyNames`, `anyOf`/`oneOf`/`allOf`, local `$ref` (`#/$defs/...`, recursive; remote references throw), `nullable`, `format`, `custom`, `message`, `trim`, `transform` and `default`. Options: `abortEarly`, `stripUnknown`, `allowUnknown`, `coerceTypes`.
 
 ### Query and Parameter Validation
 

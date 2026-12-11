@@ -15,7 +15,9 @@
  * format, minLength/maxLength, minimum/maximum, exclusiveMinimum/
  * exclusiveMaximum, min/max (value for numbers, length for strings and
  * arrays), minItems/maxItems, items, properties, additionalProperties,
- * minProperties/maxProperties, custom, message, trim, transform and default.
+ * minProperties/maxProperties, propertyNames, anyOf/oneOf/allOf, local $ref
+ * (`#`, `#/$defs/...`, any JSON pointer into the schema), custom, message,
+ * trim, transform and default.
  *
  * A keyword the validator does not know is ignored, as JSON Schema does for
  * annotations.
@@ -181,6 +183,13 @@ const RULE_KEYWORDS = {
   items: (v) => isPlainObject(v),
   properties: (v) => isPlainObject(v) && Object.values(v).every(isPlainObject),
   additionalProperties: (v) => typeof v === 'boolean' || isPlainObject(v),
+  propertyNames: (v) => isPlainObject(v),
+  anyOf: (v) => Array.isArray(v) && v.every(isPlainObject),
+  oneOf: (v) => Array.isArray(v) && v.every(isPlainObject),
+  allOf: (v) => Array.isArray(v) && v.every(isPlainObject),
+  $ref: (v) => typeof v === 'string',
+  $defs: (v) => isPlainObject(v),
+  definitions: (v) => isPlainObject(v),
   custom: (v) => typeof v === 'function',
   transform: (v) => typeof v === 'function',
   message: (v) => typeof v === 'string',
@@ -219,11 +228,17 @@ function isRule(node) {
 
 /**
  * Normalise a schema node to a rule. A non-empty nested field map becomes an
- * object rule whose properties are its fields; `{}` accepts anything.
+ * object rule whose properties are its fields; `{}` and a node holding only
+ * annotations (description, title, examples...) accept anything.
  * @private
  */
 function toRule(node) {
   if (isRule(node)) return node;
+  // Only annotations (`{ description: '...' }`): JSON Schema accepts anything.
+  // A field map's entries are objects, so this can't be one.
+  if (isPlainObject(node) && !Object.values(node).some(isPlainObject)) {
+    return {};
+  }
   if (isPlainObject(node) && Object.keys(node).length > 0) {
     return { type: 'object', properties: node };
   }
@@ -342,6 +357,145 @@ function matchesType(type, value) {
 }
 
 /**
+ * Resolve a local `$ref` (`#` or a JSON pointer such as `#/$defs/Node`)
+ * against the schema passed to the validator. Remote references are not
+ * fetched: a validator that skipped them would accept anything.
+ * @private
+ */
+function resolveRef(ref, ctx) {
+  if (ref !== '#' && !ref.startsWith('#/')) {
+    throw new Error(
+      `Unsupported $ref "${ref}": only local references (#/...) are resolved`
+    );
+  }
+  let target = ctx.schemaRoot;
+  if (ref !== '#') {
+    for (const raw of ref.slice(2).split('/')) {
+      const part = decodeURIComponent(raw)
+        .replace(/~1/g, '/')
+        .replace(/~0/g, '~');
+      target =
+        target !== null &&
+        typeof target === 'object' &&
+        Object.hasOwn(target, part)
+          ? target[part]
+          : undefined;
+    }
+  }
+  if (!isPlainObject(target) && typeof target !== 'boolean') {
+    throw new Error(`Cannot resolve $ref "${ref}"`);
+  }
+  return target;
+}
+
+/** The rule of the `false` schema: nothing matches. @private */
+const NEVER = Object.freeze({});
+
+/** A schema (object or boolean) as a rule. @private */
+function schemaRule(node) {
+  if (node === true) return {};
+  if (node === false) return NEVER;
+  return toRule(node);
+}
+
+/**
+ * Run `rule` on `value` with its own error list, sharing everything else.
+ * @private
+ */
+function trial(rule, value, field, ctx) {
+  const sub = { ...ctx, errors: [], abort: false };
+  const output = validateNode(schemaRule(rule), value, field, sub);
+  return { output, errors: sub.errors };
+}
+
+/** Errors that say a branch is the wrong shape altogether. @private */
+const SHAPE_RULES = new Set([
+  'type',
+  'const',
+  'enum',
+  'anyOf',
+  'oneOf',
+  'false',
+]);
+
+/**
+ * The failed branch worth reporting: one whose shape matched at `field`
+ * (no type, const, enum or nested-branch failure there), with the fewest
+ * errors.
+ * @private
+ */
+function closestBranch(trials, field) {
+  let best;
+  for (const candidate of trials) {
+    const typeMismatch = candidate.errors.some(
+      (error) => error.field === field && SHAPE_RULES.has(error.rule)
+    );
+    if (typeMismatch) continue;
+    if (!best || candidate.errors.length < best.errors.length) best = candidate;
+  }
+  return best;
+}
+
+/**
+ * anyOf / oneOf / allOf, then `$ref`. Returns the value as the matching
+ * branch left it (defaults, coercion, stripped keys).
+ * @private
+ */
+function validateCombinators(rule, value, field, ctx, fail) {
+  if (typeof rule.$ref === 'string') {
+    // A reference that loops back to itself without reading any deeper into
+    // the data would never end.
+    const key = `${field}\u0000${rule.$ref}`;
+    if (ctx.refs.has(key)) {
+      throw new Error(`$ref "${rule.$ref}" refers to itself at "${field}"`);
+    }
+    ctx.refs.add(key);
+    try {
+      value = validateNode(
+        schemaRule(resolveRef(rule.$ref, ctx)),
+        value,
+        field,
+        ctx
+      );
+    } finally {
+      ctx.refs.delete(key);
+    }
+  }
+
+  if (Array.isArray(rule.allOf)) {
+    for (const branch of rule.allOf) {
+      value = validateNode(schemaRule(branch), value, field, ctx);
+    }
+  }
+
+  for (const keyword of ['anyOf', 'oneOf']) {
+    if (!Array.isArray(rule[keyword])) continue;
+    const trials = rule[keyword].map((branch) =>
+      trial(branch, value, field, ctx)
+    );
+    const passed = trials.filter((t) => t.errors.length === 0);
+    if (keyword === 'oneOf' && passed.length > 1) {
+      fail(
+        'oneOf',
+        `Matches ${passed.length} of the allowed shapes, expected exactly one`
+      );
+    } else if (passed.length > 0) {
+      value = passed[0].output;
+    } else {
+      const closest = closestBranch(trials, field);
+      if (closest) ctx.errors.push(...closest.errors);
+      else
+        fail(
+          keyword,
+          `Does not match any of the ${trials.length} allowed shapes`
+        );
+    }
+  }
+
+  return value;
+}
+
+/**
  * Validate `value` against `rule`, pushing errors onto `ctx.errors`.
  *
  * @private
@@ -355,6 +509,21 @@ function validateNode(rule, value, field, ctx) {
   };
 
   if (ctx.abort && errors.length > 0) return value;
+
+  if (rule === NEVER) {
+    fail('false', 'No value is allowed here');
+    return value;
+  }
+
+  if (
+    rule.$ref !== undefined ||
+    rule.anyOf !== undefined ||
+    rule.oneOf !== undefined ||
+    rule.allOf !== undefined
+  ) {
+    value = validateCombinators(rule, value, field, ctx, fail);
+    if (ctx.abort && errors.length > 0) return value;
+  }
 
   const types = typesOf(rule);
 
@@ -583,6 +752,24 @@ function validateObject(rule, value, field, ctx, fail) {
     );
   }
 
+  if (isPlainObject(rule.propertyNames)) {
+    for (const name of Object.keys(value)) {
+      const { errors } = trial(
+        rule.propertyNames,
+        name,
+        joinPath(field, name),
+        ctx
+      );
+      if (errors.length > 0) {
+        ctx.errors.push({
+          field: joinPath(field, name),
+          message: `Invalid property name '${name}': ${errors[0].message}`,
+          rule: 'propertyNames',
+        });
+      }
+    }
+  }
+
   const count = Object.keys(value).length;
   if (typeof rule.minProperties === 'number' && count < rule.minProperties) {
     fail(
@@ -610,6 +797,8 @@ function createContext(data, options = {}) {
     allowUnknown: options.allowUnknown,
     coerceTypes: options.coerceTypes === true,
     context: options.context,
+    schemaRoot: options.schemaRoot,
+    refs: new Set(),
   };
 }
 
@@ -622,7 +811,7 @@ function createContext(data, options = {}) {
  *   Validation result; `data` carries defaults, trimming, transforms and coercion
  */
 function validateAgainstSchema(schema, data, options = {}) {
-  const ctx = createContext(data, options);
+  const ctx = createContext(data, { ...options, schemaRoot: schema ?? {} });
   const output = validateNode(toRule(schema ?? {}), data, '', ctx);
   const errors = ctx.abort ? ctx.errors.slice(0, 1) : ctx.errors;
 
@@ -643,7 +832,7 @@ function validateAgainstSchema(schema, data, options = {}) {
  *   Validation result with valid and errors properties
  */
 function validateField(schema, value, fieldName, data) {
-  const ctx = createContext(data);
+  const ctx = createContext(data, { schemaRoot: schema ?? {} });
   const output = validateNode(toRule(schema ?? {}), value, fieldName, ctx);
   return { valid: ctx.errors.length === 0, errors: ctx.errors, value: output };
 }
