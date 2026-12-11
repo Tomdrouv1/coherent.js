@@ -1,7 +1,6 @@
 ---
 '@coherent.js/app': minor
 '@coherent.js/client': minor
-'@coherent.js/tooling': minor
 ---
 
 New package `@coherent.js/app`: an application is one object and a route is an object `{ path, params, middleware, load, view, input, action, meta }`. The app answers Web-standard `app.fetch(Request)`; `@coherent.js/app/node` runs it on node:http (`serve`) or mounts it in Express, Koa or Fastify (`toNodeHandler`, which hands unmatched paths to `next()`).
@@ -14,4 +13,4 @@ New package `@coherent.js/app`: an application is one object and a route is an o
 
 `@coherent.js/client/partial`: applies 422 responses (a form sent back with its errors), updates the address bar from `Coherent-Location`, navigates on `Coherent-Redirect`, and sets `document.title` from `Coherent-Title`.
 
-`@coherent.js/tooling/testing`: `createAppClient(app)`, a small cookie-keeping browser that calls `app.fetch()` and sends `Origin` on posts like a real one.
+`@coherent.js/app/testing`: `createAppClient(app)`, a small cookie-keeping browser that calls `app.fetch()` and sends `Origin` on posts like a real one.

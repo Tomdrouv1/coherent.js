@@ -1,6 +1,7 @@
 {
   "name": "@coherent.js/cli",
   "version": "2.2.0",
+  "private": true,
   "description": "Command-line interface for Coherent.js projects",
   "type": "module",
   "main": "dist/index.js",
@@ -76,10 +77,6 @@
   "homepage": "https://github.com/Tomdrouv1/coherent.js",
   "bugs": {
     "url": "https://github.com/Tomdrouv1/coherent.js/issues"
-  },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
   },
   "sideEffects": false
 }

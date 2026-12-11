@@ -1,10 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-  render,
-  renderToStream,
-  createErrorBoundary,
-  createAsyncErrorBoundary,
-} from '../src/index.js';
+import { render, renderToStream, createErrorBoundary } from '../src/index.js';
+import { createAsyncErrorBoundary } from '../src/components/error-boundary.js';
 
 const Boom = () => {
   throw new Error('database unavailable');

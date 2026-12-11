@@ -51,3 +51,6 @@ postgresAdapter
 
 == ./redis ==
 redisAdapter
+
+== ./testing ==
+createAppClient

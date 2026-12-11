@@ -1,7 +1,6 @@
 ---
 '@coherent.js/app': minor
 '@coherent.js/client': minor
-'@coherent.js/tooling': minor
 ---
 
 `@coherent.js/app`: responses that keep going after the first byte.
@@ -13,4 +12,4 @@
 
 `@coherent.js/client/partial`: `data-coherent-events="/url"` opens an EventSource and applies its `partial` events; it closes when the element leaves the page.
 
-`@coherent.js/tooling/testing`: `createAppClient` takes `stream: true` to leave an endless body unread.
+`@coherent.js/app/testing`: `createAppClient` takes `stream: true` to leave an endless body unread.

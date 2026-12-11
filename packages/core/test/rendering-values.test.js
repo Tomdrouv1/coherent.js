@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-  render,
-  memoize,
-  ComponentCache,
-  performanceMonitor,
-} from '../src/index.js';
+import { render } from '../src/index.js';
+import { performanceMonitor } from '../src/performance/monitor.js';
 import { renderWithTiming } from '../src/rendering/html-renderer.js';
 
 describe('rendering values', () => {
@@ -125,12 +121,5 @@ describe('monitoring and timers', () => {
     const { html, timing } = renderWithTiming({ p: { text: 'x' } });
     expect(html).toBe('<p>x</p>');
     expect(typeof timing.total).toBe('number');
-  });
-
-  it('memoize does not keep the process alive', () => {
-    const cache = new ComponentCache();
-    expect(cache.cleanupTimer.hasRef()).toBe(false);
-    cache.destroy?.();
-    expect(typeof memoize).toBe('function');
   });
 });

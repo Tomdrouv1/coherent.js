@@ -1,6 +1,7 @@
 {
   "name": "@coherent.js/api",
   "version": "2.2.0",
+  "private": true,
   "description": "API framework for Coherent.js (REST/RPC/GraphQL).",
   "type": "module",
   "main": "dist/index.js",
@@ -60,10 +61,6 @@
   },
   "devDependencies": {
     "@coherent.js/state": "workspace:*"
-  },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
   },
   "sideEffects": false
 }

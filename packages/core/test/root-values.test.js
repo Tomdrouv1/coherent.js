@@ -8,7 +8,6 @@ import {
   render,
   renderToStream,
   dangerouslySetInnerContent,
-  lazy,
 } from '../src/index.js';
 
 async function stream(tree) {
@@ -30,10 +29,6 @@ describe('root values', () => {
     expect(render(marker)).toBe('<b>x</b>');
     expect(render([marker, { p: 'a' }])).toBe('<b>x</b><p>a</p>');
     expect(await stream(marker)).toBe('<b>x</b>');
-  });
-
-  it('renders a lazy() value', () => {
-    expect(render(lazy(() => ({ p: 'lazy' })))).toBe('<p>lazy</p>');
   });
 
   it('still rejects what renders nowhere', () => {

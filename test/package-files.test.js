@@ -24,9 +24,13 @@ const published = readdirSync(packagesDir, { withFileTypes: true })
   );
 
 describe('published package files', () => {
-  it('finds the public packages', () => {
-    // @coherent.js/database is gone in 3.0.
-    expect(published.length).toBeGreaterThanOrEqual(11);
+  it('publishes exactly the three 3.0 packages', () => {
+    // Every other workspace package is private: 3.0 ships core, app and client.
+    expect(published.map(({ manifest }) => manifest.name).sort()).toEqual([
+      '@coherent.js/app',
+      '@coherent.js/client',
+      '@coherent.js/core',
+    ]);
   });
 
   for (const { dir, manifest } of published) {

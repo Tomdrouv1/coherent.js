@@ -7,7 +7,7 @@ import {
   renderWithTemplate,
   renderComponentFactory,
   isCoherentComponent,
-} from '../src/utils/render-utils.js';
+} from '../src/shared/render-utils.js';
 
 describe('renderWithTemplate', () => {
   it('inserts the rendered component at {{content}}', () => {

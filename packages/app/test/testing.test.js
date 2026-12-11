@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createAppClient } from '../../src/testing/app.js';
+import { createAppClient } from '../src/testing.js';
 
 /** A minimal app: echoes what it received and manages one cookie. */
 const app = {

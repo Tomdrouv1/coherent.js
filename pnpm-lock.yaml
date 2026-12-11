@@ -317,9 +317,6 @@ importers:
       '@coherent.js/client':
         specifier: workspace:*
         version: link:../client
-      '@coherent.js/tooling':
-        specifier: workspace:*
-        version: link:../tooling
 
   packages/cli:
     dependencies:

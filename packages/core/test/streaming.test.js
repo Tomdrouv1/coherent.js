@@ -52,19 +52,6 @@ describe('Streaming Rendering', () => {
     expect(chunks.join('')).toBe('<div><div><span>Deep</span></div></div>');
   });
 
-  it('handles withState components in stream', async () => {
-    const { withState } = await import('../src/components/component-system.js');
-    const Counter = withState({ count: 10 })(({ state }) => ({
-      div: { text: `Count: ${state.count}` },
-    }));
-
-    const chunks = [];
-    for await (const chunk of renderToStream(Counter)) {
-      chunks.push(chunk);
-    }
-    expect(chunks.join('')).toBe('<div>Count: 10</div>');
-  });
-
   it('handles function components with context in stream', async () => {
     // Simulated context-aware component that returns content
     const ContextProvider = () => {
