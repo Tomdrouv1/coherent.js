@@ -127,14 +127,24 @@ Without JavaScript the same routes serve full pages and real redirects.
 
 The page is sent at once with the fallback in a placeholder. Each deferred
 part follows in the same response as soon as it settles, in the order they
-settle, as a partial and a small inline script that moves it into place. It
-works without `@coherent.js/client`, and on partial navigations the client
-applies the parts itself. A part that fails is reported to `onError` and
-renders its `error` option, or nothing: one slow service never breaks the
-page.
+settle, as a `<template for>`: the browser puts it in place by itself, with
+no JavaScript, using declarative partial updates (HTML standard, Chromium
+150+; WebKit and Mozilla support the proposal). Other browsers run a small
+constant inline script sent after each part, and on partial navigations
+`@coherent.js/client` applies the parts. A part that fails is reported to
+`onError` and renders its `error` option, or nothing: one slow service never
+breaks the page.
 
-- Without JavaScript in the browser the fallback stays: defer secondary
-  content, not the content the page is for.
+- Crawlers wait: search engines, link previews and AI crawlers (`isCrawler`,
+  by user agent; pass `createApp({ isCrawler })` to decide yourself) get the
+  page with every deferred part in place, so what they index is the content
+  and never a fallback. The view runs again with the settled values, which
+  is why `ctx.defer()` takes promises created in `load`: a promise created in
+  the view is a new one on every run, and after three runs it is streamed
+  as usual.
+- Without JavaScript in a browser that lacks `<template for>` (Firefox and
+  Safari today), the fallback stays: defer secondary content, not the
+  content the page is for.
 - The inline script is constant, so a Content-Security-Policy can allow it by
   hash: `script-src 'self' ${DEFER_SCRIPT_HASH}`.
 - A promise created in `load` and left alone while `load` awaits something
@@ -288,9 +298,10 @@ answers single messages.
 The server has no dependency. It speaks the stateless 2026-07-28 protocol
 (`server/discover`, per-request `_meta`) and the `initialize` handshake of
 2024-11-05 to 2025-11-25, which most clients still use; it was checked with
-the official TypeScript SDK client. `render_view` checks the one-tag-per-
-element rule and what untrusted rendering refuses, not the whole node
-schema: generate trees against `get_schemas().node` for that.
+the official TypeScript SDK client. `render_view` checks a tree against the
+whole node schema (`get_schemas().node`) and then renders it in untrusted
+mode, so a tree it accepts is one a schema-constrained model could have
+produced and one that renders safely.
 
 ## Testing
 

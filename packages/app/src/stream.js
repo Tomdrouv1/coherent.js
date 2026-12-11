@@ -17,26 +17,42 @@
  *   }
  */
 
-import { render, partial } from '@coherent.js/core';
+import { render, partial, dangerouslySetInnerContent } from '@coherent.js/core';
 
 /** Prefix of the ids of the placeholders ctx.defer() renders. */
 export const DEFER_PREFIX = 'coherent-defer-';
 
 /**
- * Runs once after each deferred <template> of a full page load: moves the
- * template's content into its placeholder, so deferred content shows without
- * @coherent.js/client. Constant text, so a Content-Security-Policy can allow
- * it by hash (DEFER_SCRIPT_HASH) instead of 'unsafe-inline'.
+ * Runs after each deferred `<template for>` of a full page load, for browsers
+ * that don't apply `<template for>` themselves (declarative partial updates,
+ * native in Chromium since 150): moves the template's content into its
+ * placeholder. Where the browser patched the page already, the template is
+ * gone and the script only removes itself. Constant text, so a
+ * Content-Security-Policy can allow it by hash (DEFER_SCRIPT_HASH) instead of
+ * 'unsafe-inline'.
  */
 export const DEFER_SCRIPT =
-  '{const s=document.currentScript,t=s.previousElementSibling,e=document.getElementById(t.dataset.coherentTarget);if(e)e.replaceChildren(t.content);t.remove();s.remove()}';
+  "{const s=document.currentScript,t=s.previousElementSibling;if(t&&t.localName==='template'&&t.hasAttribute('for')){const e=document.getElementById(t.getAttribute('for'));if(e)e.replaceChildren(t.content);t.remove()}s.remove()}";
 
 /** CSP source for DEFER_SCRIPT: `script-src 'self' ${DEFER_SCRIPT_HASH}`. */
 export const DEFER_SCRIPT_HASH =
-  "'sha256-RT7xivl0312+sBEiG2aTtOMWUsp3E+0FnGUmbQkhtAs='";
+  "'sha256-VjQj9OcrhpD9j2UBSGeNyHuc0iSnridU3Xw6MYKJY6c='";
 
 /** How often an idle event stream sends a comment, so proxies keep it open. */
 export const HEARTBEAT_MS = 15_000;
+
+/**
+ * User agents that get deferred parts in place, after waiting for them, so
+ * what they index is the content and not the fallbacks: search engines, link
+ * previews, AI crawlers, Lighthouse.
+ */
+export const CRAWLER_PATTERN =
+  /bot\b|crawl|spider|slurp|facebookexternalhit|embedly|lighthouse/i;
+
+/** The default of createApp({ isCrawler }). */
+export function isCrawler(request) {
+  return CRAWLER_PATTERN.test(request.headers.get('user-agent') ?? '');
+}
 
 const encoder = new TextEncoder();
 
@@ -47,8 +63,20 @@ const encoder = new TextEncoder();
 /**
  * Give `ctx` its defer() method. Deferred parts are collected while the view
  * runs and streamed after the page by deferredBody().
+ *
+ * A placeholder is an element (`tag`, div by default) with the deferred id,
+ * holding the fallback between `<?start>` and `<?end>` markers: a browser
+ * with declarative partial updates replaces the fallback when the matching
+ * `<template for>` arrives, without JavaScript; the partial client and
+ * DEFER_SCRIPT target the element by id.
+ *
+ * `resolved` maps a promise to its outcome once it is known: ctx.defer() then
+ * renders the part in place (crawlers, see waitForDeferred()).
+ *
+ * @param {object} ctx
+ * @param {{ report: (error: unknown) => void, resolved?: Map<unknown, object> }} options
  */
-export function enableDefer(ctx) {
+export function enableDefer(ctx, { report, resolved = new Map() }) {
   const deferred = [];
   ctx.defer = function defer(promise, view, options = {}) {
     if (typeof view !== 'function') {
@@ -58,15 +86,54 @@ export function enableDefer(ctx) {
     if (typeof tag !== 'string' || !/^[a-z][a-z0-9-]*$/.test(tag)) {
       throw new TypeError('ctx.defer(): tag must be an element name');
     }
+    const entry = { promise, view, error };
+    if (resolved.has(promise)) {
+      return deferredContent(entry, resolved.get(promise), report);
+    }
     const id = `${DEFER_PREFIX}${deferred.length + 1}`;
-    const settled = Promise.resolve(promise).then(
+    entry.id = id;
+    entry.settled = Promise.resolve(promise).then(
       (value) => ({ ok: true, value }),
       (reason) => ({ ok: false, reason })
     );
-    deferred.push({ id, settled, view, error });
-    return { [tag]: { id, 'aria-busy': 'true', children: fallback } };
+    deferred.push(entry);
+    return {
+      [tag]: {
+        id,
+        children: [
+          dangerouslySetInnerContent(`<?start name="${id}">`),
+          fallback,
+          dangerouslySetInnerContent('<?end>'),
+        ],
+      },
+    };
   };
-  return deferred;
+  return { deferred, resolved };
+}
+
+/**
+ * Render a view with every deferred part in place: run it, wait for what it
+ * deferred, run it again with those outcomes known, and so on for parts
+ * deferred inside deferred parts. Views are functions of ctx, so running one
+ * twice gives the same tree. A view that defers a new promise on every run
+ * stops after `maxPasses`; its remaining parts are streamed as usual.
+ *
+ * @param {() => unknown} run - runs the view
+ * @param {{ deferred: object[], resolved: Map<unknown, object> }} state
+ */
+export async function waitForDeferred(
+  run,
+  { deferred, resolved },
+  maxPasses = 3
+) {
+  let view = run();
+  for (let pass = 0; pass < maxPasses && deferred.length > 0; pass++) {
+    const outcomes = await Promise.all(deferred.map((entry) => entry.settled));
+    deferred.forEach((entry, i) => resolved.set(entry.promise, outcomes[i]));
+    deferred.length = 0;
+    view = run();
+  }
+  return view;
 }
 
 /**
@@ -89,9 +156,12 @@ export function markPromisesHandled(data) {
  * A deferred part that fails is reported and rendered with its `error`
  * option (nothing by default), so one slow service never breaks the page.
  *
+ * A full page load gets each part as `<template for="id">`, followed by
+ * DEFER_SCRIPT for browsers without declarative partial updates; a partial
+ * request gets partial() nodes, which the partial client applies.
+ *
  * @param {{ head: string, tail: string, deferred: object[], inline: boolean, report: (error: unknown) => void }} parts
- *   inline: add the script that applies each part (full page loads); the
- *   partial client applies them itself.
+ *   inline: full page load.
  */
 export function deferredBody({ head, tail, deferred, inline, report }) {
   async function* chunks() {
@@ -111,34 +181,32 @@ export function deferredBody({ head, tail, deferred, inline, report }) {
       if (pending.size === 0) break;
       const { index, entry, outcome } = await Promise.race(pending.values());
       pending.delete(index);
-      yield (
-        renderDeferred(entry, outcome, report) +
-        (inline ? `<script>${DEFER_SCRIPT}</script>` : '')
-      );
+      const content = deferredContent(entry, outcome, report);
+      yield inline
+        ? `${render({ template: { for: entry.id, children: content } })}<script>${DEFER_SCRIPT}</script>`
+        : render(partial(entry.id, content, { swap: 'inner' }));
     }
     yield tail;
   }
   return toByteStream(chunks());
 }
 
-function renderDeferred(entry, outcome, report) {
-  let content;
+/** What a deferred part shows: its view of the value, or its error view. */
+function deferredContent(entry, outcome, report) {
   try {
     if (!outcome.ok) throw outcome.reason;
-    content = entry.view(outcome.value);
+    return entry.view(outcome.value);
   } catch (error) {
     report(error);
     try {
-      content =
-        typeof entry.error === 'function'
-          ? entry.error(error)
-          : (entry.error ?? []);
+      return typeof entry.error === 'function'
+        ? entry.error(error)
+        : (entry.error ?? []);
     } catch (again) {
       report(again);
-      content = [];
+      return [];
     }
   }
-  return render(partial(entry.id, content, { swap: 'inner' }));
 }
 
 // ---------------------------------------------------------------------------

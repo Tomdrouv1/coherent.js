@@ -17,6 +17,7 @@ channel
 createApp
 fail
 httpError
+isCrawler
 json
 manifestSchema
 memoryAdapter
