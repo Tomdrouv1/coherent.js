@@ -226,6 +226,39 @@ did not come from `app.manifest()` (written by hand, or proposed by an LLM)
 against the schema and the rules `createApp()` enforces, returning
 `{ valid, errors: [{ path, message }] }`.
 
+## For AI agents: the MCP server
+
+`@coherent.js/app/mcp` exposes an app to an AI coding agent over the Model
+Context Protocol, so the agent works from the app's structure instead of
+guessing it from files:
+
+| Tool                | What it does                                                                      |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `get_manifest`      | the routes as JSON (`app.manifest()`)                                             |
+| `get_schemas`       | the JSON Schemas of a manifest and of a view tree                                 |
+| `validate_manifest` | checks proposed routes before any code is written                                 |
+| `render_view`       | renders a proposed view in untrusted mode (no raw HTML, handlers or `javascript:`) |
+| `fetch_page`        | requests a page of the running app and returns its status and HTML                 |
+
+Export the app from a module and point the client at it:
+
+```json
+{ "mcpServers": { "my-app": { "command": "npx", "args": ["coherent-mcp", "./src/app.js"] } } }
+```
+
+`coherent-mcp <module>` uses the module's default export (or `--export
+name`). `fetch_page` only sends GET requests unless `--allow-actions` is set,
+since a POST runs an action and changes data: give it a development database.
+In code, `serveMcp(app, options)` serves stdio and `createMcpServer(app)`
+answers single messages.
+
+The server has no dependency. It speaks the stateless 2026-07-28 protocol
+(`server/discover`, per-request `_meta`) and the `initialize` handshake of
+2024-11-05 to 2025-11-25, which most clients still use; it was checked with
+the official TypeScript SDK client. `render_view` checks the one-tag-per-
+element rule and what untrusted rendering refuses, not the whole node
+schema: generate trees against `get_schemas().node` for that.
+
 ## Testing
 
 ```js

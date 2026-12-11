@@ -51,7 +51,7 @@ The project uses pnpm workspaces with packages in `/packages/`:
 
 - **`@coherent.js/core`** - Core framework with component system, rendering engines, and state management
 - **`@coherent.js/api`** - API framework with validation, routing, and OpenAPI generation  
-- **`@coherent.js/app`** - The 3.0 application layer: `createApp({ routes })` with routes as objects `{ path, load, view, input, action }`, Web-standard `app.fetch`, sessions/auth, Origin CSRF check, JSON Schema input, `app.manifest()` + `validateManifest()`; `/node` has `serve` and `toNodeHandler`. Demo in `packages/app/demo/`
+- **`@coherent.js/app`** - The 3.0 application layer: `createApp({ routes })` with routes as objects `{ path, load, view, input, action }`, Web-standard `app.fetch`, sessions/auth, Origin CSRF check, JSON Schema input, `app.manifest()` + `validateManifest()`, `ctx.defer()` streaming and `events` (SSE) routes; `/node` has `serve` and `toNodeHandler`; `/mcp` + `coherent-mcp` bin is an MCP server for AI agents. Demo in `packages/app/demo/`
 - **`@coherent.js/client`** - Client-side hydration and progressive enhancement utilities
 - **`@coherent.js/state`** - Reactive state containers, observables, persistence, validation, and the SSR context API (`provideContext` / `useContext` / `createContextProvider`)
 - **`@coherent.js/integrations`** - Framework integration adapters bundled as subpath exports (`/express`, `/fastify`, `/koa`, `/nextjs`, `/astro`, `/remix`, `/sveltekit`)

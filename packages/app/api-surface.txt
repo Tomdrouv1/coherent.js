@@ -30,6 +30,13 @@ validateManifest
 == ./manifest.schema.json ==
 # JSON data export (no snapshot)
 
+== ./mcp ==
+LEGACY_VERSIONS
+MODERN_VERSIONS
+checkTree
+createMcpServer
+serveMcp
+
 == ./node ==
 send
 serve

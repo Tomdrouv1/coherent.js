@@ -12,6 +12,7 @@ import {
   DEFER_SCRIPT_HASH,
 } from '@coherent.js/app';
 import { serve, toNodeHandler } from '@coherent.js/app/node';
+import { createMcpServer, serveMcp } from '@coherent.js/app/mcp';
 
 interface Db {
   todos: {
@@ -96,3 +97,8 @@ createApp<{ db: Db }>({
 updates.publish(1);
 const csp: string = `script-src 'self' ${DEFER_SCRIPT_HASH}`;
 void csp;
+
+// MCP server.
+const mcp = createMcpServer(app, { name: 'todos', allowActions: false });
+void mcp.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+void serveMcp(app);
