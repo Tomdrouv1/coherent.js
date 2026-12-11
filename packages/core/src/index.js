@@ -383,6 +383,7 @@ function renderScopedComponent(component) {
 // ---------------------------------------------------------------------------
 
 export { escapeHtml } from './core/html-utils.js';
+export { jsonScript } from './core/json-script.js';
 export { createErrorBoundary } from './components/error-boundary.js';
 
 /**

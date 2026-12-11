@@ -224,6 +224,15 @@ export interface RenderCache {
 /** Escape HTML special characters in text */
 export function escapeHtml(text: string): string;
 
+/**
+ * A script node holding JSON (default type application/ld+json), with <, >,
+ * &, U+2028 and U+2029 escaped so no value can end or derail the element.
+ */
+export function jsonScript(
+  data: unknown,
+  options?: { type?: string }
+): { script: { type: string; text: string } };
+
 /** Mark content as trusted so it is emitted without escaping */
 export function dangerouslySetInnerContent(content: string): TrustedContent;
 

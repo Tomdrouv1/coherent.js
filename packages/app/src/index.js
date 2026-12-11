@@ -29,4 +29,5 @@ export {
   notFound,
 } from './responses.js';
 export { session, memoryStore, auth, requireUser } from './session.js';
+export { getCookie, setCookie, deleteCookie } from './cookies.js';
 export { partial } from '@coherent.js/core';

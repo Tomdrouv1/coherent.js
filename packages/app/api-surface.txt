@@ -15,7 +15,9 @@ TITLE_HEADER
 auth
 channel
 createApp
+deleteCookie
 fail
+getCookie
 httpError
 isCrawler
 json
@@ -27,6 +29,7 @@ partial
 redirect
 requireUser
 session
+setCookie
 validateManifest
 
 == ./manifest.schema.json ==

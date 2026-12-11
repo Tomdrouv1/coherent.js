@@ -12,6 +12,7 @@ const PUBLIC_API = [
   'escapeHtml',
   'isPartialRequest',
   'isTrustedContent',
+  'jsonScript',
   'memo',
   'partial',
   'render',

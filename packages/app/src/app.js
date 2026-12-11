@@ -61,7 +61,8 @@ const FORM_TYPES = [
  * @param {object[]} definition.routes
  * @param {(ctx) => object} [definition.layout] - wraps every page; gets ctx.children
  * @param {Function[]} [definition.middleware] - (ctx, next) => Promise<Response>
- * @param {(request: Request) => object} [definition.context] - adds to ctx (db, adapters…)
+ * @param {(request: Request, platform: object) => object} [definition.context] -
+ *   adds to ctx (db, adapters…); gets what app.fetch()'s caller passed as platform
  * @param {(ctx) => object} [definition.error] - view for errors; gets ctx.status, ctx.error
  * @param {(error: unknown, ctx) => void} [definition.onError] - reports 5xx
  *   errors (default: console.error). Its own failures are ignored.
@@ -144,7 +145,7 @@ export function createApp(definition) {
     isCrawler: definition.isCrawler ?? isCrawler,
   };
 
-  async function fetch(request) {
+  async function fetch(request, platform = {}) {
     const url = new URL(request.url);
     const ctx = {
       request,
@@ -154,7 +155,10 @@ export function createApp(definition) {
       isPartial: isPartialRequest(request),
       signal: request.signal, // aborted when the client goes away
       headers: new Headers(), // added to the final response
-      ...(definition.context ? await definition.context(request) : {}),
+      platform, // what the server knows beyond the Request: the client ip...
+      ...(definition.context
+        ? await definition.context(request, platform)
+        : {}),
     };
     Object.defineProperty(ctx, DEFERRED, {
       value: enableDefer(ctx, { report: (error) => report(app, ctx, error) }),
@@ -277,21 +281,26 @@ async function act(app, ctx, route) {
 
   if (!result.valid) {
     const errors = {};
-    for (const { field, message } of result.errors) {
+    const issues = {};
+    for (const { field, message, rule } of result.errors) {
       const name = field || '_form';
-      errors[name] ??= message;
+      if (name in errors) continue;
+      errors[name] = message;
+      issues[name] = issueOf(route.input, field, rule);
     }
-    return invalid(app, ctx, route, 422, { values, errors });
+    return invalid(app, ctx, route, 422, { values, errors, issues });
   }
 
   ctx.input = result.data;
   const outcome = await route.action(ctx);
 
   if (isFail(outcome)) {
-    const { status, errors = {}, message } = outcome;
+    const { status, errors = {}, message, data } = outcome;
     return invalid(app, ctx, route, status, {
       values,
       errors: message ? { _form: message, ...errors } : errors,
+      issues: {},
+      ...(data !== undefined && { data }),
     });
   }
   if (outcome instanceof Response) return followRedirect(app, ctx, outcome);
@@ -307,9 +316,35 @@ async function act(app, ctx, route) {
   return page(app, ctx, route, 200);
 }
 
+/**
+ * What a view needs to word a schema error itself, in any language: the
+ * keyword that failed and the limit the schema set for it, e.g.
+ * `{ code: 'maxLength', params: { maxLength: 120 } }`.
+ *
+ * @param {object} schema - the route's input schema
+ * @param {string} field - as the validator names it: `a.b`, `list[0]`
+ * @param {string} rule - the failed keyword
+ */
+function issueOf(schema, field, rule) {
+  let node = schema;
+  for (const key of field ? field.split(/\.|\[(\d+)\]/).filter(Boolean) : []) {
+    node = /^\d+$/.test(key) ? node?.items : node?.properties?.[key];
+  }
+  const limit = node?.[rule];
+  return limit !== undefined && isJsonScalar(limit, rule)
+    ? { code: rule, params: { [rule]: limit } }
+    : { code: rule };
+}
+
+/** A schema value worth passing to a message: not a sub-schema. */
+function isJsonScalar(value, rule) {
+  if (rule === 'enum') return Array.isArray(value);
+  return ['string', 'number', 'boolean'].includes(typeof value);
+}
+
 /** Validation or business failure: the same page, with the form's errors. */
 function invalid(app, ctx, route, status, form) {
-  ctx.form = form;
+  ctx.form = { ...form, status };
   if (!route.view) throw new HttpError(status, Object.values(form.errors)[0]);
   return page(app, ctx, route, status);
 }
@@ -397,7 +432,7 @@ async function page(app, ctx, route, status) {
   } else {
     ctx.data ??= {};
   }
-  ctx.form ??= { values: {}, errors: {} };
+  ctx.form ??= { values: {}, errors: {}, issues: {} };
   // load() may set ctx.title from data (a product name); meta.title is the
   // static fallback.
   ctx.title ??= route.meta?.title;

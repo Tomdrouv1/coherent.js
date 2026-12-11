@@ -13,12 +13,37 @@ export type View = RuntimeCoherentNode;
 /** A JSON Schema object (params, input). Patterns are strings: it is published in the manifest. */
 export type JsonSchema = { [keyword: string]: unknown };
 
+/** What failed for one field of the input schema, for a view to word itself. */
+export interface FormIssue {
+  /** The JSON Schema keyword that failed: 'required', 'maxLength', 'email'... */
+  code: string;
+  /** The schema's value for that keyword, e.g. { maxLength: 120 }. */
+  params?: Record<string, unknown>;
+}
+
 /** The form a view gets back after a failed action. */
 export interface FormState {
   /** What was submitted (empty on a plain GET). */
   values: Record<string, unknown>;
   /** One message per field; `_form` for the whole form. */
   errors: Record<string, string>;
+  /** Per field, the keyword that failed the input schema (empty after fail()). */
+  issues: Record<string, FormIssue>;
+  /** The response status: 422 for the input schema, fail()'s status otherwise. Unset on GET. */
+  status?: number;
+  /** What fail() passed as data. */
+  data?: unknown;
+}
+
+/**
+ * What the server knows beyond the Request. toNodeHandler() and serve()
+ * pass the client address and the Node objects; other callers of
+ * app.fetch(request, platform) pass what they have.
+ */
+export interface Platform {
+  /** The client address (the last X-Forwarded-For entry with trustProxy). */
+  ip?: string;
+  [key: string]: unknown;
 }
 
 export interface Session {
@@ -43,6 +68,8 @@ export type Context<Extra extends object = Record<string, unknown>> = Extra & {
   isPartial: boolean;
   /** Added to the final response: Set-Cookie is appended, Vary merged, others set. */
   headers: Headers;
+  /** The second argument of app.fetch(): the client ip under Node. */
+  platform: Platform;
   /** Aborted when the client goes away: pass it to what an events generator awaits. */
   signal: AbortSignal;
   /**
@@ -133,7 +160,7 @@ export interface AppDefinition<Extra extends object = any> {
   layout?: (ctx: Context<Extra> & { children: View }) => View;
   middleware?: Middleware<Extra>[];
   /** Adds to ctx on every request: db, services, adapters. */
-  context?: (request: Request) => Extra | Promise<Extra>;
+  context?: (request: Request, platform: Platform) => Extra | Promise<Extra>;
   /** View for errors: ctx.status and ctx.error are set. */
   error?: (ctx: Context<Extra>) => View;
   /** Reports 5xx errors (default console.error). */
@@ -165,7 +192,8 @@ export interface Manifest {
 }
 
 export interface App {
-  fetch(request: Request): Promise<Response>;
+  /** `platform` becomes ctx.platform (default {}). */
+  fetch(request: Request, platform?: Platform): Promise<Response>;
   /** JSON description of the routes, valid against manifestSchema. */
   manifest(): Manifest;
   /** The route paths. */
@@ -202,11 +230,44 @@ export class HttpError extends Error {
 export function httpError(status: number, message?: string): never;
 export function notFound(message?: string): never;
 
-/** A business failure: the view is rendered again with these errors. Return it. */
+/**
+ * A business failure: the view is rendered again with these errors, and
+ * ctx.form.status and ctx.form.data set. Return it.
+ */
 export function fail(
   status: number,
-  details?: { errors?: Record<string, string>; message?: string }
-): { status: number; errors?: Record<string, string>; message?: string };
+  details?: { errors?: Record<string, string>; message?: string; data?: unknown }
+): { status: number; errors?: Record<string, string>; message?: string; data?: unknown };
+
+export interface CookieOptions {
+  /** Seconds; omitted, the cookie ends with the browser session. */
+  maxAge?: number;
+  /** Default '/'. */
+  path?: string;
+  domain?: string;
+  /** Default true. */
+  httpOnly?: boolean;
+  /** Default: true on https URLs. */
+  secure?: boolean;
+  /** Default 'Lax'. 'None' needs secure. */
+  sameSite?: 'Lax' | 'Strict' | 'None';
+}
+
+/** A cookie of the request, URI-decoded, or null. */
+export function getCookie(request: Request, name: string): string | null;
+/** Adds Set-Cookie to the response; the value is URI-encoded. */
+export function setCookie(
+  ctx: { url: URL; headers: Headers },
+  name: string,
+  value: string,
+  options?: CookieOptions
+): void;
+/** Expires a cookie set with the same path and domain. */
+export function deleteCookie(
+  ctx: { url: URL; headers: Headers },
+  name: string,
+  options?: { path?: string; domain?: string }
+): void;
 
 export interface SessionStore {
   get(id: string): Promise<Record<string, unknown> | undefined>;

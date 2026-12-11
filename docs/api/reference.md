@@ -13,7 +13,7 @@ import {
   render, renderToStream, renderPartialStream,
   partial, isPartialRequest, PARTIAL_HEADER,
   memo, Island, createErrorBoundary,
-  escapeHtml, dangerouslySetInnerContent, isTrustedContent,
+  escapeHtml, jsonScript, dangerouslySetInnerContent, isTrustedContent,
   validateComponent, VERSION,
 } from '@coherent.js/core';
 ```
@@ -126,6 +126,7 @@ On the server a boundary starts from a clean state on every call. Function compo
 ## Utilities
 
 - `escapeHtml(text)`: escapes `&`, `<`, `>`, `"` and `'`.
+- `jsonScript(data, { type })`: a `script` node holding `data` as JSON, `application/ld+json` by default. `<`, `>`, `&`, U+2028 and U+2029 become `\uXXXX` escapes, so a value cannot end the element. Throws a `TypeError` for data JSON cannot represent (`undefined`, a function).
 - `validateComponent(tree)`: a quick structural check that throws when the value is not a component (e.g. `null` or a number) and returns `true` otherwise. `render()` performs the full validation.
 - `dangerouslySetInnerContent(html)` / `isTrustedContent(value)`: mark raw HTML as trusted. Markers carry a non-enumerable symbol brand; plain objects such as `{ __html, __trusted: true }` parsed from JSON are never trusted.
 - `VERSION`: the installed version of `@coherent.js/core`.

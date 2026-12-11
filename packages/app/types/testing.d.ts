@@ -3,7 +3,7 @@
  */
 
 export interface AppLike {
-  fetch(request: Request): Promise<Response>;
+  fetch(request: Request, platform?: { ip?: string; [key: string]: unknown }): Promise<Response>;
 }
 
 export interface AppRequestOptions {
@@ -19,6 +19,8 @@ export interface AppRequestOptions {
   headers?: HeadersInit;
   /** Leave the body unread (an event stream never ends): read response.body. */
   stream?: boolean;
+  /** ctx.platform for this request, instead of the client's. */
+  platform?: { ip?: string; [key: string]: unknown };
 }
 
 export interface AppResponse {
@@ -45,4 +47,11 @@ export interface AppClient {
  * Requests go to `app.fetch()`; cookies are kept, and non-GET requests carry
  * `Origin` like a browser's.
  */
-export function createAppClient(app: AppLike, options?: { origin?: string }): AppClient;
+export function createAppClient(
+  app: AppLike,
+  options?: {
+    origin?: string;
+    /** ctx.platform of every request (default { ip: '127.0.0.1' }). */
+    platform?: { ip?: string; [key: string]: unknown };
+  }
+): AppClient;
