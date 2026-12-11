@@ -1,5 +1,9 @@
 # @coherent.js/client
 
+## 3.0.0-rc.1
+
+No changes in this release.
+
 ## 3.0.0-rc.0
 
 ### Minor Changes
