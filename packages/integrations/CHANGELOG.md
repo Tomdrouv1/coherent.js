@@ -5,9 +5,9 @@
 ### Patch Changes
 
 - e1ca163: Deprecate the parts of `@coherent.js/core` that leave the package in 3.0.
-
+  
   Core 3.0 keeps fourteen exports: `render`, `renderToStream`, `Island`, `escapeHtml`, `dangerouslySetInnerContent`, `isTrustedContent`, `memo`, `createErrorBoundary`, `validateComponent`, `VERSION`, and the partial-update helpers `partial`, `isPartialRequest`, `renderPartialStream` and `PARTIAL_HEADER`. The other 77 exports and the default export now emit a `DeprecationWarning` (code `COHERENT_DEP_V3`) on first use, once per export and per process, naming the replacement. Behaviour is unchanged. `node --no-deprecation` silences the warnings, `--throw-deprecation` makes them fatal, and the types mark each one `@deprecated`.
-
+  
   The integrations and dev tools no longer trigger these warnings on behalf of their users, and `coherent generate component` / `coherent generate page` now emit plain functions instead of `createComponent()`.
 
 ## 2.1.1
@@ -21,22 +21,22 @@
 ### Major Changes
 
 - 490a4e2: Coherent.js 2.0: the fixes from a full audit of the framework, several of which change behavior callers rely on.
-
+  
   The most likely to need changes in an application:
-
+  
   - Component errors propagate out of `render()` (pass `onError` to replace a failing component).
   - On Node, `provideContext()` throws outside `runWithContext()`: a value provided outside it leaked into the next request on the same connection.
   - Framework adapters no longer render every response as HTML: use `res.coherent()` / `reply.coherent()` / `ctx.coherent()`, or `autoRender: true`.
   - The api requires a JWT secret, and rate limiting keys on the socket address unless `trustProxy` is set.
   - `Model.create()` applies `fillable` / `guarded`.
   - The render cache is opt-in (`enableCache: true`).
-
+  
   `docs/migration/upgrading-from-1.1.md` lists every behavior change with what to do about it; each package's CHANGELOG has the full list of fixes.
 
 ### Minor Changes
 
 - 885471a: Fix the Express view engine, the typed default export and double responses.
-
+  
   **Behavior change:** `setupCoherent()` no longer registers the Coherent.js view
   engine unless you pass `useEngine: true`, and even then it only becomes the
   app's `view engine` when none is set. The engine was registered — and took
@@ -44,35 +44,35 @@
   Express failed with "Failed to lookup view", and with one the component was
   rejected as "Invalid component structure" because Express merges `settings`,
   `_locals` and `cache` into the options it passes.
-
+  
   The engine now works. Express's own keys are stripped, and a `.js`/`.mjs`/`.cjs`
   view module's default export is the component (a function receives the render
   locals). Any other view file is only a lookup marker and the locals are
   rendered as the component, as before.
-
+  
   ```js
   // views/home.js
   export default ({ name }) => ({ h1: { text: `Hello ${name}` } });
-
+  
   setupCoherent(app, { useEngine: true, engineName: 'js' });
   app.get('/', (req, res) => res.render('home', { name: 'Ada' }));
   ```
-
+  
   **Migration:** apps that call `res.render()` with Coherent.js views must pass
   `useEngine: true` to `setupCoherent()`; apps that relied on `setupCoherent()`
   setting `view engine` should also `app.set('view engine', 'coherent')`.
   `expressEngine()` now returns this same engine.
-
+  
   `@coherent.js/integrations/express` now has the default export its type
   declarations always promised; `import coherentExpress from ...` was a
   `SyntaxError` at runtime.
-
+  
   `createCoherentHandler()` no longer sends a second response when the factory
   already answered (e.g. `res.redirect()`), which raised `ERR_HTTP_HEADERS_SENT`;
   a factory that responds itself may now return nothing.
 - 3c34163: Route Fastify `reply.coherent()` render errors through Fastify, and type the
   plugin as a plugin.
-
+  
   **Behavior change:** when rendering fails inside `reply.coherent()`, the error
   is now sent through Fastify's error pipeline — `onError` hooks, your
   `setErrorHandler`, the request logger — instead of the adapter answering
@@ -80,10 +80,10 @@
   which bypassed the app's handler and leaked internal messages. `reply.coherent()`
   also returns the reply now, so `return reply.coherent(page)` is the idiomatic
   form in async handlers.
-
+  
   **Migration:** if a client parsed the old `{ error, message }` body, produce it
   from `setErrorHandler`; otherwise nothing to do.
-
+  
   The `.d.ts` declared `setupCoherent(fastify, options)` as a directly callable
   function, but calling it threw `TypeError: done is not a function` — it is a
   Fastify plugin. `coherentFastify` and `setupCoherent` are now typed as
@@ -92,7 +92,7 @@
   does not; a direct call from JavaScript now throws an error that names the
   `register` form.
 - a168d9a: Stop turning JSON responses into HTML in the Express, Fastify and Koa adapters.
-
+  
   **Behavior change:** auto-rendering is now opt-in. The adapters used to treat
   *any* object with exactly one key as a Coherent.js component, so ordinary JSON
   was rendered as HTML: Express `res.send({ users })` answered `200 text/html`
@@ -102,7 +102,7 @@
   can fix that — `data`, `meta`, `title`, `label`, `summary` and `code` are both
   HTML tags and common JSON keys — so objects are now sent as JSON unless you
   render them explicitly:
-
+  
   - Express: `res.coherent(component, { template? })`, added by
     `coherentMiddleware()` / `setupCoherent()`. Render errors go to the app's
     error middleware, as with `res.render()`.
@@ -112,7 +112,7 @@
     the middleware chain.
   - The handler factories (`createCoherentHandler`, `createHandler`) are
     unchanged.
-
+  
   **Migration:** to keep the old automatic rendering, pass `autoRender: true` —
   `setupCoherent(app, { autoRender: true })` for Express and Koa,
   `fastify.register(setupCoherent, { autoRender: true })` for Fastify (the same
@@ -121,18 +121,18 @@
   `res.send(HomePage())` → `res.coherent(HomePage())`, `return HomePage()` →
   `return reply.coherent(HomePage())`, `ctx.body = HomePage()` →
   `ctx.coherent(HomePage())`.
-
+  
   Express `setupCoherent()` also now forwards `template` to the middleware; it
   was silently ignored before.
 - 6a7fb32: Make Remix `withCoherent()` render markup instead of escaped text.
-
+  
   **Behavior change:** the React component returned by `withCoherent()` returned
   the rendered HTML *string*, which React escapes, so pages showed
   `&lt;strong&gt;Bob&lt;/strong&gt;` as literal text. It now renders the
   Coherent.js output inside a wrapper element through `dangerouslySetInnerHTML`
   (the Coherent.js renderer already escapes text and attribute values). The
   wrapper is a `<div>` by default.
-
+  
   **Migration:** none for most routes. If the extra `<div>` affects layout, pick
   the wrapper tag with `withCoherent(Component, { as: 'section' })` (or `'span'`
   for inline content). The `remix` subpath now imports `react`, which every
@@ -148,7 +148,7 @@
   `@coherent.js/integrations/astro/server` subpath, whose default export is
   `createRenderer()`, and the integration points Astro there.
 - 5a150b5: Declare the peer dependencies packages actually use.
-
+  
   - `@coherent.js/client`'s type declarations import `@coherent.js/core`; it is now a peer dependency.
   - Drop peers nothing imports: `@coherent.js/core` from database, i18n and state, `@coherent.js/state` from forms, and `@remix-run/server-runtime` from integrations (the Remix adapter only needs React).
 - 905c8ca: Ship type declarations for the `koa`, `astro`, `astro/server`, `remix` and
@@ -157,14 +157,14 @@
   scaffolded with TypeScript + Koa. The Koa declarations also add `ctx.coherent()`
   to Koa's context type.
 - 6bf0d21: Fix inputs that made parsing take seconds, a log format string built from the request, and a case-sensitive `<script>` match (found by CodeQL).
-
+  
   - **Fixed (database):** a select column such as `'a'` followed by 50,000 spaces took about two seconds to validate (the `AS alias` pattern backtracked quadratically), so one request that passes column names through could hold the event loop. Parsing is now linear.
   - **Fixed (api):** the 5xx log line put the request URL inside `console.error`'s format string, so a `%s` or `%o` in the URL consumed the error argument. The URL is now an argument. The router's `prefix` is trimmed of trailing slashes in linear time.
   - **Fixed (client):** the router's `base` is trimmed of trailing slashes in linear time.
   - **Fixed (tooling):** `toHaveText` / `toContainText` strip tags in linear time (`'<'` repeated 50,000 times took about two seconds).
   - **Fixed (integrations):** the SvelteKit preprocessor now finds an instance script written `<SCRIPT>`; it used to add a second one.
 - 7d0c21e: Next.js adapter fixes.
-
+  
   - `createCoherentAppRouterHandler()` now passes the route handler's second
     argument through, so the factory receives `(request, { params })` — it was
     dropped, making dynamic segments unreachable. `params` is a Promise from
@@ -177,12 +177,12 @@
     sees the app's copies, and accept an explicit `React` option
     (`createCoherentServerComponent(factory, { React })`).
 - 16a6e7b: Revert an `error` → `_error` identifier rename that leaked into strings and object keys.
-
+  
   - Error events are listened for again: `pool.on('error')` (pg), the API router's `req`/`socket` `'error'` handlers, the CLI dev server's child-process `'error'`, and devtools' `window` `'error'`. Before, an idle PostgreSQL client error or a WebSocket client reset was an uncaught exception.
   - `DatabaseManager` emits `'error'` only when a listener is attached; the failure still surfaces through the rejected `connect()` promise.
   - JSON error responses from `@coherent.js/api`, the framework adapters, and the scaffolded API/JSON-RPC code use `error` instead of `_error` (JSON-RPC requires `error`). **Behavior change:** clients that read `body._error` must read `body.error`.
   - Messages, CSS classes (`component-error`, `error-message`), log levels, event types and the generated `.gitignore` (`yarn-error.log*`) are spelled correctly again; the CLI's load-failure fallback no longer crashes on `console._error`.
-
+  
   `withLoading`'s documented `_loading` / `_error` state keys are unchanged. An ESLint rule now rejects `_error` inside strings, template text and object keys in `packages/*/src` and `packages/*/bin`.
 - a1feeab: Make the SvelteKit preprocessor's output compile and render. It rewrote
   `<coherent>{...}</coherent>` blocks to `{@html coherentRender(...)}` but never
@@ -197,22 +197,22 @@
 ### Major Changes
 
 - Coherent.js 2.0: the fixes from a full audit of the framework, several of which change behavior callers rely on.
-
+  
   The most likely to need changes in an application:
-
+  
   - Component errors propagate out of `render()` (pass `onError` to replace a failing component).
   - On Node, `provideContext()` throws outside `runWithContext()`: a value provided outside it leaked into the next request on the same connection.
   - Framework adapters no longer render every response as HTML: use `res.coherent()` / `reply.coherent()` / `ctx.coherent()`, or `autoRender: true`.
   - The api requires a JWT secret, and rate limiting keys on the socket address unless `trustProxy` is set.
   - `Model.create()` applies `fillable` / `guarded`.
   - The render cache is opt-in (`enableCache: true`).
-
+  
   `docs/migration/upgrading-from-1.1.md` lists every behavior change with what to do about it; each package's CHANGELOG has the full list of fixes.
 
 ### Minor Changes
 
 - 885471a: Fix the Express view engine, the typed default export and double responses.
-
+  
   **Behavior change:** `setupCoherent()` no longer registers the Coherent.js view
   engine unless you pass `useEngine: true`, and even then it only becomes the
   app's `view engine` when none is set. The engine was registered — and took
@@ -220,35 +220,35 @@
   Express failed with "Failed to lookup view", and with one the component was
   rejected as "Invalid component structure" because Express merges `settings`,
   `_locals` and `cache` into the options it passes.
-
+  
   The engine now works. Express's own keys are stripped, and a `.js`/`.mjs`/`.cjs`
   view module's default export is the component (a function receives the render
   locals). Any other view file is only a lookup marker and the locals are
   rendered as the component, as before.
-
+  
   ```js
   // views/home.js
   export default ({ name }) => ({ h1: { text: `Hello ${name}` } });
-
+  
   setupCoherent(app, { useEngine: true, engineName: 'js' });
   app.get('/', (req, res) => res.render('home', { name: 'Ada' }));
   ```
-
+  
   **Migration:** apps that call `res.render()` with Coherent.js views must pass
   `useEngine: true` to `setupCoherent()`; apps that relied on `setupCoherent()`
   setting `view engine` should also `app.set('view engine', 'coherent')`.
   `expressEngine()` now returns this same engine.
-
+  
   `@coherent.js/integrations/express` now has the default export its type
   declarations always promised; `import coherentExpress from ...` was a
   `SyntaxError` at runtime.
-
+  
   `createCoherentHandler()` no longer sends a second response when the factory
   already answered (e.g. `res.redirect()`), which raised `ERR_HTTP_HEADERS_SENT`;
   a factory that responds itself may now return nothing.
 - 3c34163: Route Fastify `reply.coherent()` render errors through Fastify, and type the
   plugin as a plugin.
-
+  
   **Behavior change:** when rendering fails inside `reply.coherent()`, the error
   is now sent through Fastify's error pipeline — `onError` hooks, your
   `setErrorHandler`, the request logger — instead of the adapter answering
@@ -256,10 +256,10 @@
   which bypassed the app's handler and leaked internal messages. `reply.coherent()`
   also returns the reply now, so `return reply.coherent(page)` is the idiomatic
   form in async handlers.
-
+  
   **Migration:** if a client parsed the old `{ error, message }` body, produce it
   from `setErrorHandler`; otherwise nothing to do.
-
+  
   The `.d.ts` declared `setupCoherent(fastify, options)` as a directly callable
   function, but calling it threw `TypeError: done is not a function` — it is a
   Fastify plugin. `coherentFastify` and `setupCoherent` are now typed as
@@ -268,7 +268,7 @@
   does not; a direct call from JavaScript now throws an error that names the
   `register` form.
 - a168d9a: Stop turning JSON responses into HTML in the Express, Fastify and Koa adapters.
-
+  
   **Behavior change:** auto-rendering is now opt-in. The adapters used to treat
   *any* object with exactly one key as a Coherent.js component, so ordinary JSON
   was rendered as HTML: Express `res.send({ users })` answered `200 text/html`
@@ -278,7 +278,7 @@
   can fix that — `data`, `meta`, `title`, `label`, `summary` and `code` are both
   HTML tags and common JSON keys — so objects are now sent as JSON unless you
   render them explicitly:
-
+  
   - Express: `res.coherent(component, { template? })`, added by
     `coherentMiddleware()` / `setupCoherent()`. Render errors go to the app's
     error middleware, as with `res.render()`.
@@ -288,7 +288,7 @@
     the middleware chain.
   - The handler factories (`createCoherentHandler`, `createHandler`) are
     unchanged.
-
+  
   **Migration:** to keep the old automatic rendering, pass `autoRender: true` —
   `setupCoherent(app, { autoRender: true })` for Express and Koa,
   `fastify.register(setupCoherent, { autoRender: true })` for Fastify (the same
@@ -297,18 +297,18 @@
   `res.send(HomePage())` → `res.coherent(HomePage())`, `return HomePage()` →
   `return reply.coherent(HomePage())`, `ctx.body = HomePage()` →
   `ctx.coherent(HomePage())`.
-
+  
   Express `setupCoherent()` also now forwards `template` to the middleware; it
   was silently ignored before.
 - 6a7fb32: Make Remix `withCoherent()` render markup instead of escaped text.
-
+  
   **Behavior change:** the React component returned by `withCoherent()` returned
   the rendered HTML *string*, which React escapes, so pages showed
   `&lt;strong&gt;Bob&lt;/strong&gt;` as literal text. It now renders the
   Coherent.js output inside a wrapper element through `dangerouslySetInnerHTML`
   (the Coherent.js renderer already escapes text and attribute values). The
   wrapper is a `<div>` by default.
-
+  
   **Migration:** none for most routes. If the extra `<div>` affects layout, pick
   the wrapper tag with `withCoherent(Component, { as: 'section' })` (or `'span'`
   for inline content). The `remix` subpath now imports `react`, which every
@@ -324,7 +324,7 @@
   `@coherent.js/integrations/astro/server` subpath, whose default export is
   `createRenderer()`, and the integration points Astro there.
 - 5a150b5: Declare the peer dependencies packages actually use.
-
+  
   - `@coherent.js/client`'s type declarations import `@coherent.js/core`; it is now a peer dependency.
   - Drop peers nothing imports: `@coherent.js/core` from database, i18n and state, `@coherent.js/state` from forms, and `@remix-run/server-runtime` from integrations (the Remix adapter only needs React).
 - 905c8ca: Ship type declarations for the `koa`, `astro`, `astro/server`, `remix` and
@@ -333,14 +333,14 @@
   scaffolded with TypeScript + Koa. The Koa declarations also add `ctx.coherent()`
   to Koa's context type.
 - 6bf0d21: Fix inputs that made parsing take seconds, a log format string built from the request, and a case-sensitive `<script>` match (found by CodeQL).
-
+  
   - **Fixed (database):** a select column such as `'a'` followed by 50,000 spaces took about two seconds to validate (the `AS alias` pattern backtracked quadratically), so one request that passes column names through could hold the event loop. Parsing is now linear.
   - **Fixed (api):** the 5xx log line put the request URL inside `console.error`'s format string, so a `%s` or `%o` in the URL consumed the error argument. The URL is now an argument. The router's `prefix` is trimmed of trailing slashes in linear time.
   - **Fixed (client):** the router's `base` is trimmed of trailing slashes in linear time.
   - **Fixed (tooling):** `toHaveText` / `toContainText` strip tags in linear time (`'<'` repeated 50,000 times took about two seconds).
   - **Fixed (integrations):** the SvelteKit preprocessor now finds an instance script written `<SCRIPT>`; it used to add a second one.
 - 7d0c21e: Next.js adapter fixes.
-
+  
   - `createCoherentAppRouterHandler()` now passes the route handler's second
     argument through, so the factory receives `(request, { params })` — it was
     dropped, making dynamic segments unreachable. `params` is a Promise from
@@ -353,12 +353,12 @@
     sees the app's copies, and accept an explicit `React` option
     (`createCoherentServerComponent(factory, { React })`).
 - 16a6e7b: Revert an `error` → `_error` identifier rename that leaked into strings and object keys.
-
+  
   - Error events are listened for again: `pool.on('error')` (pg), the API router's `req`/`socket` `'error'` handlers, the CLI dev server's child-process `'error'`, and devtools' `window` `'error'`. Before, an idle PostgreSQL client error or a WebSocket client reset was an uncaught exception.
   - `DatabaseManager` emits `'error'` only when a listener is attached; the failure still surfaces through the rejected `connect()` promise.
   - JSON error responses from `@coherent.js/api`, the framework adapters, and the scaffolded API/JSON-RPC code use `error` instead of `_error` (JSON-RPC requires `error`). **Behavior change:** clients that read `body._error` must read `body.error`.
   - Messages, CSS classes (`component-error`, `error-message`), log levels, event types and the generated `.gitignore` (`yarn-error.log*`) are spelled correctly again; the CLI's load-failure fallback no longer crashes on `console._error`.
-
+  
   `withLoading`'s documented `_loading` / `_error` state keys are unchanged. An ESLint rule now rejects `_error` inside strings, template text and object keys in `packages/*/src` and `packages/*/bin`.
 - a1feeab: Make the SvelteKit preprocessor's output compile and render. It rewrote
   `<coherent>{...}</coherent>` blocks to `{@html coherentRender(...)}` but never

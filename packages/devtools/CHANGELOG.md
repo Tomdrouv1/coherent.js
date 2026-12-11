@@ -5,9 +5,9 @@
 ### Patch Changes
 
 - e1ca163: Deprecate the parts of `@coherent.js/core` that leave the package in 3.0.
-
+  
   Core 3.0 keeps fourteen exports: `render`, `renderToStream`, `Island`, `escapeHtml`, `dangerouslySetInnerContent`, `isTrustedContent`, `memo`, `createErrorBoundary`, `validateComponent`, `VERSION`, and the partial-update helpers `partial`, `isPartialRequest`, `renderPartialStream` and `PARTIAL_HEADER`. The other 77 exports and the default export now emit a `DeprecationWarning` (code `COHERENT_DEP_V3`) on first use, once per export and per process, naming the replacement. Behaviour is unchanged. `node --no-deprecation` silences the warnings, `--throw-deprecation` makes them fatal, and the types mark each one `@deprecated`.
-
+  
   The integrations and dev tools no longer trigger these warnings on behalf of their users, and `coherent generate component` / `coherent generate page` now emit plain functions instead of `createComponent()`.
 
 ## 2.1.1
@@ -21,24 +21,24 @@
 ### Major Changes
 
 - 490a4e2: Coherent.js 2.0: the fixes from a full audit of the framework, several of which change behavior callers rely on.
-
+  
   The most likely to need changes in an application:
-
+  
   - Component errors propagate out of `render()` (pass `onError` to replace a failing component).
   - On Node, `provideContext()` throws outside `runWithContext()`: a value provided outside it leaked into the next request on the same connection.
   - Framework adapters no longer render every response as HTML: use `res.coherent()` / `reply.coherent()` / `ctx.coherent()`, or `autoRender: true`.
   - The api requires a JWT secret, and rate limiting keys on the socket address unless `trustProxy` is set.
   - `Model.create()` applies `fillable` / `guarded`.
   - The render cache is opt-in (`enableCache: true`).
-
+  
   `docs/migration/upgrading-from-1.1.md` lists every behavior change with what to do about it; each package's CHANGELOG has the full list of fixes.
 
 ### Minor Changes
 
 - 2a96153: Make `DevTools` safe to construct and stop it hijacking the process.
-
+  
   **Behavior change:**
-
+  
   - `createDevTools()` with no arguments no longer throws, and
     `createDevTools(coherent)` with the core module namespace
     (`import * as coherent from '@coherent.js/core'`) no longer throws
@@ -65,9 +65,9 @@
   - New `devtools.destroy()` removes the global helpers, the `console.error`
     hook, listeners, the socket and the browser panel.
 - 2ac52cb: Make the profiler measure accurately and stay bounded.
-
+  
   **Behavior change:**
-
+  
   - Profilers are disabled by default: `createProfiler()` / `new PerformanceProfiler()`
     record nothing until constructed with `{ enabled: true }` or `enable()` is
     called. `measure()` without a profiler and `profile()` without one use an
@@ -93,12 +93,12 @@
 ### Patch Changes
 
 - 16a6e7b: Revert an `error` → `_error` identifier rename that leaked into strings and object keys.
-
+  
   - Error events are listened for again: `pool.on('error')` (pg), the API router's `req`/`socket` `'error'` handlers, the CLI dev server's child-process `'error'`, and devtools' `window` `'error'`. Before, an idle PostgreSQL client error or a WebSocket client reset was an uncaught exception.
   - `DatabaseManager` emits `'error'` only when a listener is attached; the failure still surfaces through the rejected `connect()` promise.
   - JSON error responses from `@coherent.js/api`, the framework adapters, and the scaffolded API/JSON-RPC code use `error` instead of `_error` (JSON-RPC requires `error`). **Behavior change:** clients that read `body._error` must read `body.error`.
   - Messages, CSS classes (`component-error`, `error-message`), log levels, event types and the generated `.gitignore` (`yarn-error.log*`) are spelled correctly again; the CLI's load-failure fallback no longer crashes on `console._error`.
-
+  
   `withLoading`'s documented `_loading` / `_error` state keys are unchanged. An ESLint rule now rejects `_error` inside strings, template text and object keys in `packages/*/src` and `packages/*/bin`.
 
 ## 2.0.0-rc.0
@@ -106,24 +106,24 @@
 ### Major Changes
 
 - Coherent.js 2.0: the fixes from a full audit of the framework, several of which change behavior callers rely on.
-
+  
   The most likely to need changes in an application:
-
+  
   - Component errors propagate out of `render()` (pass `onError` to replace a failing component).
   - On Node, `provideContext()` throws outside `runWithContext()`: a value provided outside it leaked into the next request on the same connection.
   - Framework adapters no longer render every response as HTML: use `res.coherent()` / `reply.coherent()` / `ctx.coherent()`, or `autoRender: true`.
   - The api requires a JWT secret, and rate limiting keys on the socket address unless `trustProxy` is set.
   - `Model.create()` applies `fillable` / `guarded`.
   - The render cache is opt-in (`enableCache: true`).
-
+  
   `docs/migration/upgrading-from-1.1.md` lists every behavior change with what to do about it; each package's CHANGELOG has the full list of fixes.
 
 ### Minor Changes
 
 - 2a96153: Make `DevTools` safe to construct and stop it hijacking the process.
-
+  
   **Behavior change:**
-
+  
   - `createDevTools()` with no arguments no longer throws, and
     `createDevTools(coherent)` with the core module namespace
     (`import * as coherent from '@coherent.js/core'`) no longer throws
@@ -150,9 +150,9 @@
   - New `devtools.destroy()` removes the global helpers, the `console.error`
     hook, listeners, the socket and the browser panel.
 - 2ac52cb: Make the profiler measure accurately and stay bounded.
-
+  
   **Behavior change:**
-
+  
   - Profilers are disabled by default: `createProfiler()` / `new PerformanceProfiler()`
     record nothing until constructed with `{ enabled: true }` or `enable()` is
     called. `measure()` without a profiler and `profile()` without one use an
@@ -178,12 +178,12 @@
 ### Patch Changes
 
 - 16a6e7b: Revert an `error` → `_error` identifier rename that leaked into strings and object keys.
-
+  
   - Error events are listened for again: `pool.on('error')` (pg), the API router's `req`/`socket` `'error'` handlers, the CLI dev server's child-process `'error'`, and devtools' `window` `'error'`. Before, an idle PostgreSQL client error or a WebSocket client reset was an uncaught exception.
   - `DatabaseManager` emits `'error'` only when a listener is attached; the failure still surfaces through the rejected `connect()` promise.
   - JSON error responses from `@coherent.js/api`, the framework adapters, and the scaffolded API/JSON-RPC code use `error` instead of `_error` (JSON-RPC requires `error`). **Behavior change:** clients that read `body._error` must read `body.error`.
   - Messages, CSS classes (`component-error`, `error-message`), log levels, event types and the generated `.gitignore` (`yarn-error.log*`) are spelled correctly again; the CLI's load-failure fallback no longer crashes on `console._error`.
-
+  
   `withLoading`'s documented `_loading` / `_error` state keys are unchanged. An ESLint rule now rejects `_error` inside strings, template text and object keys in `packages/*/src` and `packages/*/bin`.
 - Updated dependencies [85898bd]
 - Updated dependencies [7da1e24]

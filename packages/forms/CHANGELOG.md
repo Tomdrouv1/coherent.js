@@ -15,22 +15,22 @@ No changes in this release.
 ### Major Changes
 
 - 490a4e2: Coherent.js 2.0: the fixes from a full audit of the framework, several of which change behavior callers rely on.
-
+  
   The most likely to need changes in an application:
-
+  
   - Component errors propagate out of `render()` (pass `onError` to replace a failing component).
   - On Node, `provideContext()` throws outside `runWithContext()`: a value provided outside it leaked into the next request on the same connection.
   - Framework adapters no longer render every response as HTML: use `res.coherent()` / `reply.coherent()` / `ctx.coherent()`, or `autoRender: true`.
   - The api requires a JWT secret, and rate limiting keys on the socket address unless `trustProxy` is set.
   - `Model.create()` applies `fillable` / `guarded`.
   - The render cache is opt-in (`enableCache: true`).
-
+  
   `docs/migration/upgrading-from-1.1.md` lists every behavior change with what to do about it; each package's CHANGELOG has the full list of fixes.
 
 ### Minor Changes
 
 - 235034d: Add CSRF support.
-
+  
   - New server-only subpath `@coherent.js/forms/csrf`: `createCsrfToken(secret,
     sessionId)` issues a stateless token signed with HMAC-SHA256 over its issue
     time, a random nonce and the session id; `verifyCsrfToken(token, secret,
@@ -42,7 +42,7 @@ No changes in this release.
     in the form (`csrfFieldName` renames it). `hydrateForm` submits it with the
     other values.
 - 93bcd91: One `validators` registry and one calling convention across every entry point.
-
+  
   `@coherent.js/forms` and `@coherent.js/forms/validators` exported two different
   `validators` objects and two different `createValidator` functions: the root's
   explicit export of the factory-style set (`validators.minLength(8)(value)`)
@@ -51,10 +51,10 @@ No changes in this release.
   formData)`, so a root built-in listed uncalled came back as the error —
   `validateForm({ name: 'Ada' }, { name: [validators.required] })` returned `{
   name: [Function] }` — and `hydrateForm` mixed both conventions.
-
+  
   Now the root, `/validation` and `/validators` export the same `validators` and
   `createValidator`:
-
+  
   - A **validator** is `(value, formData) => string | null`. Schemas,
     `validateField`, `validateForm`, `FormBuilder` fields and `hydrateForm` all
     run validators that way.
@@ -70,9 +70,9 @@ No changes in this release.
     `integer`, `phone`, `date`, `alpha`, `alphanumeric`, `uppercase`, `match`,
     `fileType`, `fileSize`, `fileExtension`, plus `get`, `compose`, `debounce`,
     `cancellable`, `when` and `chain`.
-
+  
   **Behavior change:**
-
+  
   - On `@coherent.js/forms/validators`, a built-in called with one argument that
     could be a message (a non-empty string, `undefined` or `null`) now returns a
     validator instead of checking that value: `validators.email('a@b.c')` is a
@@ -87,37 +87,37 @@ No changes in this release.
     `required`) and fail a non-numeric one: `min(5)('')` was an error and
     `min(5)('abc')` passed.
 - 4bbaeb3: Let a shared `FormBuilder` render per-request state without leaking it.
-
+  
   A builder keeps `values`, `errors` and `touched` on the instance, so one created
   once at module scope and filled per request rendered the previous user's
   submitted values and errors into the next user's form (a plain GET after
   someone else's failed POST showed their email address).
-
+  
   - `form.fork()` returns a copy of the definition — fields, groups, options and
     handlers — with fresh state. Fork the shared definition per request.
   - `form.buildForm({ values, errors, touched })` renders that state for one
     render only; the builder's own state is neither read nor changed. Values are
     merged over the fields' default values, and fields with an error are shown
     as touched unless `touched` is given.
-
+  
   Existing single-use builders behave as before. The type docs describe the
   per-request pattern.
 
 ### Patch Changes
 
 - 5a150b5: Declare the peer dependencies packages actually use.
-
+  
   - `@coherent.js/client`'s type declarations import `@coherent.js/core`; it is now a peer dependency.
   - Drop peers nothing imports: `@coherent.js/core` from database, i18n and state, `@coherent.js/state` from forms, and `@remix-run/server-runtime` from integrations (the Remix adapter only needs React).
 - 868ef03: Support string validators with arguments, such as `'minLength:8'`.
-
+  
   A string entry in a validator list was looked up as a whole registry name, so
   `validators: ['required', 'minLength:8']` in a `FormBuilder` field silently
   dropped `'minLength:8'`: the server accepted a 3-character password, and the
   rule never reached `data-validators`, so `hydrateForm` did not enforce it
   either. The same entry was ignored by `FormValidator` schemas, `validateField`
   and `validateForm`.
-
+  
   A built-in's name can now carry its arguments after a colon, mapped onto its
   factory: `'minLength:8'` is `validators.minLength(8)`, `'min:18'`,
   `'matches:password'`, `'oneOf:s,m,l'` (every value goes into the list),
@@ -129,12 +129,12 @@ No changes in this release.
   arguments that do not fit the rule (`'minLength:abc'`) are still skipped;
   registered validators are named without arguments.
 - db5428c: Make `hydrateForm` enforce the validators the server rendered.
-
+  
   The builder wrote `data-validators` as each function's name, and
   factory-built validators such as `validators.minLength(8)` are anonymous, so
   they were all emitted as `custom` — which the client treated as always valid.
   The client accepted a 3-character password that the server then rejected.
-
+  
   `data-validators` is now a JSON array of `{ name, args }`
   (`[{"name":"minLength","args":[8]}]`, regular expressions included), and
   `hydrateForm` rebuilds each rule through the same factory, so both sides give
@@ -145,7 +145,7 @@ No changes in this release.
   older comma-separated attribute (`required,minLength:8`), which also works
   again: a parametrised entry used to call the direct-style validator as a
   factory and was dropped.
-
+  
   **Behavior change:** the `data-validators` attribute value changed format.
 
 ## 2.0.0-rc.0
@@ -153,22 +153,22 @@ No changes in this release.
 ### Major Changes
 
 - Coherent.js 2.0: the fixes from a full audit of the framework, several of which change behavior callers rely on.
-
+  
   The most likely to need changes in an application:
-
+  
   - Component errors propagate out of `render()` (pass `onError` to replace a failing component).
   - On Node, `provideContext()` throws outside `runWithContext()`: a value provided outside it leaked into the next request on the same connection.
   - Framework adapters no longer render every response as HTML: use `res.coherent()` / `reply.coherent()` / `ctx.coherent()`, or `autoRender: true`.
   - The api requires a JWT secret, and rate limiting keys on the socket address unless `trustProxy` is set.
   - `Model.create()` applies `fillable` / `guarded`.
   - The render cache is opt-in (`enableCache: true`).
-
+  
   `docs/migration/upgrading-from-1.1.md` lists every behavior change with what to do about it; each package's CHANGELOG has the full list of fixes.
 
 ### Minor Changes
 
 - 235034d: Add CSRF support.
-
+  
   - New server-only subpath `@coherent.js/forms/csrf`: `createCsrfToken(secret,
     sessionId)` issues a stateless token signed with HMAC-SHA256 over its issue
     time, a random nonce and the session id; `verifyCsrfToken(token, secret,
@@ -180,7 +180,7 @@ No changes in this release.
     in the form (`csrfFieldName` renames it). `hydrateForm` submits it with the
     other values.
 - 93bcd91: One `validators` registry and one calling convention across every entry point.
-
+  
   `@coherent.js/forms` and `@coherent.js/forms/validators` exported two different
   `validators` objects and two different `createValidator` functions: the root's
   explicit export of the factory-style set (`validators.minLength(8)(value)`)
@@ -189,10 +189,10 @@ No changes in this release.
   formData)`, so a root built-in listed uncalled came back as the error —
   `validateForm({ name: 'Ada' }, { name: [validators.required] })` returned `{
   name: [Function] }` — and `hydrateForm` mixed both conventions.
-
+  
   Now the root, `/validation` and `/validators` export the same `validators` and
   `createValidator`:
-
+  
   - A **validator** is `(value, formData) => string | null`. Schemas,
     `validateField`, `validateForm`, `FormBuilder` fields and `hydrateForm` all
     run validators that way.
@@ -208,9 +208,9 @@ No changes in this release.
     `integer`, `phone`, `date`, `alpha`, `alphanumeric`, `uppercase`, `match`,
     `fileType`, `fileSize`, `fileExtension`, plus `get`, `compose`, `debounce`,
     `cancellable`, `when` and `chain`.
-
+  
   **Behavior change:**
-
+  
   - On `@coherent.js/forms/validators`, a built-in called with one argument that
     could be a message (a non-empty string, `undefined` or `null`) now returns a
     validator instead of checking that value: `validators.email('a@b.c')` is a
@@ -225,37 +225,37 @@ No changes in this release.
     `required`) and fail a non-numeric one: `min(5)('')` was an error and
     `min(5)('abc')` passed.
 - 4bbaeb3: Let a shared `FormBuilder` render per-request state without leaking it.
-
+  
   A builder keeps `values`, `errors` and `touched` on the instance, so one created
   once at module scope and filled per request rendered the previous user's
   submitted values and errors into the next user's form (a plain GET after
   someone else's failed POST showed their email address).
-
+  
   - `form.fork()` returns a copy of the definition — fields, groups, options and
     handlers — with fresh state. Fork the shared definition per request.
   - `form.buildForm({ values, errors, touched })` renders that state for one
     render only; the builder's own state is neither read nor changed. Values are
     merged over the fields' default values, and fields with an error are shown
     as touched unless `touched` is given.
-
+  
   Existing single-use builders behave as before. The type docs describe the
   per-request pattern.
 
 ### Patch Changes
 
 - 5a150b5: Declare the peer dependencies packages actually use.
-
+  
   - `@coherent.js/client`'s type declarations import `@coherent.js/core`; it is now a peer dependency.
   - Drop peers nothing imports: `@coherent.js/core` from database, i18n and state, `@coherent.js/state` from forms, and `@remix-run/server-runtime` from integrations (the Remix adapter only needs React).
 - 868ef03: Support string validators with arguments, such as `'minLength:8'`.
-
+  
   A string entry in a validator list was looked up as a whole registry name, so
   `validators: ['required', 'minLength:8']` in a `FormBuilder` field silently
   dropped `'minLength:8'`: the server accepted a 3-character password, and the
   rule never reached `data-validators`, so `hydrateForm` did not enforce it
   either. The same entry was ignored by `FormValidator` schemas, `validateField`
   and `validateForm`.
-
+  
   A built-in's name can now carry its arguments after a colon, mapped onto its
   factory: `'minLength:8'` is `validators.minLength(8)`, `'min:18'`,
   `'matches:password'`, `'oneOf:s,m,l'` (every value goes into the list),
@@ -267,12 +267,12 @@ No changes in this release.
   arguments that do not fit the rule (`'minLength:abc'`) are still skipped;
   registered validators are named without arguments.
 - db5428c: Make `hydrateForm` enforce the validators the server rendered.
-
+  
   The builder wrote `data-validators` as each function's name, and
   factory-built validators such as `validators.minLength(8)` are anonymous, so
   they were all emitted as `custom` — which the client treated as always valid.
   The client accepted a 3-character password that the server then rejected.
-
+  
   `data-validators` is now a JSON array of `{ name, args }`
   (`[{"name":"minLength","args":[8]}]`, regular expressions included), and
   `hydrateForm` rebuilds each rule through the same factory, so both sides give
@@ -283,7 +283,7 @@ No changes in this release.
   older comma-separated attribute (`required,minLength:8`), which also works
   again: a parametrised entry used to call the direct-style validator as a
   factory and was dropped.
-
+  
   **Behavior change:** the `data-validators` attribute value changed format.
 - Updated dependencies [85898bd]
 - Updated dependencies [7da1e24]

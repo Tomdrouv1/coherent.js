@@ -15,7 +15,7 @@ No changes in this release.
 ### Patch Changes
 
 - Move the language server to `vscode-languageserver` 10.1.2 and `vscode-languageserver-textdocument` 1.0.16.
-
+  
   - **tooling:** both dependencies are pinned to exact versions, so the patch releases they picked up on `main` only reach users through a new tooling release. The language server's behaviour is unchanged.
 
 ## 2.0.0
@@ -23,26 +23,26 @@ No changes in this release.
 ### Major Changes
 
 - 490a4e2: Coherent.js 2.0: the fixes from a full audit of the framework, several of which change behavior callers rely on.
-
+  
   The most likely to need changes in an application:
-
+  
   - Component errors propagate out of `render()` (pass `onError` to replace a failing component).
   - On Node, `provideContext()` throws outside `runWithContext()`: a value provided outside it leaked into the next request on the same connection.
   - Framework adapters no longer render every response as HTML: use `res.coherent()` / `reply.coherent()` / `ctx.coherent()`, or `autoRender: true`.
   - The api requires a JWT secret, and rate limiting keys on the socket address unless `trustProxy` is set.
   - `Model.create()` applies `fillable` / `guarded`.
   - The render cache is opt-in (`enableCache: true`).
-
+  
   `docs/migration/upgrading-from-1.1.md` lists every behavior change with what to do about it; each package's CHANGELOG has the full list of fixes.
 
 ### Minor Changes
 
 - 424bd0f: `@coherent.js/tooling/lsp` can be imported as a library.
-
+  
   The module created a connection and started listening at import time, so
   importing it anywhere but a language-server process threw "Connection input
   stream is not set" — while the package declares `sideEffects: false`.
-
+  
   **Behavior change:** `@coherent.js/tooling/lsp` now exports
   `startServer(connection?)`, which registers the handlers on the given
   connection (default: the transport named on the command line) and starts
@@ -52,9 +52,9 @@ No changes in this release.
   before (`--stdio`, `--node-ipc`, `--socket=<port>`).
 - cf9940c: `extendExpect(expect)` no longer replaces Vitest/Jest built-in matchers, and the
   custom matchers work on `renderComponent()` output.
-
+  
   **Behavior change:**
-
+  
   - `toMatchSnapshot`, `toHaveBeenCalled`, `toHaveBeenCalledWith` and
     `toHaveBeenCalledTimes` are no longer registered. The overrides replaced the
     built-ins for the whole test run: `toMatchSnapshot` always passed and never
@@ -85,14 +85,14 @@ No changes in this release.
 ### Patch Changes
 
 - 6bf0d21: Fix inputs that made parsing take seconds, a log format string built from the request, and a case-sensitive `<script>` match (found by CodeQL).
-
+  
   - **Fixed (database):** a select column such as `'a'` followed by 50,000 spaces took about two seconds to validate (the `AS alias` pattern backtracked quadratically), so one request that passes column names through could hold the event loop. Parsing is now linear.
   - **Fixed (api):** the 5xx log line put the request URL inside `console.error`'s format string, so a `%s` or `%o` in the URL consumed the error argument. The URL is now an argument. The router's `prefix` is trimmed of trailing slashes in linear time.
   - **Fixed (client):** the router's `base` is trimmed of trailing slashes in linear time.
   - **Fixed (tooling):** `toHaveText` / `toContainText` strip tags in linear time (`'<'` repeated 50,000 times took about two seconds).
   - **Fixed (integrations):** the SvelteKit preprocessor now finds an instance script written `<SCRIPT>`; it used to add a second one.
 - 1314832: Make the VS Code extension start, and its language server load.
-
+  
   - `activationEvents` was empty and the extension contributes no languages or
     commands, so VS Code never activated it. It now activates on JavaScript,
     TypeScript, JSX and TSX files.
@@ -117,26 +117,26 @@ No changes in this release.
 ### Major Changes
 
 - Coherent.js 2.0: the fixes from a full audit of the framework, several of which change behavior callers rely on.
-
+  
   The most likely to need changes in an application:
-
+  
   - Component errors propagate out of `render()` (pass `onError` to replace a failing component).
   - On Node, `provideContext()` throws outside `runWithContext()`: a value provided outside it leaked into the next request on the same connection.
   - Framework adapters no longer render every response as HTML: use `res.coherent()` / `reply.coherent()` / `ctx.coherent()`, or `autoRender: true`.
   - The api requires a JWT secret, and rate limiting keys on the socket address unless `trustProxy` is set.
   - `Model.create()` applies `fillable` / `guarded`.
   - The render cache is opt-in (`enableCache: true`).
-
+  
   `docs/migration/upgrading-from-1.1.md` lists every behavior change with what to do about it; each package's CHANGELOG has the full list of fixes.
 
 ### Minor Changes
 
 - 424bd0f: `@coherent.js/tooling/lsp` can be imported as a library.
-
+  
   The module created a connection and started listening at import time, so
   importing it anywhere but a language-server process threw "Connection input
   stream is not set" — while the package declares `sideEffects: false`.
-
+  
   **Behavior change:** `@coherent.js/tooling/lsp` now exports
   `startServer(connection?)`, which registers the handlers on the given
   connection (default: the transport named on the command line) and starts
@@ -146,9 +146,9 @@ No changes in this release.
   before (`--stdio`, `--node-ipc`, `--socket=<port>`).
 - cf9940c: `extendExpect(expect)` no longer replaces Vitest/Jest built-in matchers, and the
   custom matchers work on `renderComponent()` output.
-
+  
   **Behavior change:**
-
+  
   - `toMatchSnapshot`, `toHaveBeenCalled`, `toHaveBeenCalledWith` and
     `toHaveBeenCalledTimes` are no longer registered. The overrides replaced the
     built-ins for the whole test run: `toMatchSnapshot` always passed and never
@@ -179,14 +179,14 @@ No changes in this release.
 ### Patch Changes
 
 - 6bf0d21: Fix inputs that made parsing take seconds, a log format string built from the request, and a case-sensitive `<script>` match (found by CodeQL).
-
+  
   - **Fixed (database):** a select column such as `'a'` followed by 50,000 spaces took about two seconds to validate (the `AS alias` pattern backtracked quadratically), so one request that passes column names through could hold the event loop. Parsing is now linear.
   - **Fixed (api):** the 5xx log line put the request URL inside `console.error`'s format string, so a `%s` or `%o` in the URL consumed the error argument. The URL is now an argument. The router's `prefix` is trimmed of trailing slashes in linear time.
   - **Fixed (client):** the router's `base` is trimmed of trailing slashes in linear time.
   - **Fixed (tooling):** `toHaveText` / `toContainText` strip tags in linear time (`'<'` repeated 50,000 times took about two seconds).
   - **Fixed (integrations):** the SvelteKit preprocessor now finds an instance script written `<SCRIPT>`; it used to add a second one.
 - 1314832: Make the VS Code extension start, and its language server load.
-
+  
   - `activationEvents` was empty and the extension contributes no languages or
     commands, so VS Code never activated it. It now activates on JavaScript,
     TypeScript, JSX and TSX files.
