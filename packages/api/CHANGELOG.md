@@ -1,5 +1,9 @@
 # @coherent.js/api
 
+## 2.2.0
+
+No changes in this release.
+
 ## 2.1.1
 
 ### Patch Changes

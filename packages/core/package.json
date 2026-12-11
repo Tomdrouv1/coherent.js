@@ -1,6 +1,6 @@
 {
   "name": "@coherent.js/core",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "Core runtime for Coherent.js (SSR framework).",
   "type": "module",
   "main": "dist/index.js",
