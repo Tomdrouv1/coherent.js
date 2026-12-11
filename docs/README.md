@@ -23,9 +23,7 @@ Welcome to the official documentation for Coherent.js, a high-performance server
 - [SSR Guide](server/ssr.md) - Server-side rendering
 
 ### 🗄️ Database
-- [Integration](database/index.md) - Database setup
-- [Query Builder](database/query-builder.md) - SQL utilities
-- [Query Builder API](database/query-builder-api.md) - API reference
+- [Bring your own database](data/bring-your-own-database.md) - Data access with node:sqlite, Drizzle, Kysely or your driver
 
 ### 🌐 API Framework
 - [Reference](api/reference.md) - Complete API documentation
@@ -70,7 +68,7 @@ Welcome to the official documentation for Coherent.js, a high-performance server
 - **Add interactivity** → [Partial updates](client/partial-updates.md), or [Hydration](client/hydration.md) for client-side state
 - **Manage state** → [State Management](components/state.md)
 - **Handle routing** → [Router](client/router.md)
-- **Work with databases** → [Database Integration](database/index.md)
+- **Work with databases** → [Bring your own database](data/bring-your-own-database.md)
 - **Deploy to production** → [Deployment Guide](deployment/index.md)
 - **Migrate from React/Vue** → [Migration Guide](migration/guide.md)
 - **Build forms** → [Forms Guide](packages/forms.md)
@@ -90,7 +88,6 @@ Coherent.js is a monorepo with multiple packages:
 - `@coherent.js/integrations` - Framework integration adapters via subpath exports (`/express`, `/fastify`, `/koa`, `/nextjs`, `/astro`, `/remix`, `/sveltekit`)
 
 ### Feature Packages
-- `@coherent.js/database` - Database adapters
 - `@coherent.js/forms` - [Form utilities](packages/forms.md)
 - `@coherent.js/i18n` - [Internationalization](packages/i18n.md)
 - `@coherent.js/seo` - [SEO tools](packages/seo.md)

@@ -19,7 +19,6 @@ coherent.js/
 │   │
 │   ├── integrations/                   # @coherent.js/integrations - Framework adapters via subpath exports (express, fastify, koa, nextjs, astro, remix, sveltekit)
 │   │
-│   ├── database/                       # @coherent.js/database - Database adapters
 │   ├── forms/                          # @coherent.js/forms - Form utilities
 │   ├── i18n/                           # @coherent.js/i18n - Internationalization
 │   ├── seo/                            # @coherent.js/seo - SEO tools

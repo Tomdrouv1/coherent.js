@@ -76,18 +76,6 @@ import { createRouter } from '@coherent.js/api/router';`
     example: `import { createReactiveState } from '@coherent.js/state';
 import { createFormState } from '@coherent.js/state';`
   },
-  'database': {
-    description: 'Database adapters and utilities',
-    exports: [
-      'Database utilities: `@coherent.js/database`',
-      'Model utilities: `@coherent.js/database/model`',
-      'Migration tools: `@coherent.js/database/migration`',
-      'Connection manager: `@coherent.js/database/connection`',
-      'Middleware: `@coherent.js/database/middleware`'
-    ],
-    example: `import { createDatabase } from '@coherent.js/database';
-import { createModel } from '@coherent.js/database/model';`
-  },
   'forms': {
     description: 'SSR + Hydration form system with validation',
     exports: [

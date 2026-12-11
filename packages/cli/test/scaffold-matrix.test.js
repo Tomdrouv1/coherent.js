@@ -1,6 +1,6 @@
 /**
  * Scaffold Matrix Tests
- * Tests scaffold permutations systematically for template x runtime x database x auth combinations
+ * Tests scaffold permutations systematically for template x runtime x language x package combinations
  */
 
 import { describe, test, expect } from 'vitest';
@@ -104,117 +104,33 @@ describe('Scaffold Matrix Tests', () => {
     }
   });
 
-  describe('P1: Fullstack template x database matrix', () => {
-    const databases = ['postgres', 'mysql', 'sqlite', 'mongodb'];
-    const dbTypeNames = {
-      postgres: 'postgresql',
-      mysql: 'mysql',
-      sqlite: 'sqlite',
-      mongodb: 'mongodb',
-    };
-
-    for (const database of databases) {
-      test(`fullstack template with ${database} database creates correct structure`, async () => {
+  describe('options removed in 3.0', () => {
+    // database, auth and the Docker database setup went away with
+    // @coherent.js/database; an old call must fail before writing anything.
+    for (const removed of [
+      { database: 'sqlite' },
+      { database: 'sqlite', auth: 'jwt' },
+      { dockerConfig: { port: 5432 } },
+    ]) {
+      test(`rejects ${Object.keys(removed).join(' + ')}`, async () => {
         const tempDir = await createTempDir();
 
         try {
-          await scaffoldProject(tempDir, {
-            name: `test-${database}-app`,
-            template: 'fullstack',
-            runtime: 'built-in',
-            database,
-            packages: ['api'],
-            skipInstall: true,
-            skipGit: true,
-          });
-
-          // Assert database files exist
-          expect(existsSync(join(tempDir, 'src/db'))).toBe(true);
-          expect(existsSync(join(tempDir, 'src/db/config.js'))).toBe(true);
-          expect(existsSync(join(tempDir, 'src/db/index.js'))).toBe(true);
-          expect(existsSync(join(tempDir, 'src/db/models/User.js'))).toBe(true);
-
-          // Read db/index.js and verify type-based configuration
-          const dbIndexContent = await readFile(
-            join(tempDir, 'src/db/index.js'),
-            'utf-8'
-          );
-          expect(dbIndexContent).toContain(`type: '${dbTypeNames[database]}'`);
-          expect(dbIndexContent).toContain('setupDatabase');
-          expect(dbIndexContent).toContain("'@coherent.js/database'");
-
-          // Read and verify package.json has database dep
-          const packageJsonContent = await readFile(
-            join(tempDir, 'package.json'),
-            'utf-8'
-          );
-          const packageJson = JSON.parse(packageJsonContent);
-          expect(
-            packageJson.dependencies['@coherent.js/database']
-          ).toBeDefined();
+          await expect(
+            scaffoldProject(join(tempDir, 'app'), {
+              name: 'test-removed-app',
+              template: 'fullstack',
+              runtime: 'built-in',
+              ...removed,
+              skipInstall: true,
+              skipGit: true,
+            })
+          ).rejects.toThrow(/removed in 3\.0/);
+          expect(existsSync(join(tempDir, 'app'))).toBe(false);
         } finally {
           await cleanupTempDir(tempDir);
         }
       });
-    }
-  });
-
-  describe('P1: Fullstack template x auth matrix', () => {
-    const auths = ['jwt', 'session'];
-    const runtimes = ['express', 'fastify', 'koa', 'built-in'];
-
-    for (const auth of auths) {
-      for (const runtime of runtimes) {
-        test(`fullstack template with ${auth} auth and ${runtime} runtime creates correct structure`, async () => {
-          const tempDir = await createTempDir();
-
-          try {
-            await scaffoldProject(tempDir, {
-              name: `test-${auth}-${runtime}-app`,
-              template: 'fullstack',
-              runtime,
-              database: 'sqlite', // Required for auth
-              auth,
-              skipInstall: true,
-              skipGit: true,
-            });
-
-            // Determine auth directory based on runtime
-            const authDir = runtime === 'fastify' ? 'plugins' : 'middleware';
-
-            // Assert auth files exist
-            expect(existsSync(join(tempDir, `src/${authDir}/auth.js`))).toBe(
-              true
-            );
-            expect(existsSync(join(tempDir, 'src/api/auth.js'))).toBe(true);
-
-            // Read auth routes and verify imports
-            const authRoutesContent = await readFile(
-              join(tempDir, 'src/api/auth.js'),
-              'utf-8'
-            );
-
-            if (auth === 'jwt') {
-              // JWT auth should import generateToken
-              expect(authRoutesContent).toContain('generateToken');
-              expect(authRoutesContent).toContain('UserModel');
-            }
-
-            // Read .env.example and verify secrets
-            const envContent = await readFile(
-              join(tempDir, '.env.example'),
-              'utf-8'
-            );
-            if (auth === 'jwt') {
-              expect(envContent).toContain('JWT_SECRET');
-            } else if (auth === 'session') {
-              expect(envContent).toContain('SESSION_SECRET');
-            }
-          } finally {
-            await cleanupTempDir(tempDir);
-          }
-        });
-      }
     }
   });
 
@@ -367,35 +283,6 @@ describe('Scaffold Matrix Tests', () => {
         const packageJson = JSON.parse(packageJsonContent);
         expect(packageJson.devDependencies.typescript).toBeDefined();
         expect(packageJson.devDependencies.tsx).toBeDefined();
-      } finally {
-        await cleanupTempDir(tempDir);
-      }
-    });
-
-    test('fullstack TypeScript scaffold creates typed models', async () => {
-      const tempDir = await createTempDir();
-
-      try {
-        await scaffoldProject(tempDir, {
-          name: 'test-ts-fullstack-app',
-          template: 'fullstack',
-          runtime: 'built-in',
-          database: 'postgres',
-          language: 'typescript',
-          skipInstall: true,
-          skipGit: true,
-        });
-
-        // Assert typed model file exists
-        expect(existsSync(join(tempDir, 'src/db/models/User.ts'))).toBe(true);
-
-        // Verify model contains TypeScript constructs
-        const modelContent = await readFile(
-          join(tempDir, 'src/db/models/User.ts'),
-          'utf-8'
-        );
-        expect(modelContent).toContain('interface');
-        expect(modelContent).toContain(': Promise<');
       } finally {
         await cleanupTempDir(tempDir);
       }

@@ -181,7 +181,7 @@ const SECTION_ORDER = [
   'client',
   'server',
   'api',
-  'database',
+  'data',
   'deployment',
   'packages',
   'advanced',

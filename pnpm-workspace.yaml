@@ -20,24 +20,11 @@ allowBuilds:
   esbuild: true
   keytar: true
   sharp: true
-  sqlite3: true
 
 # Force patched versions of transitive dependencies flagged HIGH/critical by
 # `pnpm audit`. Each pin is re-derived against the current lockfile and kept
 # within the existing major where one is available, to avoid breaking changes.
 overrides:
-  # node-tar: every open advisory (symlink escapes, PAX header injection,
-  # decompression and path-reservation DoS) is fixed only in tar 8, which drops
-  # Node streams and the `sync` option. Its only consumer here is sqlite3, and
-  # only when no prebuilt binary fits and it builds from source:
-  # - sqlite3's own deps/extract.js unpacks the bundled SQLite source with
-  #   `tar.extract({ sync: true })`. patches/sqlite3@6.0.1.patch moves it to
-  #   tar 8's extractSync(); remove both once sqlite3 ships on tar 8.
-  # - sqlite3's optional node-gyp 12 pipes into `tar.extract()`, which no
-  #   longer accepts a stream (node-gyp 13.1 still asks for tar ^7.5). It is
-  #   dropped: pnpm and npm run lifecycle scripts with their own bundled
-  #   node-gyp, so `node-gyp rebuild` still works when prebuild-install misses.
-  tar: '^8.1.5'
   # rollup arbitrary file write via path traversal — fixed in 4.59.0.
   rollup: '^4.59.0'
   # vite server.fs.deny bypass — scope to the affected 7.0–7.3.1 line so the
@@ -62,10 +49,9 @@ overrides:
   turbo-stream: '^3.0.0'
   # undici TLS-validation bypass, TLS 1.2 renegotiation DoS, unbounded
   # content-encoding and EventSource DoS, and cross-origin redirect cache
-  # poisoning — fixed in 6.29.1, 7.30.1 and 8.12.2. Each pin stays on its own
-  # major: 6.x is reached through sqlite3 > node-gyp, 8.x through astro >
-  # unifont, and the 7.x pin keeps that line from returning vulnerable.
-  'undici@<6.29.1': '^6.29.1'
+  # poisoning — fixed in 7.30.1 and 8.12.2. Each pin stays on its own major:
+  # 8.x is reached through astro > unifont, and the 7.x pin keeps that line
+  # from returning vulnerable.
   'undici@>=7.0.0 <7.30.1': '^7.30.1'
   'undici@>=8.0.0 <8.12.2': '^8.12.2'
   # astro SSRF and XSS advisories — only fixed on 7.x, within the `>=4.0.0`
@@ -107,16 +93,10 @@ overrides:
   # baseline-browser-mapping prototype pollution when merging version data —
   # fixed in 2.11.0. Reached only through browserslist.
   'baseline-browser-mapping@<2.11.0': '^2.11.0'
-  # mysql2 RCE via crafted server packets, then SQL injection through unescaped
-  # identifiers — fixed in 3.22.0 and 3.23.1 respectively.
-  'mysql2@<3.23.1': '^3.23.1'
   # webpack buildHttp allowedUris bypasses (SSRF) — fixed in 5.104.1.
   'webpack@>=5.49.0 <5.104.1': '^5.104.1'
   # cookie accepts out-of-bounds characters in name/path/domain — fixed in 0.7.0.
   'cookie@<0.7.0': '^0.7.0'
-  # @tootallnate/once incorrect control-flow scoping — fixed in 2.0.1. Only
-  # reached at build time via sqlite3 > node-gyp's proxy-aware fetch chain.
-  '@tootallnate/once@<2.0.1': '^2.0.1'
   # brace-expansion unbounded expansion DoS — no 1.x backport, and 5.0.8 still
   # ships a CommonJS entry, so minimatch@3 keeps working.
   'brace-expansion@<5.0.9': '^5.0.9'
@@ -153,8 +133,8 @@ overrides:
   # launch-editor, whose `^1.8.4` range already admits the fix.
   'shell-quote@<1.11.0': '^1.11.0'
   # http-cache-semantics max-stale handling can serve one user's cached
-  # response to another — fixed in 4.3.0. Reached through astro (`^4.2.0`) and
-  # sqlite3 > node-gyp > make-fetch-happen (`^4.1.0`); both admit the fix.
+  # response to another — fixed in 4.3.0. Reached through astro (`^4.2.0`),
+  # whose range admits the fix.
   'http-cache-semantics@<4.3.0': '^4.3.0'
   # source-map-js event-loop DoS via indexed source-map section offsets —
   # fixed in 1.2.2. Reached through postcss, css-tree and magicast, all `^1.x`.
@@ -179,7 +159,3 @@ overrides:
   # which asks for 11 itself.
   'minimatch@>=11.0.0 <11.0.10': '^11.0.10'
   '@vscode/vsce>minimatch': '^11.0.10'
-
-patchedDependencies:
-  node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
-  sqlite3@6.0.1: patches/sqlite3@6.0.1.patch

@@ -13,13 +13,7 @@ const cliRange = getDependencyRange(cliVersion);
  * Generate built-in HTTP server setup
  */
 export function generateBuiltInServer(options = {}) {
-  const {
-    port = 3000,
-    hasApi = false,
-    hasDatabase = false,
-    hasAuth = false,
-    isTypeScript = false,
-  } = options;
+  const { port = 3000, hasApi = false, isTypeScript = false } = options;
 
   const imports = [
     `import http from 'node:http';`,
@@ -29,9 +23,6 @@ export function generateBuiltInServer(options = {}) {
   ];
 
   if (hasApi) imports.push(`import { setupRoutes } from './api/routes.js';`);
-  if (hasDatabase)
-    imports.push(`import { initDatabase } from './db/index.js';`);
-  if (hasAuth) imports.push(`import { setupAuthRoutes } from './api/auth.js';`);
 
   const server = `
 ${imports.join('\n')}
@@ -40,33 +31,20 @@ import { HomePage } from './components/HomePage.js';
 const PORT = Number(process.env.PORT) || ${port};
 
 ${
-  hasDatabase
-    ? `// Initialize database
-await initDatabase();
-`
-    : ''
-}${
-    hasApi
-      ? `// Setup API routes
+  hasApi
+    ? `// Setup API routes
 const apiRoutes = setupRoutes();
 `
-      : ''
-  }${
-    hasAuth
-      ? `// Setup auth routes
-const authRoutes = setupAuthRoutes();
-`
-      : ''
-  }
+    : ''
+}
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', \`http://\${req.headers.host}\`);
 
 ${
-  hasApi || hasAuth
+  hasApi
     ? `  // Handle API routes
   if (url.pathname.startsWith('/api')) {
-    const allRoutes = [...${hasApi ? 'apiRoutes' : '[]'}, ...${hasAuth ? 'authRoutes' : '[]'}];
-    for (const route of allRoutes) {
+    for (const route of apiRoutes) {
       const match = matchRoute(route.path, url.pathname, req.method, route.method);
       if (match) {
         Object.assign(req, { params: match.params });
@@ -138,7 +116,7 @@ ${
 });
 
 ${
-  hasApi || hasAuth
+  hasApi
     ? `// Route matching helper
 function matchRoute(routePattern${isTypeScript ? ': string' : ''}, urlPath${isTypeScript ? ': string' : ''}, requestMethod${isTypeScript ? ': string | undefined' : ''}, routeMethod${isTypeScript ? ': string' : ''}) {
   // Check HTTP method
@@ -193,13 +171,7 @@ function matchRoute(routePattern${isTypeScript ? ': string' : ''}, urlPath${isTy
  * Generate Express server setup
  */
 export function generateExpressServer(options = {}) {
-  const {
-    port = 3000,
-    hasApi = false,
-    hasDatabase = false,
-    hasAuth = false,
-    isTypeScript = false,
-  } = options;
+  const { port = 3000, hasApi = false, isTypeScript = false } = options;
 
   const imports = [
     `import express from 'express';`,
@@ -207,12 +179,6 @@ export function generateExpressServer(options = {}) {
   ];
 
   if (hasApi) imports.push(`import apiRoutes from './api/routes.js';`);
-  if (hasDatabase)
-    imports.push(`import { initDatabase } from './db/index.js';`);
-  if (hasAuth) {
-    imports.push(`import authRoutes from './api/auth.js';`);
-    imports.push(`import { authMiddleware } from './middleware/auth.js';`);
-  }
 
   const server = `
 ${imports.join('\n')}
@@ -244,22 +210,7 @@ app.use(express.static('public'));
 // into APP_HTML_TEMPLATE and sends it as HTML
 setupCoherent(app, { template: APP_HTML_TEMPLATE });
 
-${
-  hasDatabase
-    ? `// Initialize database
-await initDatabase();
-`
-    : ''
-}${
-    hasAuth
-      ? `// Public auth routes (register/login; /me protects itself with authMiddleware)
-app.use('/api/auth', authRoutes);
-// Protect anything under /api/protected/* with the JWT middleware.
-// Add new protected routes here, not as a top-level app.use().
-app.use('/api/protected', authMiddleware);
-`
-      : ''
-  }
+
 ${
   hasApi
     ? `// API routes - convert Coherent.js router to Express middleware
@@ -294,12 +245,7 @@ app.listen(PORT, () => {
  * Generate Fastify server setup
  */
 export function generateFastifyServer(options = {}) {
-  const {
-    port = 3000,
-    hasApi = false,
-    hasDatabase = false,
-    hasAuth = false,
-  } = options;
+  const { port = 3000, hasApi = false } = options;
 
   const imports = [
     `import Fastify from 'fastify';`,
@@ -307,12 +253,6 @@ export function generateFastifyServer(options = {}) {
   ];
 
   if (hasApi) imports.push(`import apiRoutes from './api/routes.js';`);
-  if (hasDatabase)
-    imports.push(`import { initDatabase } from './db/index.js';`);
-  if (hasAuth) {
-    imports.push(`import { authPlugin } from './plugins/auth.js';`);
-    imports.push(`import authRoutes from './api/auth.js';`);
-  }
 
   const server = `
 ${imports.join('\n')}
@@ -336,19 +276,7 @@ const APP_HTML_TEMPLATE = \`<!DOCTYPE html>
 </body>
 </html>\`;
 
-${
-  hasDatabase
-    ? `// Initialize database
-await initDatabase();
-`
-    : ''
-}${
-    hasAuth
-      ? `// Register auth plugin
-await fastify.register(authPlugin);
-`
-      : ''
-  }
+
 // Setup Coherent.js (registers as a plugin; setupCoherent forwards avvio's done callback)
 await fastify.register(setupCoherent, { template: APP_HTML_TEMPLATE });
 
@@ -359,14 +287,8 @@ await fastify.register(import('@fastify/static'), {
 });
 
 ${
-  hasAuth
-    ? `// Auth routes (prefix /api/auth → /register, /login, /me)
-await fastify.register(authRoutes, { prefix: '/api/auth' });
-`
-    : ''
-}${
-    hasApi
-      ? `// API routes — delegate /api/* to the Coherent.js object router.
+  hasApi
+    ? `// API routes — delegate /api/* to the Coherent.js object router.
 // The passthrough content parser leaves the request stream intact so the
 // router can parse the body itself; hijack() hands the response over too.
 await fastify.register(async (scope) => {
@@ -379,8 +301,8 @@ await fastify.register(async (scope) => {
   });
 }, { prefix: '/api' });
 `
-      : ''
-  }
+    : ''
+}
 // Main route - render the Coherent.js component into APP_HTML_TEMPLATE
 fastify.get('/', async (_request, reply) => {
   return reply.coherent(HomePage({}));
@@ -402,13 +324,7 @@ try {
  * Generate Koa server setup
  */
 export function generateKoaServer(options = {}) {
-  const {
-    port = 3000,
-    hasApi = false,
-    hasDatabase = false,
-    hasAuth = false,
-    isTypeScript = false,
-  } = options;
+  const { port = 3000, hasApi = false } = options;
 
   const imports = [
     `import Koa from 'koa';`,
@@ -419,12 +335,6 @@ export function generateKoaServer(options = {}) {
   ];
 
   if (hasApi) imports.push(`import apiRoutes from './api/routes.js';`);
-  if (hasDatabase)
-    imports.push(`import { initDatabase } from './db/index.js';`);
-  if (hasAuth) {
-    imports.push(`import authRouter from './api/auth.js';`);
-    imports.push(`import { authMiddleware } from './middleware/auth.js';`);
-  }
 
   const server = `
 ${imports.join('\n')}
@@ -449,30 +359,14 @@ const APP_HTML_TEMPLATE = \`<!DOCTYPE html>
 </body>
 </html>\`;
 
-${
-  hasDatabase
-    ? `// Initialize database
-await initDatabase();
-`
-    : ''
-}
+
 ${
   hasApi
     ? `// API routes — delegate /api/* to the Coherent.js object router.
 // Mounted before koaBody() so the router can parse the request body itself;
 // ctx.respond = false hands the raw response over to the router.
-${
-  hasAuth
-    ? `// /api/auth and /api/protected are served by the Koa router below, so they
-// are left to Koa instead of being answered (with a 404) by the object router.
-const KOA_API_PREFIXES = ['/api/auth', '/api/protected'];
-const isKoaApiPath = (path${isTypeScript ? ': string' : ''}) =>
-  KOA_API_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix + '/'));
-
-`
-    : ''
-}app.use(async (ctx, next) => {
-  if (ctx.path.startsWith('/api')${hasAuth ? ' && !isKoaApiPath(ctx.path)' : ''}) {
+app.use(async (ctx, next) => {
+  if (ctx.path.startsWith('/api')) {
     ctx.respond = false;
     ctx.req.url = (ctx.req.url || '').replace(/^\\/api/, '') || '/';
     await apiRoutes.handle(ctx.req, ctx.res);
@@ -491,16 +385,7 @@ app.use(serve('./public'));
 // into APP_HTML_TEMPLATE and sets it as the HTML response body
 setupCoherent(app, { template: APP_HTML_TEMPLATE });
 
-${
-  hasAuth
-    ? `// Auth routes (public). Mount before the protected scope.
-router.use('/api/auth', authRouter.routes(), authRouter.allowedMethods());
-// Protected routes — anything declared under /api/protected/* requires a valid token.
-// Add new protected routes here, not as a top-level app.use().
-router.use('/api/protected', authMiddleware);
-`
-    : ''
-}
+
 // Main route - render the Coherent.js component into APP_HTML_TEMPLATE
 router.get('/', async (ctx) => {
   ctx.coherent(HomePage({}));
