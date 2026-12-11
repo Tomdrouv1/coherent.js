@@ -19,6 +19,7 @@ fail
 httpError
 json
 manifestSchema
+memoryAdapter
 memoryStore
 notFound
 partial
@@ -42,3 +43,10 @@ send
 serve
 toNodeHandler
 toRequest
+
+== ./postgres ==
+MAX_PAYLOAD
+postgresAdapter
+
+== ./redis ==
+redisAdapter

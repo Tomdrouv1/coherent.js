@@ -224,18 +224,44 @@ export function auth(adapter: {
 }): Middleware;
 
 export interface Channel<T = unknown> {
-  publish(message: T): void;
-  /** Messages published from now on, until signal aborts or the loop breaks. */
-  subscribe(signal?: AbortSignal): AsyncIterable<T>;
+  /** Sends to every subscriber the adapter reaches. Never rejects: failures go to onError. */
+  publish(message: T): Promise<void>;
+  /**
+   * Messages published from now on, until signal aborts or the loop breaks.
+   * `ready` resolves once the adapter subscription is up.
+   */
+  subscribe(signal?: AbortSignal): AsyncIterable<T> & { ready: Promise<void> };
+  /** Subscribers in this process. */
   readonly size: number;
 }
 
 /**
- * In-process publish/subscribe for events generators. One process only:
- * replace it with the same two methods over Redis or Postgres NOTIFY when
- * the app runs on several instances.
+ * Carries a channel's messages, between processes for a remote one. It must
+ * deliver every message, the publisher's own included, to onMessage.
  */
-export function channel<T = unknown>(options?: { buffer?: number }): Channel<T>;
+export interface ChannelAdapter<T = unknown> {
+  publish(message: T): void | Promise<void>;
+  /** Returns (or resolves to) the function that unsubscribes. */
+  subscribe(
+    onMessage: (message: T) => void
+  ): (() => unknown) | Promise<() => unknown>;
+}
+
+/**
+ * Publish/subscribe for events generators. In one process by default; pass
+ * an adapter (@coherent.js/app/redis, @coherent.js/app/postgres) when the app
+ * runs on several instances.
+ */
+export function channel<T = unknown>(options?: {
+  /** Messages kept per slow subscriber (default 100). */
+  buffer?: number;
+  adapter?: ChannelAdapter<T>;
+  /** Adapter failures (default console.error). */
+  onError?: (error: unknown) => void;
+}): Channel<T>;
+
+/** The default adapter: this process only. */
+export function memoryAdapter<T = unknown>(): ChannelAdapter<T>;
 
 /** CSP source that allows the inline script of ctx.defer(): script-src 'self' <hash>. */
 export const DEFER_SCRIPT_HASH: string;
