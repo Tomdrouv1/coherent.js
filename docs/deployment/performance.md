@@ -229,26 +229,9 @@ Include everything the output depends on in the key (ids, versions, locale, the 
 
 ### Database and I/O Optimizations
 
-- Use a connection pool (`@coherent.js/database` pools PostgreSQL and MySQL connections; configure `pool: { min, max }`).
-- Select only the columns a page needs and paginate (`limit` / `offset`).
-- Batch lookups (`where: { id: { in: ids } }`) instead of one query per row.
-
-```javascript
-import { executeQuery } from '@coherent.js/database';
-
-const { rows: users } = await executeQuery(db, {
-  table: 'users',
-  select: ['id', 'name', 'email', 'created_at'],
-  orderBy: { created_at: 'DESC' },
-  limit: 20,
-  offset: (page - 1) * 20
-});
-
-const { rows: profiles } = await executeQuery(db, {
-  table: 'profiles',
-  where: { user_id: { in: users.map((user) => user.id) } }
-});
-```
+- Use your database client's connection pool, sized for your server's concurrency.
+- Select only the columns a page needs and paginate.
+- Batch lookups (`WHERE id = ANY($1)` or `IN (…)`) instead of one query per row.
 
 ### Monitoring and Profiling
 

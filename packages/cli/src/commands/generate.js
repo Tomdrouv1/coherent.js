@@ -60,11 +60,6 @@ export const generateCommand = new Command('generate')
             description: 'API endpoint with validation',
           },
           {
-            title: '📊 Database Model',
-            value: 'model',
-            description: 'Database model with migrations',
-          },
-          {
             title: '🔄 Middleware',
             value: 'middleware',
             description: 'Express/Fastify middleware',
@@ -142,11 +137,6 @@ export const generateCommand = new Command('generate')
           result = await generateAPI(itemName, options);
           break;
 
-        case 'model':
-        case 'm':
-          result = await generateModel(itemName, options);
-          break;
-
         case 'middleware':
         case 'mw':
           result = await generateMiddleware(itemName, options);
@@ -190,10 +180,6 @@ export const generateCommand = new Command('generate')
   });
 
 // Placeholder for additional generators
-async function generateModel() {
-  throw new Error('Model generation not implemented yet');
-}
-
 async function generateMiddleware() {
   throw new Error('Middleware generation not implemented yet');
 }

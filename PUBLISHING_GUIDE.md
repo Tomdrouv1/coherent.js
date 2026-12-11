@@ -32,12 +32,11 @@
 1. `@coherent.js/core` - Main framework
 2. `@coherent.js/client` - Client-side hydration
 3. `@coherent.js/api` - API framework
-4. `@coherent.js/database` - Database layer
-5. `@coherent.js/tooling` - Testing utilities (`/testing` subpath) and Language Server (`coherent-language-server` binary)
-6. `@coherent.js/devtools` - Developer tools
-7. `@coherent.js/i18n` - Internationalization
-8. `@coherent.js/forms` - Form utilities
-9. `@coherent.js/seo` - SEO optimization
+4. `@coherent.js/tooling` - Testing utilities (`/testing` subpath) and Language Server (`coherent-language-server` binary)
+5. `@coherent.js/devtools` - Developer tools
+6. `@coherent.js/i18n` - Internationalization
+7. `@coherent.js/forms` - Form utilities
+8. `@coherent.js/seo` - SEO optimization
 10. `@coherent.js/cli` - CLI tools (includes build-tools subpath)
 11. `@coherent.js/integrations` - Framework integration adapters (subpaths: `/express`, `/fastify`, `/koa`, `/nextjs`, `/astro`, `/remix`, `/sveltekit`)
 

@@ -2,15 +2,7 @@
  * Project scaffolding generator
  */
 
-import {
-  writeFileSync,
-  mkdirSync,
-  copyFileSync,
-  constants,
-  readFileSync,
-  appendFileSync,
-  existsSync,
-} from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { execSync } from 'node:child_process';
 import { getCLIVersion, getDependencyRange } from '../utils/version.js';
@@ -19,12 +11,6 @@ import {
   getRuntimeDependencies,
   getRuntimeTypeDependencies,
 } from './runtime-scaffold.js';
-import { generateDatabaseScaffolding } from './database-scaffold.js';
-import { generateAuthScaffolding } from './auth-scaffold.js';
-import {
-  generateDockerScaffolding,
-  generateHealthCheck,
-} from './docker-scaffold.js';
 import { generatePackageScaffolding } from './package-scaffold.js';
 import {
   generateTsConfig,
@@ -42,30 +28,38 @@ const cliRange = getDependencyRange(cliVersion);
  */
 export const SCAFFOLD_CHOICES = {
   runtime: ['built-in', 'express', 'fastify', 'koa'],
-  database: ['postgres', 'mysql', 'sqlite', 'mongodb'],
-  auth: ['jwt', 'session'],
   language: ['javascript', 'typescript'],
   packageManager: ['npm', 'yarn', 'pnpm'],
   packages: ['api', 'client', 'i18n', 'forms', 'devtools', 'seo', 'testing'],
 };
 
 /**
+ * Options that 2.x accepted and 3.0 removed, with where to go instead.
+ * They are rejected by name so an old script fails with a pointer rather
+ * than silently producing a project without a database or login.
+ */
+export const REMOVED_SCAFFOLD_OPTIONS = {
+  database:
+    'The database option was removed in 3.0 along with @coherent.js/database. Bring your own data layer: see docs/data/bring-your-own-database.md.',
+  auth: 'The auth option was removed in 3.0: the generated login depended on @coherent.js/database. See docs/data/bring-your-own-database.md.',
+  dockerConfig:
+    'The Docker database option was removed in 3.0 along with @coherent.js/database.',
+};
+
+/**
  * Check scaffold options before anything is written, so a bad option
  * cannot leave a half-created project behind.
  *
- * @param {Object} options - runtime, database, auth, packages, language, packageManager.
- * @param {Object} [config]
- * @param {boolean} [config.combinations=true] - Also reject option combinations
- *   the generated code does not support (auth without a SQL database, session
- *   auth outside express). `coherent create` checks them; scaffoldProject()
- *   itself only rejects unknown values.
+ * @param {Object} options - runtime, packages, language, packageManager.
  * @returns {string[]} Human-readable problems; empty when the options are valid.
  */
-export function validateScaffoldOptions(
-  options = {},
-  { combinations = true } = {}
-) {
+export function validateScaffoldOptions(options = {}) {
   const problems = [];
+  for (const [key, message] of Object.entries(REMOVED_SCAFFOLD_OPTIONS)) {
+    if (options[key] !== undefined && options[key] !== null) {
+      problems.push(message);
+    }
+  }
   const check = (key, value) => {
     if (
       value !== undefined &&
@@ -78,34 +72,10 @@ export function validateScaffoldOptions(
     }
   };
   check('runtime', options.runtime);
-  check('database', options.database);
-  check('auth', options.auth);
   check('language', options.language);
   check('packageManager', options.packageManager);
   for (const pkg of options.packages ?? []) {
     check('packages', pkg);
-  }
-  if (!combinations) {
-    return problems;
-  }
-  if (options.auth && !options.database) {
-    problems.push(
-      'Auth scaffolding requires a database (it generates login against the User model). Add --database sqlite|postgres|mysql.'
-    );
-  }
-  if (options.auth && options.database === 'mongodb') {
-    problems.push(
-      'Auth scaffolding requires a SQL database (sqlite, postgres, mysql); MongoDB auth is not supported yet.'
-    );
-  }
-  if (
-    options.auth === 'session' &&
-    options.runtime &&
-    options.runtime !== 'express'
-  ) {
-    problems.push(
-      'Session auth scaffolding is only available for the express runtime. Use --auth jwt, or --runtime express.'
-    );
   }
   return problems;
 }
@@ -120,18 +90,13 @@ export async function scaffoldProject(projectPath, options) {
     skipInstall,
     skipGit,
     runtime = 'built-in',
-    database = null,
-    auth = null,
     packages = [],
     language = 'javascript',
     packageManager = 'npm',
     onProgress = () => {},
   } = options;
 
-  const problems = validateScaffoldOptions(
-    { runtime, database, auth, packages, language, packageManager },
-    { combinations: false }
-  );
+  const problems = validateScaffoldOptions(options);
   if (problems.length > 0) {
     throw new Error(problems.join('\n'));
   }
@@ -150,19 +115,8 @@ export async function scaffoldProject(projectPath, options) {
   ];
 
   // Add directories based on selections
-  if (packages.includes('api') || auth) {
+  if (packages.includes('api')) {
     dirs.push('src/api');
-  }
-  if (database) {
-    dirs.push('src/db', 'src/db/models', 'data');
-  }
-  if (auth) {
-    if (runtime === 'fastify') {
-      dirs.push('src/plugins');
-    } else {
-      // For built-in, express, and koa
-      dirs.push('src/middleware');
-    }
   }
   if (packages.includes('i18n')) {
     dirs.push('src/i18n', 'src/i18n/locales');
@@ -178,8 +132,6 @@ export async function scaffoldProject(projectPath, options) {
   const packageJson = generatePackageJson(name, {
     template,
     runtime,
-    database,
-    auth,
     packages,
     language,
     packageManager,
@@ -212,10 +164,8 @@ export async function scaffoldProject(projectPath, options) {
   const serverContent = generateServerFile(runtime, {
     port: 3000,
     // hasApi gates the './api/routes.js' import, which only exists when the
-    // api package was selected — auth has its own routes file and hasAuth flag.
+    // api package was selected.
     hasApi: packages.includes('api'),
-    hasDatabase: !!database,
-    hasAuth: !!auth,
     isTypeScript,
   });
   writeFileSync(join(projectPath, `src/index${fileExtension}`), serverContent);
@@ -231,115 +181,6 @@ export async function scaffoldProject(projectPath, options) {
   );
 
   onProgress('Created components');
-
-  // Generate database scaffolding
-  if (database) {
-    const dbScaffolding = generateDatabaseScaffolding(database, language);
-    writeFileSync(
-      join(projectPath, `src/db/config${fileExtension}`),
-      dbScaffolding.config
-    );
-    writeFileSync(
-      join(projectPath, `src/db/index${fileExtension}`),
-      dbScaffolding.init
-    );
-    writeFileSync(
-      join(projectPath, `src/db/models/User${fileExtension}`),
-      dbScaffolding.model
-    );
-
-    // Generate Docker configuration if requested
-    if (options.dockerConfig && database !== 'sqlite') {
-      const dockerScaffolding = generateDockerScaffolding(
-        database,
-        options.dockerConfig
-      );
-
-      // Write Docker files
-      writeFileSync(
-        join(projectPath, 'docker-compose.yml'),
-        dockerScaffolding['docker-compose.yml']
-      );
-      writeFileSync(
-        join(projectPath, 'Dockerfile'),
-        dockerScaffolding['Dockerfile']
-      );
-      writeFileSync(
-        join(projectPath, '.dockerignore'),
-        dockerScaffolding['.dockerignore']
-      );
-
-      // Generate health check script
-      writeFileSync(
-        join(projectPath, `healthcheck${fileExtension}`),
-        generateHealthCheck()
-      );
-
-      // Update .env.example with Docker configuration
-      let envContent = '';
-      for (const [key, value] of Object.entries(dockerScaffolding.envConfig)) {
-        envContent += `${key}=${value}\n`;
-      }
-      writeFileSync(join(projectPath, '.env.example'), envContent);
-
-      onProgress('Created Docker configuration');
-    } else {
-      // Generate or update .env.example without Docker
-      const existingEnv = '';
-      writeFileSync(
-        join(projectPath, '.env.example'),
-        existingEnv + dbScaffolding.env
-      );
-    }
-
-    // Create .env from .env.example if it doesn't exist
-    try {
-      copyFileSync(
-        join(projectPath, '.env.example'),
-        join(projectPath, '.env'),
-        constants.COPYFILE_EXCL
-      );
-    } catch {
-      // Ignore if .env already exists
-    }
-
-    onProgress('Configured database');
-  }
-
-  // Generate auth scaffolding
-  if (auth) {
-    const authScaffolding = generateAuthScaffolding(auth, runtime, language);
-
-    // Write auth middleware/plugin
-    const authDir = runtime === 'fastify' ? 'plugins' : 'middleware';
-    writeFileSync(
-      join(projectPath, `src/${authDir}/auth${fileExtension}`),
-      authScaffolding.middleware
-    );
-
-    // Write auth routes
-    writeFileSync(
-      join(projectPath, `src/api/auth${fileExtension}`),
-      authScaffolding.routes
-    );
-
-    // .env.example (committed) gets the variable names with empty values;
-    // appended so the database settings written above are kept.
-    appendFileSync(
-      join(projectPath, '.env.example'),
-      authScaffolding.envExample
-    );
-
-    // .env (git-ignored) gets a freshly generated random secret, so the app
-    // never runs with a value that is known to anyone else.
-    const envPath = join(projectPath, '.env');
-    const envContent = existsSync(envPath) ? readFileSync(envPath, 'utf8') : '';
-    if (!/^(JWT_SECRET|SESSION_SECRET)=./m.test(envContent)) {
-      appendFileSync(envPath, authScaffolding.env);
-    }
-
-    onProgress('Set up authentication');
-  }
 
   // Generate optional package scaffolding
   if (packages.length > 0) {
@@ -358,7 +199,7 @@ export async function scaffoldProject(projectPath, options) {
   generateCommonFiles(projectPath, name, {
     fileExtension,
     packageManager,
-    hasApi: packages.includes('api') || !!auth,
+    hasApi: packages.includes('api'),
   });
 
   // Install dependencies
@@ -403,8 +244,6 @@ export async function scaffoldProject(projectPath, options) {
 function generatePackageJson(name, options) {
   const {
     runtime = 'built-in',
-    database = null,
-    auth = null,
     packages = [],
     language = 'javascript',
     packageManager = 'npm',
@@ -419,7 +258,7 @@ function generatePackageJson(name, options) {
     description: 'A Coherent.js application',
     type: 'module',
     main: isTypeScript ? 'dist/index.js' : `src/index${fileExt}`,
-    // --env-file-if-exists loads .env (secrets, DB credentials) without a
+    // --env-file-if-exists loads .env (secrets, credentials) without a
     // dotenv dependency; `dev` restarts the server when a source file changes.
     scripts: isTypeScript
       ? {
@@ -455,13 +294,6 @@ function generatePackageJson(name, options) {
     Object.assign(base.devDependencies, tsDeps);
     base.devDependencies.tsx = '^4.19.2'; // For running TypeScript files directly
     Object.assign(base.devDependencies, getRuntimeTypeDependencies(runtime));
-
-    // Add @types for auth packages if auth is enabled
-    if (auth === 'jwt') {
-      base.devDependencies['@types/jsonwebtoken'] = '^9.0.7';
-    } else if (auth === 'session') {
-      base.devDependencies['@types/express-session'] = '^1.18.0';
-    }
   }
 
   // Add packageManager field (Corepack standard)
@@ -474,25 +306,6 @@ function generatePackageJson(name, options) {
   // Runtime dependencies
   const runtimeDeps = getRuntimeDependencies(runtime);
   Object.assign(base.dependencies, runtimeDeps);
-
-  // Database dependencies
-  if (database) {
-    const { dependencies: dbDeps } = generateDatabaseScaffolding(
-      database,
-      language
-    );
-    Object.assign(base.dependencies, dbDeps);
-  }
-
-  // Auth dependencies
-  if (auth) {
-    const { dependencies: authDeps } = generateAuthScaffolding(
-      auth,
-      runtime,
-      language
-    );
-    Object.assign(base.dependencies, authDeps);
-  }
 
   // Optional package dependencies
   if (packages.length > 0) {

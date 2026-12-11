@@ -393,30 +393,6 @@ describe('Running project scaffolding tests...', () => {
           `Basic template with ${runtime} runtime should create package.json`
         );
       }
-
-      // Verify fullstack template works with database
-      const fullstackDbDir = join(tempDir, 'fullstack-db');
-      await scaffoldProject(fullstackDbDir, {
-        name: 'fullstack-db-app',
-        template: 'fullstack',
-        runtime: 'express',
-        database: 'sqlite',
-        skipInstall: true,
-        skipGit: true,
-      });
-
-      assert(
-        existsSync(join(fullstackDbDir, 'src/index.js')),
-        'Fullstack template with database should create src/index.js'
-      );
-      assert(
-        existsSync(join(fullstackDbDir, 'src/db/index.js')),
-        'Fullstack template with database should create db/index.js'
-      );
-      assert(
-        existsSync(join(fullstackDbDir, 'src/db/models/User.js')),
-        'Fullstack template with database should create User model'
-      );
     } finally {
       await cleanupTempDir(tempDir);
     }

@@ -97,11 +97,7 @@
   "peerDependencies": {
     "express": ">=4.18.0 < 6.0.0",
     "fastify": ">=4.0.0 < 6.0.0",
-    "koa": ">=2.13.0 < 4.0.0",
-    "mongodb": ">=7.8.0 < 8.0.0",
-    "mysql2": ">=3.0.0 < 4.0.0",
-    "pg": ">=8.8.0 < 9.0.0",
-    "sqlite3": ">=5.1.0 < 7.0.0"
+    "koa": ">=2.13.0 < 4.0.0"
   },
   "peerDependenciesMeta": {
     "express": {
@@ -111,18 +107,6 @@
       "optional": true
     },
     "fastify": {
-      "optional": true
-    },
-    "sqlite3": {
-      "optional": true
-    },
-    "mysql2": {
-      "optional": true
-    },
-    "pg": {
-      "optional": true
-    },
-    "mongodb": {
       "optional": true
     }
   },
