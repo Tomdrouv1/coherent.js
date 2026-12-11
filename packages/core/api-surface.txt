@@ -14,6 +14,7 @@ dangerouslySetInnerContent
 escapeHtml
 isPartialRequest
 isTrustedContent
+jsonScript
 memo
 partial
 render

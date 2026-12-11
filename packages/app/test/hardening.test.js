@@ -351,9 +351,10 @@ describe('session() options', () => {
       ],
     });
     const response = await app.fetch(new Request('http://localhost/'));
-    expect(response.headers.get('set-cookie')).toMatch(
-      /; SameSite=Strict; Secure; Max-Age=/
-    );
+    const attributes = response.headers.get('set-cookie').split('; ');
+    expect(attributes).toContain('SameSite=Strict');
+    expect(attributes).toContain('Secure');
+    expect(attributes.some((a) => a.startsWith('Max-Age='))).toBe(true);
   });
 });
 

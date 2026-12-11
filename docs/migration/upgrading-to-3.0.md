@@ -39,7 +39,7 @@ When 3.0 is released, these packages are marked deprecated on npm with a pointer
 
 ## Exports removed from `@coherent.js/core`
 
-core 3.0 exports `render`, `renderToStream`, `renderPartialStream`, `partial`, `isPartialRequest`, `PARTIAL_HEADER`, `memo`, `Island`, `createErrorBoundary`, `escapeHtml`, `dangerouslySetInnerContent`, `isTrustedContent`, `validateComponent` and `VERSION`. There is no default export: use named imports.
+core 3.0 exports `render`, `renderToStream`, `renderPartialStream`, `partial`, `isPartialRequest`, `PARTIAL_HEADER`, `memo`, `Island`, `createErrorBoundary`, `escapeHtml`, `jsonScript`, `dangerouslySetInnerContent`, `isTrustedContent`, `validateComponent` and `VERSION`. There is no default export: use named imports.
 
 | Removed | Use instead |
 | --- | --- |

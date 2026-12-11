@@ -147,3 +147,37 @@ const custom: ChannelAdapter<string> = memoryAdapter<string>();
 const published: Promise<void> = viaRedis.publish({ id: 1 });
 const ready: Promise<void> = viaPostgres.subscribe().ready;
 void [custom, published, ready, MAX_PAYLOAD];
+
+import { getCookie, setCookie, deleteCookie } from '@coherent.js/app';
+import type { FormIssue, Platform } from '@coherent.js/app';
+
+const platformApp = createApp({
+  context: (request: Request, platform: Platform) => ({
+    ip: platform.ip,
+    locale: getCookie(request, 'locale') ?? 'en',
+  }),
+  routes: [
+    {
+      path: '/contact',
+      input: { type: 'object', properties: { name: { type: 'string' } } },
+      view: (ctx) => {
+        const issue: FormIssue | undefined = ctx.form.issues.name;
+        const status: number | undefined = ctx.form.status;
+        const ip: string | undefined = ctx.platform.ip;
+        return { p: { text: `${issue?.code ?? ''} ${status ?? 200} ${ip}` } };
+      },
+      action: (ctx) => {
+        setCookie(ctx, 'locale', 'fr', { maxAge: 3600, sameSite: 'Strict' });
+        deleteCookie(ctx, 'old');
+        return fail(429, { message: 'Slow down', data: { retryAfter: 60 } });
+      },
+    },
+  ],
+});
+const viaPlatform: Promise<Response> = platformApp.fetch(
+  new Request('http://localhost/contact'),
+  { ip: '203.0.113.7' }
+);
+toNodeHandler(platformApp, { trustProxy: true });
+serve(platformApp, { port: 3000, trustProxy: true });
+void viaPlatform;

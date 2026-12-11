@@ -6,6 +6,7 @@
  * how a user is found are adapters, plain objects the app passes in.
  */
 
+import { readCookie, serializeCookie } from './cookies.js';
 import { redirect } from './responses.js';
 
 const encoder = new TextEncoder();
@@ -164,17 +165,22 @@ export function session({
     const response = await next();
 
     for (const old of previous) await store.delete(old);
-    const isSecure = secure ?? ctx.url.protocol === 'https:';
-    const attributes = `; Path=/; HttpOnly; SameSite=${sameSite}${isSecure ? '; Secure' : ''}`;
+    const attributes = {
+      sameSite,
+      secure: secure ?? ctx.url.protocol === 'https:',
+    };
     if (dirty) {
       id ??= randomId();
       await store.set(id, data, maxAge);
       ctx.headers.append(
         'set-cookie',
-        `${cookie}=${await sign(id)}${attributes}; Max-Age=${maxAge}`
+        serializeCookie(cookie, await sign(id), { ...attributes, maxAge })
       );
     } else if (destroyed) {
-      ctx.headers.append('set-cookie', `${cookie}=${attributes}; Max-Age=0`);
+      ctx.headers.append(
+        'set-cookie',
+        serializeCookie(cookie, '', { ...attributes, maxAge: 0 })
+      );
     }
     return response;
   };
@@ -225,17 +231,6 @@ export function requireUser({ loginPath = '/login' } = {}) {
     const wanted = ctx.url.pathname + ctx.url.search;
     return redirect(`${loginPath}?next=${encodeURIComponent(wanted)}`);
   };
-}
-
-function readCookie(request, name) {
-  const header = request.headers.get('cookie');
-  if (!header) return null;
-  for (const part of header.split(';')) {
-    const eq = part.indexOf('=');
-    if (eq === -1) continue;
-    if (part.slice(0, eq).trim() === name) return part.slice(eq + 1).trim();
-  }
-  return null;
 }
 
 function randomId() {

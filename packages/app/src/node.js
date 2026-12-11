@@ -12,14 +12,14 @@ import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 
 /**
- * @param {{ fetch(request: Request): Promise<Response> }} app
- * @param {{ port?: number, host?: string, origin?: string }} [options]
- *   origin: the public origin (https://example.com) when behind a proxy;
- *   by default it is taken from the Host header, over http.
+ * @param {{ fetch(request: Request, platform?: object): Promise<Response> }} app
+ * @param {{ port?: number, host?: string, origin?: string, trustProxy?: boolean }} [options]
+ *   origin: the public origin (https://example.com); by default it is taken
+ *   from the Host header, over http. trustProxy: see toNodeHandler().
  * @returns {import('node:http').Server}
  */
-export function serve(app, { port = 3000, host, origin } = {}) {
-  const server = createServer(toNodeHandler(app, { origin }));
+export function serve(app, { port = 3000, host, origin, trustProxy } = {}) {
+  const server = createServer(toNodeHandler(app, { origin, trustProxy }));
   server.listen(port, host);
   return server;
 }
@@ -37,12 +37,27 @@ export function serve(app, { port = 3000, host, origin } = {}) {
  * still answer. Mount it before any body parser: the app reads the request
  * body itself.
  *
- * @param {{ fetch(request: Request): Promise<Response> }} app
- * @param {{ origin?: string, fallthrough?: boolean }} [options]
+ * The app's `ctx.platform` gets `{ ip, req, res }`: the client address and
+ * the Node objects, for what a Fetch Request cannot carry.
+ *
+ * Behind one reverse proxy (nginx, a load balancer) that terminates TLS, set
+ * `trustProxy`: the public origin is then read from the X-Forwarded-Proto and
+ * X-Forwarded-Host (or Host) headers the proxy sets, and the client address
+ * from the last X-Forwarded-For entry, the one the proxy added. Without it a
+ * form posted over https is refused, since the app sees http. Leave it off
+ * when clients reach Node directly: they could then send those headers
+ * themselves.
+ *
+ * @param {{ fetch(request: Request, platform?: object): Promise<Response> }} app
+ * @param {{ origin?: string, fallthrough?: boolean, trustProxy?: boolean }} [options]
+ *   origin: a fixed public origin, which wins over trustProxy.
  *   fallthrough (default true): hand unmatched paths to `next` when given.
  * @returns {(req, res, next?: (error?: unknown) => void) => Promise<void>}
  */
-export function toNodeHandler(app, { origin, fallthrough = true } = {}) {
+export function toNodeHandler(
+  app,
+  { origin, fallthrough = true, trustProxy = false } = {}
+) {
   return async function coherentHandler(req, res, next) {
     try {
       if (
@@ -54,7 +69,16 @@ export function toNodeHandler(app, { origin, fallthrough = true } = {}) {
         next();
         return;
       }
-      const response = await app.fetch(toRequest(req, origin, res));
+      const request = toRequest(
+        req,
+        origin ?? (trustProxy ? forwardedOrigin(req) : undefined),
+        res
+      );
+      const response = await app.fetch(request, {
+        ip: clientIp(req, trustProxy),
+        req,
+        res,
+      });
       await send(res, response, req.method === 'HEAD');
     } catch (error) {
       if (typeof next === 'function') {
@@ -67,6 +91,46 @@ export function toNodeHandler(app, { origin, fallthrough = true } = {}) {
       res.end('Internal server error');
     }
   };
+}
+
+/**
+ * The origin the browser used, as the proxy in front reports it. Only the
+ * value closest to us counts: a proxy appends to these headers, it does not
+ * replace what the client sent.
+ *
+ * @param {import('node:http').IncomingMessage} req
+ * @returns {string | undefined} undefined when the headers say nothing usable
+ */
+function forwardedOrigin(req) {
+  const proto = lastValue(req.headers['x-forwarded-proto'])?.toLowerCase();
+  const host =
+    lastValue(req.headers['x-forwarded-host']) ?? req.headers.host ?? '';
+  const scheme = proto === 'https' || proto === 'http' ? proto : 'http';
+  if (!/^[A-Za-z0-9.:[\]-]+$/.test(host)) return undefined;
+  try {
+    return new URL(`${scheme}://${host}`).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * @param {import('node:http').IncomingMessage} req
+ * @param {boolean} trustProxy
+ * @returns {string | undefined}
+ */
+function clientIp(req, trustProxy) {
+  const forwarded = trustProxy
+    ? lastValue(req.headers['x-forwarded-for'])
+    : undefined;
+  return forwarded ?? req.socket?.remoteAddress;
+}
+
+/** The last entry of a comma-separated header, possibly sent several times. */
+function lastValue(header) {
+  const joined = [].concat(header ?? []).join(',');
+  const last = joined.split(',').pop()?.trim();
+  return last || undefined;
 }
 
 /**

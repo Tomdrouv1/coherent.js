@@ -557,22 +557,12 @@ metrics.observe('render_ms', performance.now() - start); // your metrics client
 
 ### Structured Data
 
-JSON-LD goes in a `script` element. Escape `<`, `>` and `&` in the JSON so that no value can close the element:
+JSON-LD goes in a `script` element. `jsonScript(data)` builds it, with `<`, `>`, `&`, U+2028 and U+2029 written as `\uXXXX` escapes so that no value can close the element or open an HTML comment. Pass `{ type: 'application/json' }` for data your own scripts read with `JSON.parse`.
 
 ```javascript
-import { dangerouslySetInnerContent } from '@coherent.js/core';
+import { jsonScript } from '@coherent.js/core';
 
-const jsonLd = (data) => ({
-  script: {
-    type: 'application/ld+json',
-    html: dangerouslySetInnerContent(
-      JSON.stringify({ '@context': 'https://schema.org', ...data })
-        .replace(/</g, '\\u003c')
-        .replace(/>/g, '\\u003e')
-        .replace(/&/g, '\\u0026')
-    ),
-  },
-});
+const jsonLd = (data) => jsonScript({ '@context': 'https://schema.org', ...data });
 
 const ProductHead = ({ product }) => [
   { title: { text: `${product.name} | My Store` } },

@@ -108,7 +108,7 @@ The node types (`CoherentNode`, `CoherentElement`, `ElementProps`, ...) are gene
 
 The whole 3.0 API (pinned by `test/public-api.test.js`):
 
-- Rendering: `render`, `renderToStream`, `escapeHtml`, `dangerouslySetInnerContent`, `isTrustedContent`, `validateComponent`
+- Rendering: `render`, `renderToStream`, `escapeHtml`, `jsonScript`, `dangerouslySetInnerContent`, `isTrustedContent`, `validateComponent`
 - Partial updates: `partial`, `renderPartialStream`, `isPartialRequest`, `PARTIAL_HEADER`
 - Components: `memo`, `Island`, `createErrorBoundary`
 - `VERSION`

@@ -12,10 +12,18 @@
  */
 
 /**
- * @param {{ fetch(request: Request): Promise<Response> }} app
- * @param {{ origin?: string }} [options] - default http://localhost
+ * @param {{ fetch(request: Request, platform?: object): Promise<Response> }} app
+ * @param {{ origin?: string, platform?: object }} [options] - origin default
+ *   http://localhost; platform becomes ctx.platform (default { ip: '127.0.0.1' }),
+ *   and a request's own `platform` option replaces it
  */
-export function createAppClient(app, { origin = 'http://localhost' } = {}) {
+export function createAppClient(
+  app,
+  {
+    origin = 'http://localhost',
+    platform: defaultPlatform = { ip: '127.0.0.1' },
+  } = {}
+) {
   if (!app || typeof app.fetch !== 'function') {
     throw new TypeError('createAppClient(): expected an app with fetch()');
   }
@@ -31,6 +39,7 @@ export function createAppClient(app, { origin = 'http://localhost' } = {}) {
       referer,
       headers: extra,
       stream = false,
+      platform = defaultPlatform,
     } = options;
     const headers = new Headers(extra);
     if (cookies.size > 0) {
@@ -63,7 +72,8 @@ export function createAppClient(app, { origin = 'http://localhost' } = {}) {
     }
 
     const response = await app.fetch(
-      new Request(new URL(path, base), { method: verb, headers, body })
+      new Request(new URL(path, base), { method: verb, headers, body }),
+      platform
     );
     for (const cookie of response.headers.getSetCookie()) {
       const [pair, ...attributes] = cookie.split(';');
