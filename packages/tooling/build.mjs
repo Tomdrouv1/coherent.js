@@ -32,7 +32,6 @@ const testingEntries = [
   'src/testing/test-renderer.js',
   'src/testing/test-utils.js',
   'src/testing/matchers.js',
-  'src/testing/app.js',
 ];
 
 for (const entry of testingEntries) {

@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createAppClient } from '@coherent.js/tooling/testing/app';
+import { createAppClient } from '@coherent.js/app/testing';
 import { createTodoApp } from '../demo/app.js';
 import { createMemoryDb } from '../demo/db.js';
 

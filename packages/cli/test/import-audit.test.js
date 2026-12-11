@@ -14,76 +14,20 @@ import { scaffoldProject } from '../src/generators/project-scaffold.js';
 // These must be kept in sync with actual package exports
 const PACKAGE_EXPORTS = {
   '@coherent.js/core': [
-    'render',
-    'createComponent',
-    'defineComponent',
-    'registerComponent',
-    'withState',
-    'createStateManager',
-    'memoize',
-    'memo',
-    'h',
-    'createElement',
-    'renderWithTemplate',
-    'renderComponentFactory',
-    'isCoherentComponent',
-    'withStateUtils',
-    'getComponent',
-    'getRegisteredComponents',
-    'lazy',
-    'isLazy',
-    'evaluateLazy',
-    'ComponentLifecycle',
-    'LIFECYCLE_PHASES',
-    'withLifecycle',
-    'createLifecycleHooks',
-    'useHooks',
-    'lifecycleUtils',
-    'createTextNode',
-    'ComponentCache',
-    'createComponentCache',
-    'createErrorBoundary',
-    'createErrorFallback',
-    'withErrorBoundary',
-    'createAsyncErrorBoundary',
-    'GlobalErrorHandler',
-    'createGlobalErrorHandler',
-    'createErrorResponse',
-    'isPeerDependencyAvailable',
-    'importPeerDependency',
-    'createLazyIntegration',
-    'checkPeerDependencies',
-    'hasChildren',
-    'normalizeChildren',
-    'validateNesting',
-    'FORBIDDEN_CHILDREN',
-    'HTMLNestingError',
-    'validateComponent',
-    'isCoherentObject',
-    'deepClone',
-    'dangerouslySetInnerContent',
+    'Island',
+    'PARTIAL_HEADER',
     'VERSION',
-    'performanceMonitor',
-    'shadowDOM',
-    'eventSystem',
-    'EventBus',
-    'createEventBus',
-    'globalEventBus',
-    'emit',
-    'emitSync',
-    'on',
-    'once',
-    'off',
-    'registerAction',
-    'handleAction',
-    'DOMEventIntegration',
-    'globalDOMIntegration',
-    'initializeDOMIntegration',
-    'withEventBus',
-    'withEventState',
-    'createActionHandlers',
-    'createEventHandlers',
-    'createEventComponent',
+    'createErrorBoundary',
+    'dangerouslySetInnerContent',
+    'escapeHtml',
+    'isPartialRequest',
+    'isTrustedContent',
+    'memo',
+    'partial',
+    'render',
+    'renderPartialStream',
+    'renderToStream',
+    'validateComponent',
   ],
   '@coherent.js/integrations/express': ['setupCoherent', 'expressEngine'],
   '@coherent.js/integrations/fastify': [
@@ -342,7 +286,7 @@ describe('Import audit: generated code imports from actual exports', () => {
 describe('Import audit: no undefined exports referenced', () => {
   test('extractImports correctly parses named imports', () => {
     const code = `
-      import { render, createComponent } from '@coherent.js/core';
+      import { render, memo } from '@coherent.js/core';
       import { setupCoherent } from '@coherent.js/integrations/express';
     `;
 
@@ -350,7 +294,7 @@ describe('Import audit: no undefined exports referenced', () => {
 
     expect(imports).toHaveLength(2);
     expect(imports[0].names).toContain('render');
-    expect(imports[0].names).toContain('createComponent');
+    expect(imports[0].names).toContain('memo');
     expect(imports[0].from).toBe('@coherent.js/core');
     expect(imports[1].names).toContain('setupCoherent');
     expect(imports[1].from).toBe('@coherent.js/integrations/express');
@@ -383,7 +327,7 @@ describe('Import audit: no undefined exports referenced', () => {
   test('validateImports allows valid exports', () => {
     const imports = [
       {
-        names: ['render', 'createComponent'],
+        names: ['render', 'memo'],
         from: '@coherent.js/core',
         isDefault: false,
       },

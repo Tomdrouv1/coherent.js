@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, lazy } from '../src/index.js';
+import { render } from '../src/index.js';
 
 describe('async components and lazy values', () => {
   it('rejects a Promise child with an explicit error', () => {
@@ -18,22 +18,6 @@ describe('async components and lazy values', () => {
     expect(() => render(async () => ({ p: 'x' }))).toThrow(
       /Cannot render a Promise/
     );
-  });
-
-  it('renders lazy() values', () => {
-    let calls = 0;
-    const expensive = lazy(() => {
-      calls++;
-      return { p: { text: 'computed' } };
-    });
-
-    expect(render({ div: { children: [expensive] } })).toBe(
-      '<div><p>computed</p></div>'
-    );
-    expect(render({ div: { children: [expensive] } })).toBe(
-      '<div><p>computed</p></div>'
-    );
-    expect(calls).toBe(1);
   });
 });
 

@@ -1,6 +1,7 @@
 {
   "name": "@coherent.js/tooling",
   "version": "2.2.0",
+  "private": true,
   "description": "Coherent.js dev-time tooling: testing utilities (Vitest matchers, render harness) and Language Server Protocol implementation.",
   "type": "module",
   "main": "./dist/testing/index.js",
@@ -25,10 +26,6 @@
     "./testing/matchers": {
       "types": "./types/testing/matchers.d.ts",
       "default": "./dist/testing/matchers.js"
-    },
-    "./testing/app": {
-      "types": "./types/testing/app.d.ts",
-      "default": "./dist/testing/app.js"
     },
     "./lsp": {
       "types": "./dist/lsp/server.d.ts",
@@ -89,10 +86,6 @@
     "@types/node": "26.6.11",
     "tsx": "4.23.15",
     "vitest": "5.1.2"
-  },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
   },
   "engines": {
     "node": ">=22.12.0"

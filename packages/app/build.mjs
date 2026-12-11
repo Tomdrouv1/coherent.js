@@ -11,6 +11,7 @@ for (const entry of [
   'src/mcp.js',
   'src/redis.js',
   'src/postgres.js',
+  'src/testing.js',
 ]) {
   await build({
     entryPoints: [entry],

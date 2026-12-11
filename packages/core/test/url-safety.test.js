@@ -9,11 +9,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import {
-  render,
-  dangerouslySetInnerContent,
-  createCacheManager,
-} from '../src/index.js';
+import { render, dangerouslySetInnerContent } from '../src/index.js';
+import { createCacheManager } from '../src/performance/cache-manager.js';
 import { renderToStream } from '../src/rendering/html-renderer.js';
 import { urlScheme } from '../src/core/html-utils.js';
 

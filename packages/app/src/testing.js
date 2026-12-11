@@ -8,8 +8,7 @@
  *   await browser.post('/login', { email, password });
  *   const { status, text } = await browser.get('/todos');
  *
- * It only needs an object with `fetch(request) → Promise<Response>`, so it
- * does not depend on @coherent.js/app.
+ * It only needs an object with `fetch(request) → Promise<Response>`.
  */
 
 /**

@@ -17,7 +17,6 @@ import type {
 } from './node.generated.js';
 import type {
   CoherentComponent,
-  ContextProvider,
   TrustedContent,
 } from './index.js';
 import type { StrictCoherentElement } from './elements.js';
@@ -31,7 +30,6 @@ export type RuntimeCoherentNode =
   | undefined
   | StrictCoherentElement
   | CoherentComponent
-  | ContextProvider
   | (() => CoherentNode)
   | TrustedContent;
 

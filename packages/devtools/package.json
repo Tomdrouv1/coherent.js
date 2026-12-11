@@ -1,6 +1,7 @@
 {
   "name": "@coherent.js/devtools",
   "version": "2.2.0",
+  "private": true,
   "description": "Developer tools for Coherent.js applications - tree-shakable modular exports",
   "type": "module",
   "main": "./dist/index.js",
@@ -78,9 +79,6 @@
   "homepage": "https://github.com/Tomdrouv1/coherent.js",
   "bugs": {
     "url": "https://github.com/Tomdrouv1/coherent.js/issues"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "engines": {
     "node": ">=22.12.0"

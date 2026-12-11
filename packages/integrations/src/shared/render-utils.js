@@ -3,8 +3,8 @@
  * Eliminates code duplication across Express, Fastify, Koa, Next.js integrations
  */
 
-import { render } from '../rendering/html-renderer.js';
-import { performanceMonitor } from '../performance/monitor.js';
+import { render } from '@coherent.js/core';
+import { performanceMonitor } from './performance-monitor.js';
 
 /**
  * Render a component with optional performance monitoring

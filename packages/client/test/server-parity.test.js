@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, lazy } from '@coherent.js/core';
+import { render } from '@coherent.js/core';
 import { hydrate } from '../src/hydrate.js';
 import { eventDelegation } from '../src/events/index.js';
 import { detectMismatch } from '../src/hydration/index.js';
@@ -71,12 +71,6 @@ const PARITY_CASES = [
           { p: 'kept' },
         ],
       },
-    },
-  ],
-  [
-    'a lazy() child as what it evaluates to',
-    {
-      div: { children: [lazy(() => ({ em: 'deferred' })), { span: 'after' }] },
     },
   ],
   [

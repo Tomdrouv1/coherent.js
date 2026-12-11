@@ -4,9 +4,9 @@ import net from 'node:net';
 import {
   render,
   renderToStream,
-  streamingUtils,
   dangerouslySetInnerContent,
 } from '../src/index.js';
+import { streamingUtils } from '../src/rendering/html-renderer.js';
 import { createStreamMinifier, minifyHtml } from '../src/core/html-utils.js';
 
 async function collect(component, options) {

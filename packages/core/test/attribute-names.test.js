@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import { render } from '../src/index.js';
 import {
-  render,
   formatAttributes,
   isValidAttributeName,
-} from '../src/index.js';
+} from '../src/core/html-utils.js';
 
 describe('attribute names', () => {
   it('rejects names that would break out of the tag', () => {

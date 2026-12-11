@@ -29,6 +29,10 @@
       "types": "./types/postgres.d.ts",
       "default": "./dist/postgres.js"
     },
+    "./testing": {
+      "types": "./types/testing.d.ts",
+      "default": "./dist/testing.js"
+    },
     "./manifest.schema.json": "./schema/app-manifest.schema.json"
   },
   "keywords": [
@@ -56,8 +60,7 @@
   },
   "devDependencies": {
     "@coherent.js/api": "workspace:*",
-    "@coherent.js/client": "workspace:*",
-    "@coherent.js/tooling": "workspace:*"
+    "@coherent.js/client": "workspace:*"
   },
   "repository": {
     "type": "git",

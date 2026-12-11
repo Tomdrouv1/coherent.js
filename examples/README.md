@@ -31,7 +31,6 @@ pnpm build
 ### State & Events
 
 - **state-management-demo.js** — Reactive observables, computed properties, persistence
-- **event-bus-demo.js** — Declarative event handling, action dispatching
 - **hydration-demo.js** — Client-side hydration with interactive components
 
 ### Forms & i18n

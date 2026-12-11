@@ -1,6 +1,7 @@
 {
   "name": "@coherent.js/integrations",
   "version": "2.2.0",
+  "private": true,
   "description": "Framework integration adapters for Coherent.js: Express, Fastify, Koa, Next.js, Astro, Remix, SvelteKit.",
   "type": "module",
   "exports": {
@@ -97,10 +98,6 @@
     "react": {
       "optional": true
     }
-  },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
   },
   "sideEffects": false
 }

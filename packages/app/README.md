@@ -306,7 +306,7 @@ produced and one that renders safely.
 ## Testing
 
 ```js
-import { createAppClient } from '@coherent.js/tooling/testing/app';
+import { createAppClient } from '@coherent.js/app/testing';
 
 const browser = createAppClient(app);
 await browser.post('/register', { email: 'ada@example.com', password: 'correct horse' });
