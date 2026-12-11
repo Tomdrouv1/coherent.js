@@ -4,7 +4,7 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
 [![Node >= 22.12](https://img.shields.io/badge/node-%3E%3D22.12-brightgreen)](https://nodejs.org)
 
-Core runtime for Coherent.js — an object-based SSR framework: components are plain JavaScript objects rendered to HTML.
+The renderer of Coherent.js: components are plain JavaScript objects and functions, rendered to HTML. For routes, forms, sessions and streaming on top of it, see [`@coherent.js/app`](../app/README.md).
 
 - ESM-only, Node 22.12+
 - Synchronous `render()` to a string, and `renderToStream()` for large pages
@@ -42,20 +42,18 @@ render(Greeting({ name: 'Ada' }));
 
 - `render(component, options?)` returns an HTML string. It is synchronous: await data and async components first (a Promise in the tree throws).
 - A function component that throws makes `render()` throw a `RenderingError` naming the component's path, with the original error as `cause`. Pass `onError: (error, { path }) => replacement` to render something else in its place (`null` omits it).
-- Options: `scoped` (scoped CSS), `minify`, `maxDepth`, `enableMonitoring`, `enableCache` / `cache` (see below), `onError`.
+- Options: `scoped` (scoped CSS), `minify`, `maxDepth`, `untrusted` (see the security notes below), `enableCache` / `cache` (see below), `onError`.
 
 ### Streaming
 
 ```js
 import { Readable } from 'node:stream';
-import { renderToStream, streamingUtils } from '@coherent.js/core';
+import { pipeline } from 'node:stream/promises';
+import { renderToStream } from '@coherent.js/core';
 
-// An async generator of HTML chunks with exactly render()'s output
-Readable.from(renderToStream(Page(), { chunkSize: 16384 })).pipe(res);
-
-// or: writes with backpressure, aborts the response if rendering fails and
-// stops rendering if the client disconnects
-await streamingUtils.streamToResponse(renderToStream(Page()), res);
+// An async generator of HTML chunks with exactly render()'s output.
+// pipeline() handles backpressure and destroys the response if rendering fails.
+await pipeline(Readable.from(renderToStream(Page(), { chunkSize: 16384 })), res);
 ```
 
 The event loop gets a turn after every chunk, so the first bytes of a large page leave early and other requests keep being served; total render time is somewhat higher than `render()`.
@@ -65,7 +63,7 @@ The event loop gets a turn after every chunk, so the first bytes of a large page
 Nothing is cached unless you ask:
 
 ```js
-import { memo, render, createCacheManager } from '@coherent.js/core';
+import { memo, render } from '@coherent.js/core';
 
 // Per-component memoization; every memoized component has its own LRU
 const Row = memo(({ item }) => ({ li: { text: item.name } }), {
@@ -75,13 +73,16 @@ const Row = memo(({ item }) => ({ li: { text: item.name } }), {
 
 // Whole-render cache, keyed on the complete tree (trees containing
 // functions are never cached). Only useful for re-rendering identical trees.
-const cache = createCacheManager({ maxCacheSize: 500, ttlMs: 60_000 });
+// `cache` is any object with get(key) and set(key, html), such as an LRU.
+const cache = new Map(); // unbounded: use an LRU in production
 render(StaticPage(), { enableCache: true, cache });
 ```
 
 ### Raw HTML
 
 Text and attribute values are always escaped. Raw markup goes through the `html:` key or `dangerouslySetInnerContent()`; markers from that function carry a symbol brand, so objects parsed from JSON are never treated as trusted. Attribute names that could break out of the tag (whitespace, quotes, `<`, `>`, `/`, `=`) make `render()` throw.
+
+A tree that comes from data (parsed JSON, a CMS, a model's output) should be rendered with `render(tree, { untrusted: true })`, which throws on raw HTML, functions, event-handler attributes, script URLs and script-running tags. See the [security guide](../../docs/deployment/security.md).
 
 ### Event handlers
 
@@ -105,13 +106,14 @@ The node types (`CoherentNode`, `CoherentElement`, `ElementProps`, ...) are gene
 
 ## Exports overview
 
-- Rendering: `render`, `renderToStream`, `streamingUtils`, `formatAttributes`, `escapeHtml`, `isValidAttributeName`, `dangerouslySetInnerContent`, `isTrustedContent`
-- Components: `createComponent`, `defineComponent`, `registerComponent`, `memo`, `memoComponent`, `lazy`, `withState`, `withStateUtils`
-- Error boundaries: `createErrorBoundary`, `withErrorBoundary`, `createAsyncErrorBoundary`, `createGlobalErrorHandler`
-- Caching and monitoring: `createCacheManager`, `cacheManager`, `memoize`, `performanceMonitor`
-- Events: `createEventBus`, `globalEventBus`, `withEventBus`, `eventSystem`
+The whole 3.0 API (pinned by `test/public-api.test.js`):
 
-`createComponent()` returns a *stateful instance* (`mount`, `update`, `destroy`, instance state) meant for the browser. On the server, pass per-request data through props: instance state is shared by every request that renders the same component.
+- Rendering: `render`, `renderToStream`, `escapeHtml`, `dangerouslySetInnerContent`, `isTrustedContent`, `validateComponent`
+- Partial updates: `partial`, `renderPartialStream`, `isPartialRequest`, `PARTIAL_HEADER`
+- Components: `memo`, `Island`, `createErrorBoundary`
+- `VERSION`
+
+Version 3.0 removed the other 2.x exports (`withState`, `createComponent`, `lazy`, the event bus, `createCacheManager`, `performanceMonitor`, `streamingUtils`...). [Upgrading to 3.0](../../docs/migration/upgrading-to-3.0.md) lists a replacement for each.
 
 ## Development
 

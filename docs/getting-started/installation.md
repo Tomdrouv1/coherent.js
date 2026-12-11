@@ -1,198 +1,44 @@
-# Installation & Quick Start
+# Installation
 
-Get up and running with Coherent.js in under 5 minutes.
+## Requirements
 
-## 📦 Installation
+- Node.js 22.12 or later, or another runtime with the Fetch API (Bun, Deno, Cloudflare Workers) for `@coherent.js/app`.
+- ES modules: the packages are ESM-only. Add `"type": "module"` to your `package.json`, or use `.mjs` files.
 
-Coherent.js packages are ESM-only and require Node.js 22.12 or later.
+## Packages
 
-### Using pnpm (recommended)
 ```bash
-pnpm add @coherent.js/core
+npm install @coherent.js/core @coherent.js/app   # server
+npm install @coherent.js/client                  # browser code, optional
 ```
 
-### Using npm
-```bash
-npm install @coherent.js/core
-```
+| Package | Install it when |
+| --- | --- |
+| `@coherent.js/core` | Always. It renders trees to HTML, and `@coherent.js/app` takes it as a peer dependency. |
+| `@coherent.js/app` | You build a site or app: routes, forms, sessions, streaming. Skip it if you only render HTML inside another framework. |
+| `@coherent.js/client` | You want page updates without reloads (`@coherent.js/client/partial`) or client-side hydration. Bundle it with your browser code. |
 
-### Using yarn
-```bash
-yarn add @coherent.js/core
-```
+`@coherent.js/app` has no dependencies besides core. Its optional Redis and Postgres channel adapters use the `redis` or `pg` client you install yourself.
 
-Your `package.json` needs `"type": "module"` (or use `.mjs` files).
-
-## ⚡ Quick Start
-
-### 1. Your First Component
-
-Create a file called `hello.js`:
+## Check that it works
 
 ```javascript
+// hello.js
 import { render } from '@coherent.js/core';
 
-// Define a simple component
-const HelloWorld = {
-  div: {
-    className: 'greeting',
-    children: [
-      { h1: { text: 'Hello, Coherent.js!' } },
-      { p: { text: 'Your first pure object component.' } }
-    ]
-  }
-};
-
-// Render to HTML
-const html = render(HelloWorld);
-console.log(html);
+console.log(render({ h1: { text: 'Hello, Coherent.js!' } }));
 ```
 
-Run it:
 ```bash
 node hello.js
+# <h1>Hello, Coherent.js!</h1>
 ```
 
-**Output:**
-```html
-<div class="greeting"><h1>Hello, Coherent.js!</h1><p>Your first pure object component.</p></div>
-```
+Then continue with the [Quick Start](quick-start.md), which builds a small app.
 
-### 2. Dynamic Components
+## TypeScript
 
-Create `dynamic.js`:
-
-```javascript
-import { render, createComponent } from '@coherent.js/core';
-
-// Component with parameters
-const UserCard = createComponent(({ name, role, avatar }) => ({
-  div: {
-    className: 'user-card',
-    children: [
-      { img: { src: avatar, alt: `${name}'s avatar`, className: 'avatar' } },
-      { h3: { text: name } },
-      { p: { className: 'role', text: role } },
-      { button: { 
-        onclick: `showProfile('${name}')`, 
-        text: 'View Profile' 
-      } }
-    ]
-  }
-}));
-
-// Use the component
-const userHtml = render(
-  UserCard({ 
-    name: 'Jane Doe', 
-    role: 'Senior Developer',
-    avatar: '/images/jane.jpg'
-  })
-);
-
-console.log(userHtml);
-```
-
-### 3. Server Integration
-
-Create `server.js` with Express:
-
-```javascript
-import express from 'express';
-import { render } from '@coherent.js/core';
-
-const app = express();
-
-// Define a page component
-const HomePage = {
-  html: {
-    children: [
-      { head: {
-        children: [
-          { title: { text: 'My Coherent.js App' } },
-          { meta: { charset: 'utf-8' } },
-          { meta: { name: 'viewport', content: 'width=device-width, initial-scale=1' } }
-        ]
-      }},
-      { body: {
-        children: [
-          { header: {
-            children: [
-              { h1: { text: 'Welcome to Coherent.js' } },
-              { nav: {
-                children: [
-                  { a: { href: '/', text: 'Home' } },
-                  { a: { href: '/about', text: 'About' } }
-                ]
-              }}
-            ]
-          }},
-          { main: {
-            children: [
-              { p: { text: 'This page was rendered with pure JavaScript objects!' } },
-              { button: { 
-                onclick: 'alert("Hello from Coherent.js!")', 
-                text: 'Click me!' 
-              } }
-            ]
-          }}
-        ]
-      }}
-    ]
-  }
-};
-
-app.get('/', (req, res) => {
-  const html = render(HomePage);
-  res.send(`<!DOCTYPE html>${html}`); // render() does not add the doctype
-});
-
-app.listen(3000, () => {
-  console.log('Server running at http://localhost:3000');
-});
-```
-
-For Express, Fastify and Koa, `@coherent.js/integrations` adds `res.coherent()` / `reply.coherent()` / `ctx.coherent()` with a document template; see [Framework Integrations](../deployment/integrations.md).
-
-## 🏗️ Project Structure
-
-Here's a recommended project structure:
-
-```
-my-coherent-app/
-├── src/
-│   ├── components/          # Reusable components
-│   │   ├── Header.js
-│   │   ├── Footer.js
-│   │   └── UserCard.js
-│   ├── pages/              # Page components
-│   │   ├── Home.js
-│   │   ├── About.js
-│   │   └── Contact.js
-│   ├── layouts/            # Layout components
-│   │   └── MainLayout.js
-│   └── server.js           # Server setup
-├── public/                 # Static assets
-│   ├── css/
-│   ├── js/
-│   └── images/
-└── package.json
-```
-
-## 🎯 Next Steps
-
-Now that you have Coherent.js installed and running:
-
-1. **[Learn Component Basics →](../components/basics.md)** - Master the object syntax
-2. **[Explore Examples →](/examples)** - See real-world patterns
-3. **[Server Integration →](../deployment/integrations.md)** - Connect with your favorite framework
-4. **[Performance Tips →](../deployment/performance.md)** - Optimize for production
-
-## 🔧 Development Tools
-
-### TypeScript Support
-
-Coherent.js includes full TypeScript definitions:
+The packages ship their type definitions. Trees are typed as `CoherentNode`:
 
 ```typescript
 import { render } from '@coherent.js/core';
@@ -203,66 +49,26 @@ interface UserProps {
   email: string;
 }
 
-const UserComponent = (props: UserProps): CoherentNode => ({
+const User = (props: UserProps): CoherentNode => ({
   div: {
     className: 'user',
-    children: [
-      { h2: { text: props.name } },
-      { p: { text: props.email } }
-    ]
-  }
+    children: [{ h2: { text: props.name } }, { p: { text: props.email } }],
+  },
 });
+
+render(User({ name: 'Ada', email: 'ada@example.com' }));
 ```
 
-### CLI and Development Server
+The tree's shape is also published as a JSON Schema (`@coherent.js/core/schema.json`), so a tree that comes from data or from a language model can be validated before it is rendered.
 
-`@coherent.js/cli` scaffolds projects and runs a development server:
+## Editor support
 
-```bash
-pnpm add -g @coherent.js/cli
+The [VS Code extension](../packages/vscode-extension.md) adds completion and checks for tag names and attributes in trees.
 
-coherent create my-app   # interactive scaffold
-cd my-app
-coherent dev             # development server
-```
+## Troubleshooting
 
-## 🐛 Troubleshooting
+**`SyntaxError: Cannot use import statement outside a module`**: add `"type": "module"` to `package.json`, or rename the file to `.mjs`.
 
-### Common Issues
+**`ERR_REQUIRE_ESM`**: the packages cannot be loaded with `require()` on older Node versions. Use `import`, or Node.js 22.12+ where `require()` of ES modules works.
 
-**Q: Getting "Module not found" error?**
-```bash
-# Make sure you're using ES modules
-# Add to package.json:
-"type": "module"
-```
-
-**Q: Components not rendering?**
-```javascript
-// Check object structure - each component needs a tag name
-const Valid = { div: { text: 'Hello' } };
-const Invalid = { text: 'Hello' }; // Missing tag wrapper
-```
-
-**Q: My click handler does nothing?**
-```javascript
-// Function: rendered as nothing on the server, attached in the browser by hydrate()
-const SaveButton = { button: { className: ['btn', isActive && 'btn--active'], onClick: () => save(), text: 'Save' } };
-
-// String: rendered as an onclick attribute
-const BackButton = { button: { onclick: 'history.back()', text: 'Back' } };
-```
-
-Function handlers need client-side hydration (`hydrate()` from `@coherent.js/client`); see [Hydration](../client/hydration.md).
-
-**Q: `render()` throws "Cannot render a Promise"?**
-
-`render()` is synchronous. Await your data (and any `async` component) before rendering.
-
-## 📚 Resources
-
-- **[API Reference](../api/reference.md)** - Complete function documentation
-- **[Examples](/examples)** - Practical code samples
-- **[GitHub Repository](https://github.com/Tomdrouv1/coherent.js)** - Source code and issues
-
-Ready to dive deeper? **[Continue to Component Basics →](../components/basics.md)**
+**Upgrading from 2.x?** See [Upgrading to 3.0](../migration/upgrading-to-3.0.md).

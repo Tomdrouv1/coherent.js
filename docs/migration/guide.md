@@ -1,6 +1,6 @@
 # Coherent.js Migration Guide
 
-> **Upgrading Coherent.js itself?** From 1.1, see [Upgrading from 1.1](upgrading-from-1.1.md); from 1.0.0-beta.*, see [`MIGRATION-1.0.md`](../../MIGRATION-1.0.md). This page covers migrating from OTHER frameworks (React, Vue, Express, etc.) to Coherent.js.
+> **Upgrading Coherent.js itself?** From 2.x, see [Upgrading to 3.0](upgrading-to-3.0.md); from 1.1, see [Upgrading from 1.1](upgrading-from-1.1.md); from 1.0.0-beta.*, see [`MIGRATION-1.0.md`](../../MIGRATION-1.0.md). This page covers migrating from OTHER frameworks (React, Vue, Express, etc.) to Coherent.js.
 
 This guide helps developers migrate from traditional frameworks (React, Vue, Express, etc.) or template engines (Handlebars, EJS, etc.) to Coherent.js.
 
@@ -11,11 +11,13 @@ Coherent.js focuses on small bundles and high SSR throughput. Bundle sizes are g
 ### Step 1: Install Coherent.js
 
 ```bash
-pnpm add @coherent.js/core @coherent.js/state @coherent.js/api
+pnpm add @coherent.js/core @coherent.js/app
 
-# Development tools (tree-shakable)
-pnpm add -D @coherent.js/devtools
+# Only for pages with client-side interactivity
+pnpm add @coherent.js/client
 ```
+
+`@coherent.js/core` renders trees to HTML; `@coherent.js/app` adds routes, forms, sessions and streaming on top of it. If you only need the renderer inside an existing server, `@coherent.js/core` alone is enough.
 
 ### Step 2: Configure Package.json
 
@@ -28,22 +30,31 @@ Coherent.js is ESM-only and needs Node.js 22.12 or later:
 }
 ```
 
-### Step 3: Migrate State Management
+### Step 3: Move data loading into routes
+
+Server state lives in your database and reaches the view through the route's `load`:
 
 ```javascript
-import { createFormState, createListState } from '@coherent.js/state';
+import { createApp } from '@coherent.js/app';
 
-const userForm = createFormState({ name: '', email: '' });
-const userList = createListState([], { pageSize: 20 });
+const app = createApp({
+  routes: [
+    {
+      path: '/users',
+      load: async ({ url }) => ({ users: await db.users.page(Number(url.searchParams.get('page') ?? 1)) }),
+      view: ({ data }) => UserList(data)
+    }
+  ]
+});
 ```
 
 ### Step 4: Convert Components
 
 ```javascript
-const UserList = () => ({
+const UserList = ({ users }) => ({
   div: {
     className: 'user-list',
-    children: userList.paginatedItems.map(user => UserCard(user))
+    children: users.map((user) => UserCard(user))
   }
 });
 ```
@@ -218,16 +229,20 @@ const cart = ref([]);
 const total = computed(() => cart.value.reduce((sum, item) => sum + item.price, 0));
 ```
 
-**Coherent.js (`@coherent.js/state`):**
+**Coherent.js:** a derived value is a plain computation in the view. The cart lives on the server (session or database), and adding an item is a form posted to a route's `action`:
+
 ```javascript
-import { observable, computed } from '@coherent.js/state';
-
-const cart = observable([]);
-const total = computed(() => cart.value.reduce((sum, item) => sum + item.price, 0));
-
-cart.value = [...cart.value, { name: 'Book', price: 12 }];
-total.value; // 12
+const Cart = ({ items }) => ({
+  div: {
+    children: [
+      { ul: { children: items.map((item) => ({ li: { text: item.name } })) } },
+      { p: { text: `Total: $${items.reduce((sum, item) => sum + item.price, 0)}` } }
+    ]
+  }
+});
 ```
+
+For state that only exists in the browser, use `hydrate()` and `event.setState()` (see the counter above).
 
 ## From Template Engines (Handlebars, EJS)
 
@@ -307,44 +322,39 @@ function Greeting({ name }) {
 const html = render(Greeting({ name: 'World' }));
 ```
 
-## From Express to Coherent.js API
+## From Express to `@coherent.js/app`
 
 ### Route Definition
 
 **Express:**
 ```javascript
-app.get('/api/users/:id', async (req, res) => {
-  try {
-    const user = await getUser(req.params.id);
-    res.json(user);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+app.get('/users/:id', async (req, res) => {
+  const user = await getUser(req.params.id);
+  if (!user) return res.status(404).send('Not found');
+  res.send(renderUserPage(user));
 });
 ```
 
-**Coherent.js API (`@coherent.js/api`):**
+**`@coherent.js/app`:**
 ```javascript
-import { createRouter, NotFoundError } from '@coherent.js/api';
+import { createApp, notFound } from '@coherent.js/app';
+import { serve } from '@coherent.js/app/node';
 
-const router = createRouter({
-  api: {
-    users: {
-      ':id': {
-        GET: async (req) => {
-          const user = await getUser(req.params.id);
-          if (!user) throw new NotFoundError('User not found');
-          return user; // sent as JSON
-        }
-      }
+const app = createApp({
+  routes: [
+    {
+      path: '/users/:id',
+      params: { type: 'object', properties: { id: { type: 'integer' } } },
+      load: async ({ params }) => (await getUser(params.id)) ?? notFound(),
+      view: ({ data }) => UserPage(data)
     }
-  }
+  ]
 });
 
-router.createServer().listen(3000);
+serve(app, { port: 3000 });
 ```
 
-Errors thrown by a handler become JSON responses with their status; a 5xx answers with the generic status text instead of the internal message. See the [API usage guide](../api/usage.md).
+Errors thrown in `load` or `action` render the app's `error` view with their status; the message of a 5xx is never shown. To move an Express app route by route, mount `toNodeHandler(app)` from `@coherent.js/app/node` in front of it: paths the app has no route for fall through to Express. See the [app guide](../app/guide.md) and [Upgrading to 3.0](upgrading-to-3.0.md).
 
 ## Hydration Migration
 
@@ -428,14 +438,7 @@ hydrate(Counter, document.querySelector('#counter-root > button'), { initialStat
 
 ### Bundle Size Optimization
 
-```javascript
-// Avoid: the root entry point pulls in every tool
-import { logComponentTree } from '@coherent.js/devtools';
-
-// Recommended: subpath imports
-import { logComponentTree } from '@coherent.js/devtools/visualizer';
-import { createPerformanceDashboard } from '@coherent.js/devtools/performance';
-```
+Only pages with interactive components need `@coherent.js/client` in the browser, and its subpaths (`@coherent.js/client/partial`, `@coherent.js/client/router`) let bundlers drop what a page does not use. `@coherent.js/core` and `@coherent.js/app` stay on the server.
 
 ### Production Bundle Results
 
@@ -450,8 +453,7 @@ export default {
     rollupOptions: {
       output: {
         manualChunks: {
-          'coherent-core': ['@coherent.js/core'],
-          'coherent-state': ['@coherent.js/state']
+          'coherent-client': ['@coherent.js/client']
         }
       }
     },
@@ -505,4 +507,4 @@ export default {
 
 ---
 
-For more details, see [Advanced Components](../components/advanced.md), [Hydration Guide](../client/hydration.md), and [Performance Optimizations](../deployment/performance.md).
+For more details, see the [app guide](../app/guide.md), [Hydration Guide](../client/hydration.md), and [Performance Optimizations](../deployment/performance.md).

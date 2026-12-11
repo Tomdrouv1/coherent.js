@@ -20,7 +20,7 @@ import { renderComponent } from '@coherent.js/tooling/testing';
 `toHaveClass`, `toHaveAttribute`, `toBeValidHTML`...). It leaves Vitest's built-in
 `toMatchSnapshot` and `toHaveBeenCalled*` alone: snapshot with
 `expect(result.toSnapshot()).toMatchSnapshot()`. See the
-[testing guide](../../docs/testing/guide.md#custom-matchers).
+[testing guide](https://github.com/Tomdrouv1/coherent.js/blob/v2.2.0/docs/testing/guide.md#custom-matchers).
 
 These were previously published as `@coherent.js/testing`.
 

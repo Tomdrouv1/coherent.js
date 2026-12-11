@@ -240,5 +240,5 @@ Hydration requires a browser with ES module support. `process.env.NODE_ENV` is r
 
 - [Router](router.md) - Client-side routing
 - [Basic Components](../components/basics.md) - Component creation guide
-- [State Management](../components/state.md)
+- [Partial updates](partial-updates.md) - Server-rendered updates without client state
 - [Performance Guide](../deployment/performance.md) - Optimization strategies

@@ -115,7 +115,7 @@ export const StarterAppPage = ({ highlightCode } = {}) => ({
                             className: 'starter-feature-card starter-feature-card-3',
                             children: [
                               { h3: { text: '🔄 State Management', className: 'starter-feature-title' } },
-                              { p: { text: 'Built-in reactive state with withState. Simple setState calls trigger automatic re-rendering.', className: 'starter-feature-desc' } }
+                              { p: { text: 'The component is a plain function of its state. In the browser, event.setState() re-renders it and patches the DOM.', className: 'starter-feature-desc' } }
                             ]
                           }
                         },
@@ -143,26 +143,26 @@ export const StarterAppPage = ({ highlightCode } = {}) => ({
                   { h2: { text: '💻 Code Example', className: 'starter-section-title' } },
                   { p: { text: 'Here\'s the complete Counter component:', className: 'starter-code-intro' } },
                   (() => {
-                    const code = `import { withState } from '@coherent.js/core';
-
-export const Counter = withState({ count: 0 })(({ state, setState }) => ({
+                    const code = `// components/Counter.js: rendered on the server, hydrated in the browser
+export const Counter = ({ count = 0 } = {}) => ({
   div: {
-    'data-coherent-component': 'counter',
     className: 'counter',
     children: [
       { h2: { text: 'Interactive Counter' } },
-      { p: { text: \`Count: \${state.count}\` } },
+      { p: { text: \`Count: \${count}\` } },
       {
         button: {
           text: '+',
-          onclick: (event, state, setState) => {
-            setState({ count: state.count + 1 });
-          }
+          onClick: (event) => event.setState({ count: event.state.count + 1 })
         }
       }
     ]
   }
-}));`;
+});
+
+// Browser entry
+import { hydrate } from '@coherent.js/client';
+hydrate(Counter, document.querySelector('.counter'), { initialState: { count: 0 } });`;
                     return {
                       div: {
                         className: 'code-wrapper',
@@ -229,7 +229,7 @@ export const Counter = withState({ count: 0 })(({ state, setState }) => ({
                 className: 'starter-section',
                 children: [
                   { h2: { text: 'Ready to Start?', className: 'starter-section-title' } },
-                  { p: { text: 'Get the starter app and build your first Coherent.js application in minutes.', className: 'starter-code-intro' } },
+                  { p: { text: 'Get the starter app and build your first Coherent.js application in minutes. For a full app with routes, forms, accounts and live updates, see the todo demo of @coherent.js/app.', className: 'starter-code-intro' } },
                   {
                     div: {
                       className: 'starter-cta-buttons',
@@ -240,6 +240,14 @@ export const Counter = withState({ count: 0 })(({ state, setState }) => ({
                             target: '_blank',
                             className: 'button primary',
                             text: 'Download Starter App'
+                          }
+                        },
+                        {
+                          a: {
+                            href: 'https://github.com/Tomdrouv1/coherent.js/tree/main/packages/app/demo',
+                            target: '_blank',
+                            className: 'button secondary',
+                            text: 'Todo App Demo'
                           }
                         },
                         {

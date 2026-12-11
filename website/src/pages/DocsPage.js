@@ -137,11 +137,11 @@ export function DocsIndexPage() {
                     },
                     {
                       a: {
-                        href: 'docs/components/state',
+                        href: 'docs/app/guide',
                         className: 'docs-card',
                         children: [
-                          { h3: { text: '🔄 State Management' } },
-                          { p: { text: 'Reactive components with the withState HOC.' } },
+                          { h3: { text: '🧭 Building an App' } },
+                          { p: { text: 'Routes, forms, sessions and streaming with @coherent.js/app.' } },
                           { span: { className: 'docs-card-arrow', text: '→' } }
                         ]
                       }
@@ -177,11 +177,11 @@ export function DocsIndexPage() {
                   children: [
                     {
                       a: {
-                        href: 'docs/components/advanced',
+                        href: 'docs/client/partial-updates',
                         className: 'docs-card',
                         children: [
-                          { h3: { text: '🎯 Advanced Components' } },
-                          { p: { text: 'HOCs, composition patterns, and complex architectures.' } },
+                          { h3: { text: '🎯 Partial Updates' } },
+                          { p: { text: 'Update parts of a page from the server without a client framework.' } },
                           { span: { className: 'docs-card-arrow', text: '→' } }
                         ]
                       }
@@ -228,22 +228,22 @@ export function DocsIndexPage() {
                   children: [
                     {
                       a: {
-                        href: 'docs/deployment/integrations',
+                        href: 'docs/migration/upgrading-to-3-0',
                         className: 'docs-card',
                         children: [
-                          { h3: { text: '🌐 Framework Integrations' } },
-                          { p: { text: 'Express, Fastify, Next.js, Koa, and more.' } },
+                          { h3: { text: '🌐 Existing Servers' } },
+                          { p: { text: 'Mount an app in Express or another Node server, route by route.' } },
                           { span: { className: 'docs-card-arrow', text: '→' } }
                         ]
                       }
                     },
                     {
                       a: {
-                        href: 'docs/database/index',
+                        href: 'docs/data/bring-your-own-database',
                         className: 'docs-card',
                         children: [
-                          { h3: { text: '🗄️ Database Integration' } },
-                          { p: { text: 'Work with databases and query builders.' } },
+                          { h3: { text: '🗄️ Your Database' } },
+                          { p: { text: 'Use any database client from load and action.' } },
                           { span: { className: 'docs-card-arrow', text: '→' } }
                         ]
                       }

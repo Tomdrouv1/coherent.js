@@ -1,31 +1,35 @@
-# Coherent.js API Reference
+# API Reference
 
-A reference for the most used public APIs. Each package's README lists its full exports; the TypeScript declarations in `packages/*/types` are checked against the runtime exports in CI.
+The public API of the three Coherent.js packages. The TypeScript declarations in `packages/*/types` are checked against the runtime exports in CI, and `packages/core/test/public-api.test.js` pins the list of core exports.
 
-## Supported Imports
+- `@coherent.js/core`: this page.
+- `@coherent.js/app`: the [package README](https://github.com/Tomdrouv1/coherent.js/blob/main/packages/app/README.md) is the full reference; the [App guide](../app/guide.md) walks through it.
+- `@coherent.js/client`: [Partial updates](../client/partial-updates.md), [Hydration](../client/hydration.md) and [Router](../client/router.md), plus the hydration summary below.
 
-Use only the package entry points and their documented subpaths:
+## `@coherent.js/core`
 
 ```javascript
-import { render } from '@coherent.js/core';
-import { hydrate } from '@coherent.js/client';
-import { createRouter } from '@coherent.js/api';
+import {
+  render, renderToStream, renderPartialStream,
+  partial, isPartialRequest, PARTIAL_HEADER,
+  memo, Island, createErrorBoundary,
+  escapeHtml, dangerouslySetInnerContent, isTrustedContent,
+  validateComponent, VERSION,
+} from '@coherent.js/core';
 ```
 
-## Core Rendering
+There is no default export.
 
-### `render(component, options?)`
+### `render(tree, options?)`
 
-Renders a component tree to an HTML string. It is **synchronous**: await data and async components before calling it (a Promise anywhere in the tree throws `Cannot render a Promise at <path>`).
+Renders a tree to an HTML string. It is **synchronous**: await data and async components before calling it (a Promise anywhere in the tree throws `Cannot render a Promise at <path>`).
 
 ```javascript
-import { render } from '@coherent.js/core';
-
 const html = render({
   div: {
     className: 'greeting',
-    children: [{ h1: { text: 'Hello, World!' } }]
-  }
+    children: [{ h1: { text: 'Hello, World!' } }],
+  },
 });
 // <div class="greeting"><h1>Hello, World!</h1></div>
 ```
@@ -34,16 +38,14 @@ const html = render({
 
 | Option | Default | |
 | --- | --- | --- |
-| `onError` | — | `(error, { path }) => replacement` — called when a function component throws; its return value is rendered instead (`null` omits the component). Without it the error propagates out of `render()` as a `RenderingError` with the component's path and the original error as `cause`. |
+| `onError` | none | `(error, { path }) => replacement`, called when a function component throws; its return value is rendered instead (`null` omits the component). Without it the error propagates out of `render()` as a `RenderingError` with the component's path and the original error as `cause`. |
+| `untrusted` | `false` | The tree is data (parsed JSON, user input, a model's output). `render()` throws instead of rendering `html`, `on*` attributes, functions, trusted content, unsafe URLs, directive attributes (`x-*`, `hx-*`, `@click`…) and tags that run script or load documents. |
 | `enableCache` | `false` | Cache whole renders, keyed on the complete tree. Trees containing functions, class instances or Dates are never cached. |
-| `cache` | shared cache | A cache from `createCacheManager({ maxCacheSize, ttlMs })` to use instead of the shared one |
+| `cache` | shared in-memory cache | Any object with `get(key)` (returns the HTML, or `null`) and `set(key, html, type, { ttlMs })`, such as a wrapper around Redis. |
 | `cacheTTL` | 300000 | TTL in ms for entries this render adds |
 | `scoped` / `encapsulate` | `false` | Scope the component's `<style>` rules (see [Styling](../components/styling.md)) |
 | `minify` | `false` | Minify the output |
 | `maxDepth` | 100 | Maximum tree depth |
-| `enableMonitoring` | `false` | Record timings in `performanceMonitor` |
-
-`cacheSize` is deprecated and ignored; pass `cache: createCacheManager({ maxCacheSize })` instead.
 
 **Rendering rules worth knowing:**
 
@@ -54,31 +56,35 @@ const html = render({
 - An attribute name containing whitespace, quotes, `<`, `>`, `/`, `=` or control characters makes `render()` throw. `data-*`, `aria-*`, `x-on:click`, `@click`, `:class` and `xlink:href` are fine.
 - A multi-key object (`{ h1: ..., p: ... }`) renders each key as a sibling.
 
-### `renderToStream(component, options?)`
+### `renderToStream(tree, options?)`
 
 An async generator of HTML chunks whose concatenation is exactly `render()`'s output. The event loop gets a turn after every chunk. Accepts `render()`'s options (except the cache ones and `minify`) plus `chunkSize` (default 8192 characters).
 
 ```javascript
 import { Readable } from 'node:stream';
-import { renderToStream, streamingUtils } from '@coherent.js/core';
 
 Readable.from(renderToStream(Page())).pipe(res);
 
-// or: writes with backpressure and aborts the response if rendering fails
-await streamingUtils.streamToResponse(renderToStream(Page()), res);
+// or, with a Web Response
+for await (const chunk of renderToStream(Page())) controller.enqueue(chunk);
 ```
 
 Errors reject the iteration (they are not written into the HTML).
 
-### `renderWithTemplate(component, { template })`
+### Partials: `partial(target, tree?, { swap }?)`, `isPartialRequest(request)`, `renderPartialStream(items, options?)`
 
-Renders a component and inserts it into a template at `{{content}}`; used by the framework adapters.
+A partial describes an update of the element with id `target`. `@coherent.js/client/partial` applies it in the browser. `swap` is `'morph'` (default), `'inner'`, `'replace'`, `'append'`, `'prepend'` or `'remove'`.
 
 ```javascript
-import { renderWithTemplate } from '@coherent.js/core';
-
-const page = renderWithTemplate(App(), { template: '<!DOCTYPE html>\n{{content}}' });
+if (isPartialRequest(req)) {
+  res.send(render([partial('count', { span: { text: '3' } }), partial('items', Item(item), { swap: 'append' })]));
+}
 ```
+
+- `isPartialRequest()` accepts a Node request, a Fetch `Request`, a `Headers` object or a plain headers object. `PARTIAL_HEADER` is the header name (`coherent-partial`).
+- `renderPartialStream(items)` streams partials (or promises of them) in the order they settle, so a slow one does not hold back the others.
+
+With `@coherent.js/app`, partial requests are handled for you: see the [App guide](../app/guide.md#page-updates-without-reloads).
 
 ## Components
 
@@ -102,77 +108,29 @@ const Row = memo(({ item }) => ({ li: { text: item.name } }), ({ item }) => item
 
 Options: `keyFn`, `maxSize` (default 100), `strategy` (`'lru'`, `'ttl'`, `'weak'`, `'simple'`), `ttl`, `stats`, `onHit`, `onMiss`, `onEvict`.
 
-### `createComponent(renderFunction | definition)`
+### `Island(component)`
 
-Wraps a render function (or a `{ name, render, state, methods, ... }` definition) in a callable component instance with `mount`, `update` and `destroy`:
+Marks a component for client-side hydration: its root element gets `data-coherent-island` and the component's name, which `@coherent.js/client` uses to hydrate only that part of the page. See [Hydration](../client/hydration.md).
 
-```javascript
-import { createComponent } from '@coherent.js/core';
-
-const Greeting = createComponent(({ name }) => ({ h1: { text: `Hello, ${name}!` } }));
-render(Greeting({ name: 'Ada' })); // <h1>Hello, Ada!</h1>
-```
-
-The instance and its state are shared by everyone who renders it. On the server, pass per-request data through props.
-
-### `withState(initialState, options?)`
-
-A higher-order component that injects `state` and `stateUtils` props:
+### `createErrorBoundary(options)`
 
 ```javascript
-import { withState } from '@coherent.js/core';
-
-const Counter = withState({ count: 0 })(({ state, stateUtils }) => ({
-  div: {
-    children: [
-      { p: { text: `Count: ${state.count}` } },
-      { button: { text: 'Increment', onclick: () => stateUtils.setState({ count: state.count + 1 }) } }
-    ]
-  }
-}));
-```
-
-- `stateUtils`: `setState`, `getState`, `resetState`, `updateState(fn)`, `batchUpdate`, `computed`, `subscribe`, `unsubscribe`.
-- Options include `debug`, `validator`, `middleware`, `reducer`, `actions`, `persistent` / `storageKey`, `onStateChange`, `onMount`.
-- The state container is created once per `withState(...)(Component)` call, so on the server it is shared by every request. Keep request data in props, and use `withState` for browser-side state.
-
-### Error boundaries
-
-```javascript
-import { createErrorBoundary } from '@coherent.js/core';
-
 const boundary = createErrorBoundary({
-  fallback: { p: { text: 'This widget is unavailable.' } }
+  fallback: { p: { text: 'This widget is unavailable.' } },
 });
 const SafeWidget = boundary(Widget);
 ```
 
-`withErrorBoundary(options, { Header, Sidebar })` wraps several components at once and returns them under the same keys.
-
 On the server a boundary starts from a clean state on every call. Function components nested inside the wrapped component are evaluated within the boundary. See [Error handling](../advanced/errors.md).
 
-## Performance Monitoring
+## Utilities
 
-`performanceMonitor` records metrics from renders made with `enableMonitoring: true`:
+- `escapeHtml(text)`: escapes `&`, `<`, `>`, `"` and `'`.
+- `validateComponent(tree)`: a quick structural check that throws when the value is not a component (e.g. `null` or a number) and returns `true` otherwise. `render()` performs the full validation.
+- `dangerouslySetInnerContent(html)` / `isTrustedContent(value)`: mark raw HTML as trusted. Markers carry a non-enumerable symbol brand; plain objects such as `{ __html, __trusted: true }` parsed from JSON are never trusted.
+- `VERSION`: the installed version of `@coherent.js/core`.
 
-```javascript
-import { render, performanceMonitor } from '@coherent.js/core';
-
-render(Page(), { enableMonitoring: true });
-
-const report = performanceMonitor.generateReport();
-console.log(report.metrics.renderTime.avg);
-```
-
-Other methods: `getStats()`, `reset()`, `measure(name, fn)`, `measureAsync(name, fn)`, `startRender()` / `endRender(id)`, `addMetric(name, config)`, `addAlertRule(rule)`, and `start()` / `stop()` for periodic resource sampling and reporting.
-
-## Database Layer
-
-`@coherent.js/database` was removed in 3.0. See
-[Bring your own database](../data/bring-your-own-database.md) for the pattern
-and the data layers that replace it.
-
-## Client-side Hydration
+## `@coherent.js/client`: hydration
 
 ### `hydrate(component, container, options?)`
 
@@ -213,42 +171,6 @@ import { extractState } from '@coherent.js/client';
 const state = extractState(document.getElementById('counter')); // parsed data-state, or null
 ```
 
-### Removed in 1.0
-
-`legacyHydrate`, `hydrateAll`, `hydrateBySelector`, `makeHydratable`, `autoHydrate`, `enableClientEvents` and `registerEventHandler` were removed in 1.0 in favor of `hydrate()`. See [`MIGRATION-1.0.md`](../../MIGRATION-1.0.md).
-
-## Framework Integrations
-
-All adapters live in `@coherent.js/integrations/<framework>` and render only what they are handed explicitly; plain objects stay JSON. See the [integrations guide](../deployment/integrations.md).
-
-### Express (`@coherent.js/integrations/express`)
-
-- `setupCoherent(app, options?)` installs `coherentMiddleware`, which adds `res.coherent(component, { template? })`. Options: `template` (with a `{{content}}` placeholder), `enablePerformanceMonitoring`, `autoRender` (render component-shaped objects passed to `res.send`, off by default), `useEngine` / `engineName` (register the view engine, off by default).
-- `createCoherentHandler(componentFactory, options?)` — a route handler; the factory receives `(req, res, next)`.
-
-### Fastify (`@coherent.js/integrations/fastify`)
-
-- `setupCoherent` / `coherentFastify` is a Fastify **plugin**: `await fastify.register(setupCoherent, { template })`. It adds `reply.coherent(component, { template? })`, which returns the reply; render errors go through Fastify's error handling. `autoRender: true` also renders component-shaped handler return values.
-- `createHandler(componentFactory, options?)` — the factory receives `(request, reply)`.
-
-### Koa (`@coherent.js/integrations/koa`)
-
-- `setupCoherent(app, options?)` installs `coherentKoaMiddleware`, which adds `ctx.coherent(component, { template? })`. `autoRender: true` also renders a component-shaped `ctx.body`.
-- `createHandler(componentFactory, options?)`.
-
-### Next.js (`@coherent.js/integrations/nextjs`)
-
-- `createCoherentAppRouterHandler(factory, options?)` — App Router route handler; the factory receives `(request, { params })` (`params` is a Promise from Next.js 15 on).
-- `createCoherentNextHandler(factory, options?)` — Pages Router API route handler.
-- `createCoherentServerComponent(factory, options?)` / `createCoherentClientComponent(factory, options?)` — **async**; they resolve to React components. Pass `{ React }` to supply the React module explicitly.
-
-## Utilities
-
-- `escapeHtml(text)` — escapes `&`, `<`, `>`, `"` and `'`.
-- `validateComponent(component)` — a quick structural check: throws when the value is not a component (e.g. `null` or a number) and returns `true` otherwise. `render()` performs the full validation.
-- `isValidAttributeName(name)` — whether `render()` accepts an attribute name.
-- `dangerouslySetInnerContent(html)` / `isTrustedContent(value)` — mark raw HTML as trusted. Markers carry a non-enumerable symbol brand; plain objects such as `{ __html, __trusted: true }` parsed from JSON are never trusted.
-
 ## Types
 
 `@coherent.js/core` ships declarations for `CoherentNode`, `CoherentElement`, `CoherentComponent`, `RenderOptions`, `StreamOptions` and more:
@@ -262,3 +184,7 @@ const Badge = ({ label }: { label: string }): CoherentNode => ({
 ```
 
 A `CoherentNode` is an element object, a string, a number, a boolean, `null`, `undefined`, or an array of nodes.
+
+## Removed in 3.0
+
+The 2.x component system, state, lifecycle, event bus, cache manager, performance monitor and integration helpers left core in 3.0. [Upgrading to 3.0](../migration/upgrading-to-3.0.md) lists each removed export and what replaces it.

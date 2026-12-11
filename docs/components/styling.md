@@ -475,36 +475,37 @@ const highContrastTheme = createTheme({
 
 ### Theme Provider
 
-On the server, share the theme through the SSR context API of `@coherent.js/state` instead of threading it through every component:
+Pass the theme down as a prop, or put it on the request context of `@coherent.js/app` so every view can read it:
 
 ```javascript
-import { render } from '@coherent.js/core';
-import { createContextProvider, useContext, runWithContext } from '@coherent.js/state';
+import { createApp } from '@coherent.js/app';
 
 const themes = { light: createTheme(), dark: darkTheme, highContrast: highContrastTheme };
 
-const ThemedButton = () => {
-  const theme = useContext('theme');
-  return {
-    button: {
-      style: { background: theme.colors.primary, color: theme.colors.white, borderRadius: theme.borderRadius },
-      text: 'Save'
-    }
-  };
-};
+const ThemedButton = ({ theme }) => ({
+  button: {
+    style: { background: theme.colors.primary, color: theme.colors.white, borderRadius: theme.borderRadius },
+    text: 'Save',
+  },
+});
 
-app.get('/', (req, res) => runWithContext(() => {
-  const theme = themes[req.query.theme] ?? themes.light;
-  res.send(render({
-    div: {
-      'data-theme': req.query.theme ?? 'light',
-      children: [createContextProvider('theme', theme, ThemedButton)]
-    }
-  }));
-}));
+const app = createApp({
+  context: (request) => {
+    const name = new URL(request.url).searchParams.get('theme') ?? 'light';
+    return { themeName: name, theme: themes[name] ?? themes.light };
+  },
+  routes: [
+    {
+      path: '/',
+      view: ({ theme, themeName }) => ({
+        div: { 'data-theme': themeName, children: [ThemedButton({ theme })] },
+      }),
+    },
+  ],
+});
 ```
 
-`runWithContext()` keeps each request's context separate. Switching themes in the browser is usually easiest with CSS custom properties (see [CSS Variable Generation](#css-variable-generation)) and a `data-theme` attribute on `<html>`.
+Switching themes in the browser is usually easiest with CSS custom properties (see [CSS Variable Generation](#css-variable-generation)) and a `data-theme` attribute on `<html>`.
 
 ### Theme-Aware Components
 

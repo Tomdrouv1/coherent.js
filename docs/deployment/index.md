@@ -572,7 +572,7 @@ UV_THREADPOOL_SIZE=16
 NODE_OPTIONS=--max-old-space-size=2048
 ```
 
-These are your application's variables: Coherent.js itself only reads `NODE_ENV` (and `COHERENT_SILENT` / `COHERENT_DEBUG` for its error logging). `@coherent.js/api` has no default JWT secret; `withAuth()` and `generateJWT()` throw without one.
+These are your application's variables: Coherent.js itself only reads `NODE_ENV` (and `COHERENT_SILENT` / `COHERENT_DEBUG` for its error logging). `session()` from `@coherent.js/app` has no default secret: pass `SESSION_SECRET` (at least 32 characters) yourself.
 
 ### Production Server Configuration
 
@@ -706,7 +706,7 @@ process.on('SIGINT', () => {
 
 ```javascript
 // health.js
-import { performanceMonitor } from '@coherent.js/core';
+import { renderStats } from './monitoring.js';
 import { checkDatabase, checkRedis } from './services.js';
 
 export const setupHealthChecks = (app) => {
@@ -759,8 +759,8 @@ export const setupHealthChecks = (app) => {
       results.status = 'degraded';
     }
 
-    // Check Coherent.js render times (renders made with { enableMonitoring: true })
-    const { renderTime } = performanceMonitor.generateReport().metrics;
+    // Check Coherent.js render times (renders made through renderPage)
+    const renderTime = renderStats();
     if (renderTime.count === 0 || renderTime.avg < 100) {
       checks.coherent = true;
       results.details.coherent = `Avg render: ${renderTime.avg.toFixed(1)}ms`;
@@ -795,7 +795,19 @@ export const setupHealthChecks = (app) => {
 ```javascript
 // monitoring.js
 import prometheus from 'prom-client';
-import { render, performanceMonitor } from '@coherent.js/core';
+import { render } from '@coherent.js/core';
+
+// Recent render durations in ms, kept by renderPage below
+const durations = [];
+export const renderStats = () => {
+  const sorted = [...durations].sort((a, b) => a - b);
+  const count = sorted.length;
+  return {
+    count,
+    avg: count ? sorted.reduce((sum, d) => sum + d, 0) / count : 0,
+    p95: count ? sorted[Math.min(count - 1, Math.floor(count * 0.95))] : 0
+  };
+};
 
 const register = prometheus.register;
 
@@ -837,18 +849,20 @@ export const setupMonitoring = (app) => {
 
   // Coherent.js render metrics: time renders yourself...
   app.locals.renderPage = (name, tree) => {
-    const end = coherentRenderDuration.labels(name).startTimer();
+    const start = performance.now();
     try {
-      return render(tree, { enableMonitoring: true });
+      return render(tree);
     } finally {
-      end();
+      const ms = performance.now() - start;
+      coherentRenderDuration.labels(name).observe(ms / 1000);
+      durations.push(ms);
+      if (durations.length > 1000) durations.shift();
     }
   };
 
-  // ...and export the monitor's own percentiles periodically
+  // ...and export the recent p95 periodically
   setInterval(() => {
-    const { renderTime } = performanceMonitor.generateReport().metrics;
-    renderP95.set(renderTime.p95 / 1000);
+    renderP95.set(renderStats().p95 / 1000);
   }, 30000).unref();
 
   // Metrics endpoint
@@ -860,7 +874,7 @@ export const setupMonitoring = (app) => {
 
   // Performance dashboard
   app.get('/admin/performance', (req, res) => {
-    const { renderTime } = performanceMonitor.generateReport().metrics;
+    const renderTime = renderStats();
     
     const dashboard = {
       div: {
