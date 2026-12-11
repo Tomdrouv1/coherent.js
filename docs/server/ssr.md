@@ -187,29 +187,24 @@ const BlogPost = ({ post, baseUrl }) => {
 
 ### Async Data Loading
 
-Load everything a page needs, then render synchronously:
+Load everything a page needs, then render synchronously. `db` is your own
+data module (see [Bring your own database](../data/bring-your-own-database.md));
+here it uses [`postgres`](https://github.com/porsager/postgres):
 
 ```javascript
 import { render } from '@coherent.js/core';
-import { createDatabaseManager, executeQuery } from '@coherent.js/database';
+import postgres from 'postgres';
 
-const db = createDatabaseManager({ type: 'postgresql', host: 'localhost', database: 'blog' });
-await db.connect();
+const sql = postgres(process.env.DATABASE_URL);
 
 async function renderBlogPost(slug) {
-  const { rows: [post] } = await executeQuery(db, {
-    table: 'posts',
-    where: { slug, published: true },
-    limit: 1
-  });
+  const [post] = await sql`
+    SELECT * FROM posts WHERE slug = ${slug} AND published LIMIT 1`;
   if (!post) return null;
 
-  const { rows: comments } = await executeQuery(db, {
-    table: 'comments',
-    select: ['id', 'author', 'content', 'created_at'],
-    where: { post_id: post.id, approved: true },
-    orderBy: { created_at: 'ASC' }
-  });
+  const comments = await sql`
+    SELECT id, author, content, created_at FROM comments
+    WHERE post_id = ${post.id} AND approved ORDER BY created_at`;
 
   return render(BlogPostWithComments({ post, comments }));
 }
@@ -601,14 +596,10 @@ const ProductPage = ({ product }) => ({
 
 ```javascript
 import { generateSitemap } from '@coherent.js/seo';
-import { executeQuery } from '@coherent.js/database';
 
+// db.pages.listPublished() comes from your own data module.
 async function sitemapXml(db) {
-  const { rows: pages } = await executeQuery(db, {
-    table: 'pages',
-    select: ['slug', 'updated_at'],
-    where: { published: true }
-  });
+  const pages = await db.pages.listPublished();
 
   return generateSitemap(
     pages.map((page) => ({

@@ -11,7 +11,6 @@
 
 export * from '../packages/core/types/index.js';
 export * from '../packages/api/types/index.js';
-export * from '../packages/database/types/index.js';
 export * from '../packages/client/types/index.js';
 
 // ============================================================================
@@ -182,7 +181,6 @@ export interface CoherentFramework {
   // Core modules
   core: typeof import('../packages/core/types/index.js');
   api: typeof import('../packages/api/types/index.js');
-  database: typeof import('../packages/database/types/index.js');
   client: typeof import('../packages/client/types/index.js');
 
   // Framework integrations
@@ -288,10 +286,6 @@ declare module '@coherent/core' {
 
 declare module '@coherent/api' {
   export * from '../packages/api/types/index.js';
-}
-
-declare module '@coherent/database' {
-  export * from '../packages/database/types/index.js';
 }
 
 declare module '@coherent/client' {

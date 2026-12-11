@@ -26,10 +26,6 @@ export const commonConfig = {
     'next',
     'react',
     'react-dom',
-    'sqlite3',
-    'mysql2',
-    'pg',
-    'mongodb',
   ],
 };
 

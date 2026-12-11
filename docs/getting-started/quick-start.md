@@ -191,9 +191,7 @@ Now that you understand the basics, explore these guides based on what you want 
 3. [Framework Integrations](../deployment/integrations.md) - Full web apps
 
 #### 💾 **Working with Data?**
-1. [Database Queries](../database/query-builder.md) - Pure object queries
-2. [Database Overview](../database/index.md) - Structure your data
-3. [Query Builder API](../database/query-builder-api.md) - Full query API reference
+1. [Bring your own database](../data/bring-your-own-database.md) - Keep data access in plain functions
 
 #### 🚀 **Building APIs?**
 1. [API Usage](../api/usage.md) - RESTful endpoints

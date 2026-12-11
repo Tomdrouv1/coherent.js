@@ -166,6 +166,25 @@ describe('coherent create', () => {
     expect(await readdir(workDir)).toEqual(['entry.mjs']);
   });
 
+  it('rejects the options removed in 3.0 with a pointer to the guide', async () => {
+    const { code, stderr } = await run(entry, [
+      'create',
+      'my-app',
+      '--database',
+      'sqlite',
+      '--auth',
+      'jwt',
+      '--skip-install',
+      '--skip-git',
+      '--skip-prompts',
+    ]);
+    expect(code).toBe(1);
+    expect(stderr).toContain('The database option was removed in 3.0');
+    expect(stderr).toContain('The auth option was removed in 3.0');
+    expect(stderr).toContain('bring-your-own-database.md');
+    expect(await readdir(workDir)).toEqual(['entry.mjs']);
+  });
+
   it('rejects a project name that is a path', async () => {
     const inner = join(workDir, 'a', 'b');
     await mkdir(inner, { recursive: true });

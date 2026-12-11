@@ -3,7 +3,6 @@
   "references": [
     { "path": "./packages/core/tsconfig.json" },
     { "path": "./packages/api/tsconfig.json" },
-    { "path": "./packages/database/tsconfig.json" },
     { "path": "./packages/client/tsconfig.json" },
     { "path": "./packages/integrations/tsconfig.json" },
     { "path": "./packages/forms/tsconfig.json" },

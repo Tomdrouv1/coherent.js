@@ -7,7 +7,7 @@ import path from 'path';
  */
 export async function analyzeBundles() {
   const packages = [
-    'core', 'api', 'database', 'client', 
+    'core', 'api', 'client', 
     'express', 'fastify', 'koa', 'nextjs'
   ];
 

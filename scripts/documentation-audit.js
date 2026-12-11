@@ -110,7 +110,7 @@ function analyzeDocsDirectory() {
     'components',
     'client',
     'server',
-    'database',
+    'data',
     'api',
     'deployment',
     'examples',

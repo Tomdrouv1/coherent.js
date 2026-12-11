@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@3.0.0/schema.json",
-  "//": "fixed: the public @coherent.js packages always release together under one version, so users never have to work out which core goes with which cli. linked let them drift (2.0.0, 2.0.1 and 2.1.0 side by side on npm). onlyUpdatePeerDependentsWhenOutOfRange stays: nine packages peerDepend on @coherent.js/core with workspace:^, and without it changesets majors a peer dependent whenever its peer bumps. The private e2e fixtures share the scope, so privatePackages.version is off to keep them out of the group.",
+  "//": "fixed: the twelve public @coherent.js packages always release together under one version, so users never have to work out which core goes with which cli. linked let them drift (2.0.0, 2.0.1 and 2.1.0 side by side on npm). onlyUpdatePeerDependentsWhenOutOfRange stays: nine packages peerDepend on @coherent.js/core with workspace:^, and without it changesets majors a peer dependent whenever its peer bumps. The private e2e fixtures share the scope, so privatePackages.version is off to keep them out of the group.",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "fixed": [["@coherent.js/*"]],
