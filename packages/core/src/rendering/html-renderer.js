@@ -191,7 +191,8 @@ class HTMLRenderer extends BaseRenderer {
           : `render:${config.minify ? 'min' : 'raw'}:${config.untrusted ? 'untrusted' : 'trusted'}:${cacheKey}`;
       if (fullKey !== null) {
         const cached = this.cache.get(fullKey);
-        if (cached !== null) {
+        // A RenderCache may answer a miss with null or undefined (a Map)
+        if (cached !== null && cached !== undefined) {
           this.endTiming();
           return cached;
         }

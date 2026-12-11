@@ -185,3 +185,17 @@ describe('createCacheManager', () => {
     expect(cache.get('b', 'data')).toBe('y'.repeat(100));
   });
 });
+
+describe('custom render cache', () => {
+  it('accepts a cache that answers a miss with undefined, such as a Map', () => {
+    const cache = new Map();
+    const tree = () => ({ div: { text: 'cached' } });
+    expect(render(tree(), { enableCache: true, cache })).toBe(
+      '<div>cached</div>'
+    );
+    expect(cache.size).toBe(1);
+    expect(render(tree(), { enableCache: true, cache })).toBe(
+      '<div>cached</div>'
+    );
+  });
+});
