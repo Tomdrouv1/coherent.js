@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { jsonScript, render } from '../src/index.js';
 
-const scriptBody = (html) => html.match(/<script[^>]*>([\s\S]*)<\/script>/)[1];
+const scriptBody = (html) =>
+  html.slice(html.indexOf('>') + 1, html.lastIndexOf('</script>'));
 
 describe('jsonScript', () => {
   it('defaults to application/ld+json and round-trips the data', () => {
