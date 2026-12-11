@@ -504,6 +504,23 @@ export interface ValidationRule<T = any> {
   nullable?: boolean;
   /** Trim whitespace from strings before validation */
   trim?: boolean;
+  /** Every key of an object must be valid against this rule (keys are strings) */
+  propertyNames?: ValidationRule;
+  /** The value must match at least one of these rules; the first match's output is kept */
+  anyOf?: ValidationRule[];
+  /** The value must match exactly one of these rules */
+  oneOf?: ValidationRule[];
+  /** The value must match every one of these rules */
+  allOf?: ValidationRule[];
+  /**
+   * A local reference into the schema passed to the validator: `#` or a JSON
+   * pointer such as `#/$defs/Node`. Remote references throw.
+   */
+  $ref?: string;
+  /** Rules that `$ref` can point at */
+  $defs?: Record<string, ValidationRule>;
+  /** Older name for `$defs` */
+  definitions?: Record<string, ValidationRule>;
 }
 
 /**

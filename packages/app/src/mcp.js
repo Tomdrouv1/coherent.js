@@ -65,6 +65,19 @@ function nodeSchema() {
   return require('@coherent.js/core/schema.json');
 }
 
+/** Errors of `tree` against the node schema, with checkTree's paths. */
+function schemaErrors(tree) {
+  const { errors } = validateAgainstSchema(nodeSchema(), tree);
+  return errors.map(({ field, message }) => ({
+    path: !field
+      ? '(tree)'
+      : field.startsWith('[')
+        ? `(tree)${field}`
+        : `(tree).${field}`,
+    message,
+  }));
+}
+
 const NO_ARGUMENTS = { type: 'object', additionalProperties: false };
 
 /**
@@ -133,7 +146,7 @@ export function createMcpServer(app, options = {}) {
       name: 'render_view',
       title: 'Render a view tree',
       description:
-        'Render a proposed view tree to HTML in untrusted mode: raw html, event handler attributes and javascript: URLs are refused. Each element must be an object with one tag name key. Returns { valid, errors, html }.',
+        'Check a proposed view tree against get_schemas().node, then render it to HTML in untrusted mode: raw html, event handler attributes and javascript: URLs are refused. Each element must be an object with one tag name key. Returns { valid, errors: [{ path, message }], html }.',
       inputSchema: {
         type: 'object',
         required: ['tree'],
@@ -148,6 +161,7 @@ export function createMcpServer(app, options = {}) {
       annotations: { readOnlyHint: true },
       run: ({ tree }) => {
         const errors = checkTree(tree);
+        if (errors.length === 0) errors.push(...schemaErrors(tree));
         if (errors.length > 0)
           return structured({ valid: false, errors, html: null }, true);
         try {

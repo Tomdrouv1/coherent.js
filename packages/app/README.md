@@ -265,9 +265,10 @@ answers single messages.
 The server has no dependency. It speaks the stateless 2026-07-28 protocol
 (`server/discover`, per-request `_meta`) and the `initialize` handshake of
 2024-11-05 to 2025-11-25, which most clients still use; it was checked with
-the official TypeScript SDK client. `render_view` checks the one-tag-per-
-element rule and what untrusted rendering refuses, not the whole node
-schema: generate trees against `get_schemas().node` for that.
+the official TypeScript SDK client. `render_view` checks a tree against the
+whole node schema (`get_schemas().node`) and then renders it in untrusted
+mode, so a tree it accepts is one a schema-constrained model could have
+produced and one that renders safely.
 
 ## Testing
 
