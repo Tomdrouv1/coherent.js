@@ -186,7 +186,7 @@ Don't:
 - Don't modify `dist/`, `coverage/`, or generated outputs.
 - Don't rely on cross-suite globals or shared state.
 - Don't switch package manager or Node version requirements.
-- Don't bump versions by hand. Add a changeset (`pnpm changeset`): the eleven public `@coherent.js/*` packages share one version (`fixed` in `.changeset/config.json`), and publishing runs from a GitHub release. The root `package.json` is private and has no version; `packages/core/package.json` holds the current one.
+- Don't bump versions by hand. Add a changeset (`pnpm changeset`): the twelve public `@coherent.js/*` packages share one version (`fixed` in `.changeset/config.json`), and publishing runs from a GitHub release. The root `package.json` is private and has no version; `packages/core/package.json` holds the current one.
 
 ## References
 

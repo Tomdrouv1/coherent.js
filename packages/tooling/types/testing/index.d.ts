@@ -5,6 +5,9 @@
 
 import type { CoherentNode, CoherentElement, CoherentComponent } from '@coherent.js/core';
 
+export { createAppClient } from './app.js';
+export type { AppClient, AppLike, AppRequestOptions, AppResponse } from './app.js';
+
 // ============================================================================
 // Test Renderer Types
 // ============================================================================

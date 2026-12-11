@@ -106,7 +106,21 @@ request dispatches `coherent:partial-error` on the element, with
 `detail.error.reason` set to `status` (non-2xx), `redirect` (the response was
 redirected, for example an expired session sent to `/login`) or `not-partial`
 (content without any partial, such as a full page); `detail.error.url` is the
-final URL. An empty body is not an error. To fall back to a full navigation:
+final URL. An empty body is not an error. A `422` response is not a failure either: its
+partials are applied, since it is a form sent back with its errors (as
+Turbo does).
+
+Three response headers let the server steer the client:
+
+- `Coherent-Location: /path`: the server followed a redirect itself and
+  rendered the new page as partials; once they are applied, the address bar
+  shows `/path` (`history.pushState`).
+- `Coherent-Redirect: url`: navigate there for real; the body is ignored.
+- `Coherent-Title: text`: the new page title, URI-encoded
+  (`encodeURIComponent`, since header values are Latin-1); the client sets
+  `document.title`, which a partial navigation would otherwise leave stale.
+
+To fall back to a full navigation:
 
 ```javascript
 document.addEventListener('coherent:partial-error', ({ detail }) => {

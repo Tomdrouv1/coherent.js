@@ -368,8 +368,13 @@ export function createPartialSplitter(onTemplateHTML) {
  * Fetch `url` as a partial request and apply the partials while the response
  * streams in. The promise rejects with an error carrying `reason`
  * ('status', 'redirect' or 'not-partial'), `status`, `url` and `response`
- * when the response is outside 2xx (nothing applied), was redirected
- * (nothing applied), or has content but no partial (a full page).
+ * when the response is outside 2xx and not 422 (nothing applied), was
+ * redirected (nothing applied), or has content but no partial (a full page).
+ *
+ * A 422 is applied: it is a form sent back with its errors. The server can
+ * also answer `Coherent-Location: /path` (it followed a redirect itself and
+ * rendered the new page as partials: the address bar is updated) or
+ * `Coherent-Redirect: url` (navigate there for real, nothing is applied).
  *
  * @param {string} url
  * @param {RequestInit & { document?: Document, onSwap?: Function }} [init]
@@ -391,7 +396,8 @@ export async function fetchPartial(url, init = {}) {
     error.response = response;
     return error;
   };
-  if (!response.ok) {
+  // 422 is a form sent back with its errors (as Turbo does): apply it.
+  if (!response.ok && response.status !== 422) {
     throw fail(
       `Partial request to ${url} failed with ${response.status}`,
       'status'
@@ -404,6 +410,15 @@ export async function fetchPartial(url, init = {}) {
       `Partial request to ${url} was redirected to ${response.url}`,
       'redirect'
     );
+  }
+
+  // The server asks for a full navigation (a redirect it could not render
+  // as partials, such as to another site).
+  const view = doc?.defaultView;
+  const redirectTo = response.headers.get('coherent-redirect');
+  if (redirectTo) {
+    view?.location.assign(redirectTo);
+    return { applied: [], missing: [] };
   }
 
   const result = { applied: [], missing: [] };
@@ -438,6 +453,24 @@ export async function fetchPartial(url, init = {}) {
   // empty body is fine: the server had nothing to update.
   if (text && templates === 0) {
     throw fail(`Response from ${url} contains no partials`, 'not-partial');
+  }
+  // A partial navigation keeps <head>: the server sends the new page's title
+  // URI-encoded (header values are Latin-1).
+  const title = response.headers.get('coherent-title');
+  if (title !== null && doc) {
+    try {
+      doc.title = decodeURIComponent(title);
+    } catch {
+      doc.title = title;
+    }
+  }
+  // The server followed a redirect itself and rendered the new page as
+  // partials: show its address.
+  const location = response.headers.get('coherent-location');
+  if (location && view?.history && view.location) {
+    const next = new URL(location, view.location.href);
+    if (next.href !== view.location.href)
+      view.history.pushState(null, '', next);
   }
   return result;
 }
