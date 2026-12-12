@@ -185,4 +185,22 @@ describe('generate', () => {
     );
     expect(events.map((event) => event.type)).toEqual(['block']);
   });
+
+  it('gives up on an answer that never ends, with the text so far', async () => {
+    const model = {
+      async *stream({ signal }) {
+        yield '{"blocks":[{"type":"note","text":"a"},';
+        while (!signal.aborted) {
+          yield ' ';
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+      },
+    };
+    const events = await collect(
+      generate({ model, catalog, messages: [], timeoutMs: 50 })
+    );
+    expect(events.map((event) => event.type)).toEqual(['block', 'failed']);
+    expect(events[1].error).toBe('The model did not finish within 0.05 s');
+    expect(events[1].raw).toMatch(/^\{"blocks"/);
+  });
 });

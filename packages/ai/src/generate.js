@@ -17,9 +17,12 @@ import { streamBlocks } from './stream-blocks.js';
  * settled with `{ type: 'block', ... }` or `{ type: 'invalid', index, block,
  * errors, attempts }` (straight away when `retries` is 0), then
  * `{ type: 'done', stats }` ends it. A model whose output is not a blocks object
- * yields `{ type: 'failed', error, raw }` instead of `done`.
+ * yields `{ type: 'failed', error, raw }` instead of `done`, and so does one
+ * that hasn't finished, repairs included, within `timeoutMs` (default two
+ * minutes, `0` for none): a local model can loop on whitespace or repeat
+ * itself until it fills its context, and the answer would never end.
  *
- * @param {{ model: { stream: Function }, catalog: import('./catalog.js').Catalog, messages: object[], retries?: number, signal?: AbortSignal, system?: string }} options
+ * @param {{ model: { stream: Function }, catalog: import('./catalog.js').Catalog, messages: object[], retries?: number, signal?: AbortSignal, timeoutMs?: number, system?: string }} options
  * @returns {AsyncGenerator<GenerateEvent>}
  */
 export async function* generate({
@@ -27,10 +30,14 @@ export async function* generate({
   catalog,
   messages,
   retries = 1,
-  signal,
+  signal: outer,
+  timeoutMs = 120_000,
   system,
 }) {
   const started = Date.now();
+  const timeout =
+    timeoutMs > 0 ? globalThis.AbortSignal.timeout(timeoutMs) : undefined;
+  const signal = globalThis.AbortSignal.any([outer, timeout].filter(Boolean));
   const prompt = [
     { role: 'system', content: systemPrompt(catalog, system) },
     ...messages,
@@ -73,8 +80,11 @@ export async function* generate({
       yield event;
     }
   } catch (error) {
-    if (signal?.aborted) return;
-    yield { type: 'failed', error: error.message, raw: raw.text };
+    if (outer?.aborted) return;
+    const message = timeout?.aborted
+      ? `The model did not finish within ${timeoutMs / 1000} s`
+      : error.message;
+    yield { type: 'failed', error: message, raw: raw.text };
     return;
   }
   yield {

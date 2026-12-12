@@ -18,7 +18,14 @@ OLLAMA_MODEL=qwen3:8b node examples/ai-agent/server.js
 ```
 
 `OLLAMA_URL` (default `http://localhost:11434`), `PORT` (default 3100) and
-`OLLAMA_THINK=1` (let a thinking model think first) are optional. The server
+`OLLAMA_THINK=1` (let a thinking model think first) are optional, and so
+are `OLLAMA_NUM_CTX` (default 16384) and `OLLAMA_NUM_PREDICT` (default 4096):
+without them Ollama loads a model at its full context length, which on a
+36 GB Mac pushed mistral-nemo half onto the CPU. An answer that takes more
+than two minutes is shown as failed.
+
+To compare models: `OLLAMA_MODEL=<name> node examples/ai-agent/bench.js`
+(5 prompts in both modes, one JSON line per run, a summary on stderr). The server
 listens on 127.0.0.1 only: there is no login.
 
 Tests run on a scripted model: `pnpm --filter coherent-example-ai-agent test`.
