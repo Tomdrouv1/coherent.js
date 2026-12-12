@@ -10,9 +10,13 @@ async function collect(iterable) {
 
 const answer = JSON.stringify({
   blocks: [
-    { type: 'card', title: 'Braces } and ] in "strings" \\ stay text', body: 'ok' },
-    { type: 'list', items: ['a', { nested: [1, 2] }] }
-  ]
+    {
+      type: 'card',
+      title: 'Braces } and ] in "strings" \\ stay text',
+      body: 'ok',
+    },
+    { type: 'list', items: ['a', { nested: [1, 2] }] },
+  ],
 });
 
 describe('streamBlocks', () => {
@@ -26,25 +30,32 @@ describe('streamBlocks', () => {
 
   it('hands over a block as soon as it closes, before the rest arrives', () => {
     const scanner = createScanner();
-    expect(scanner.push('{ "blocks": [ {"type":"stat","value":3}')).toEqual([
-      { type: 'stat', value: 3 }
-    ]);
-    expect(scanner.push(', {"type":"ca')).toEqual([]);
-    expect(scanner.push('rd"} ] }')).toEqual([{ type: 'card' }]);
+    expect([
+      ...scanner.push('{ "blocks": [ {"type":"stat","value":3}'),
+    ]).toEqual([{ type: 'stat', value: 3 }]);
+    expect([...scanner.push(', {"type":"ca')]).toEqual([]);
+    expect([...scanner.push('rd"} ] }')]).toEqual([{ type: 'card' }]);
     expect(() => scanner.end()).not.toThrow();
   });
 
   it('ignores other top-level keys, even ones holding arrays', async () => {
-    const text = '{"thoughts":[{"a":1}],"blocks":[{"type":"card"}],"tail":{"x":[]}}';
-    const blocks = await collect(streamBlocks(mockModel({ answers: [text] }).stream({})));
+    const text =
+      '{"thoughts":[{"a":1}],"blocks":[{"type":"card"}],"tail":{"x":[]}}';
+    const blocks = await collect(
+      streamBlocks(mockModel({ answers: [text] }).stream({}))
+    );
     expect(blocks).toEqual([{ type: 'card' }]);
   });
 
   it('rejects output that is not a blocks object', async () => {
-    for (const text of ['[{"type":"card"}]', 'Sure! {"blocks":[]}', '{"blocks":["card"]}']) {
-      await expect(collect(streamBlocks(mockModel({ answers: [text] }).stream({})))).rejects.toThrow(
-        SyntaxError
-      );
+    for (const text of [
+      '[{"type":"card"}]',
+      'Sure! {"blocks":[]}',
+      '{"blocks":["card"]}',
+    ]) {
+      await expect(
+        collect(streamBlocks(mockModel({ answers: [text] }).stream({})))
+      ).rejects.toThrow(SyntaxError);
     }
   });
 
@@ -52,7 +63,9 @@ describe('streamBlocks', () => {
     const seen = [];
     const run = async () => {
       for await (const block of streamBlocks(
-        mockModel({ answers: ['{"blocks":[{"type":"a"},{"type":"b"'] }).stream({})
+        mockModel({ answers: ['{"blocks":[{"type":"a"},{"type":"b"'] }).stream(
+          {}
+        )
       )) {
         seen.push(block);
       }

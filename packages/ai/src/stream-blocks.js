@@ -21,9 +21,10 @@ export async function* streamBlocks(chunks) {
 
 /**
  * The incremental scanner behind streamBlocks: push text, get back the
- * blocks it completed.
+ * blocks it completed. Blocks completed before a syntax error are yielded
+ * before the error is thrown.
  *
- * @returns {{ push: (text: string) => Record<string, unknown>[], end: () => void }}
+ * @returns {{ push: (text: string) => Generator<Record<string, unknown>>, end: () => void }}
  */
 export function createScanner() {
   const state = {
@@ -36,24 +37,26 @@ export function createScanner() {
     lastKey: null,
     inBlocks: false,
     blockStart: -1,
-    done: false
+    done: false,
   };
   return {
     push: (text) => scan(state, text),
     end: () => {
-      if (!state.done) throw new SyntaxError('Model output ended before the blocks object was closed');
-    }
+      if (!state.done)
+        throw new SyntaxError(
+          'Model output ended before the blocks object was closed'
+        );
+    },
   };
 }
 
 /**
  * @param {object} state
  * @param {string} text
- * @returns {Record<string, unknown>[]}
+ * @returns {Generator<Record<string, unknown>>}
  */
-function scan(state, text) {
+function* scan(state, text) {
   state.text += text;
-  const blocks = [];
   for (; state.position < state.text.length; state.position += 1) {
     const char = state.text[state.position];
     if (state.inString) {
@@ -61,9 +64,8 @@ function scan(state, text) {
       continue;
     }
     const block = readStructuralChar(state, char);
-    if (block) blocks.push(block);
+    if (block) yield block;
   }
-  return blocks;
 }
 
 /**
@@ -82,7 +84,9 @@ function readStringChar(state, char) {
   if (char !== '"') return;
   state.inString = false;
   if (state.depth === 1) {
-    state.lastKey = JSON.parse(state.text.slice(state.stringStart, state.position + 1));
+    state.lastKey = JSON.parse(
+      state.text.slice(state.stringStart, state.position + 1)
+    );
   }
 }
 
@@ -93,7 +97,8 @@ function readStringChar(state, char) {
  */
 function readStructuralChar(state, char) {
   if (state.done) {
-    if (!/\s/.test(char)) throw new SyntaxError('Unexpected text after the blocks object');
+    if (!/\s/.test(char))
+      throw new SyntaxError('Unexpected text after the blocks object');
     return undefined;
   }
   if (state.inBlocks && state.depth === 2 && !/[\s,{\]]/.test(char)) {
@@ -107,7 +112,9 @@ function readStructuralChar(state, char) {
   if (char === '{' || char === '[') return open(state, char);
   if (char === '}' || char === ']') return close(state);
   if (state.depth === 0 && !/\s/.test(char)) {
-    throw new SyntaxError('Model output must be a JSON object { "blocks": [...] }');
+    throw new SyntaxError(
+      'Model output must be a JSON object { "blocks": [...] }'
+    );
   }
   return undefined;
 }
@@ -119,9 +126,12 @@ function readStructuralChar(state, char) {
  */
 function open(state, char) {
   if (state.depth === 0 && char !== '{') {
-    throw new SyntaxError('Model output must be a JSON object { "blocks": [...] }');
+    throw new SyntaxError(
+      'Model output must be a JSON object { "blocks": [...] }'
+    );
   }
-  if (state.depth === 1 && char === '[' && state.lastKey === 'blocks') state.inBlocks = true;
+  if (state.depth === 1 && char === '[' && state.lastKey === 'blocks')
+    state.inBlocks = true;
   if (state.inBlocks && state.depth === 2) state.blockStart = state.position;
   state.depth += 1;
   return undefined;
@@ -133,7 +143,8 @@ function open(state, char) {
  */
 function close(state) {
   state.depth -= 1;
-  if (state.depth < 0) throw new SyntaxError('Unbalanced brackets in model output');
+  if (state.depth < 0)
+    throw new SyntaxError('Unbalanced brackets in model output');
   if (state.depth === 0) {
     state.done = true;
     return undefined;

@@ -16,12 +16,15 @@ export function mockModel({ answers, chunkSize = 7 }) {
     async *stream(request) {
       const answer = answers[calls.length];
       calls.push(request);
-      if (answer === undefined) throw new Error(`mockModel: no answer scripted for call ${calls.length}`);
+      if (answer === undefined)
+        throw new Error(
+          `mockModel: no answer scripted for call ${calls.length}`
+        );
       const text = typeof answer === 'function' ? answer(request) : answer;
       for (let index = 0; index < text.length; index += chunkSize) {
         if (request?.signal?.aborted) return;
         yield text.slice(index, index + chunkSize);
       }
-    }
+    },
   };
 }
