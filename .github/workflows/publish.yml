@@ -128,8 +128,13 @@ jobs:
           else
             pnpm publish -r --provenance --access public --tag "$NPM_TAG" --no-git-checks
           fi
+        # No NPM_TOKEN: pnpm exchanges the job's OIDC token (id-token: write)
+        # for a short-lived npm token, which needs a trusted publisher for
+        # this workflow file on every published package, with "npm publish"
+        # among its allowed actions. npm takes direct publishing away from
+        # 2FA-bypass tokens (expected January 2027), and a token fallback only
+        # turned a missing trusted publisher into a confusing OTP error.
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TAG: ${{ steps.npm-tag.outputs.tag }}
 
       - name: Summary
