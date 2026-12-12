@@ -10,6 +10,20 @@ Maintainer runbook for cutting releases. End users want `MIGRATION-1.0.md`.
 | `vX.Y.Z-rc.N` | `rc` | Release candidates. 1-2 week soak before promoting to stable. |
 | `vX.Y.Z` | `latest` | Stable. Default for `pnpm add @coherent.js/core`. |
 
+## How packages reach npm
+
+Releases are published by CI. Publishing the GitHub release `vX.Y.Z` (marked pre-release for `-rc.N`) runs `.github/workflows/publish.yml`, which refuses a commit without a green CI run and then runs `pnpm publish -r` with npm trusted publishing (OIDC). There is no npm token in the repository.
+
+Each published package needs, on npmjs.com > package > Settings > Trusted Publisher:
+
+- Publisher: GitHub Actions, user `Tomdrouv1`, repository `coherent.js`, workflow `publish.yml`, no environment.
+- Allowed actions: tick `npm publish`. Entries created after 2026-09-03 default to `npm stage publish` only, and the run then fails with `403 OIDC permission denied for this action`.
+- A new entry expires unless a publish succeeds within 2 days.
+
+A brand-new package cannot be created through OIDC: publish its first version by hand (`npm publish` with your 2FA), then add the trusted publisher.
+
+To move a dist-tag, run `npm dist-tag add @coherent.js/<pkg>@<version> <tag>` locally; npm asks for your 2FA code.
+
 ## Pre-release checklist (any cut)
 
 ```bash
@@ -72,11 +86,7 @@ git push origin v1.0.0-rc.1
 
 ### 6. Publish to npm
 
-```bash
-pnpm publish -r --access public --tag rc --no-git-checks
-# or, after Task 3 of Wave 5:
-pnpm run publish:rc
-```
+Publish the GitHub release for the tag as a pre-release; `publish.yml` publishes under `rc` (see [How packages reach npm](#how-packages-reach-npm)).
 
 `pnpm publish -r` walks the workspace; each package publishes independently. `workspace:*` deps are rewritten to the actual version (`1.0.0-rc.1`) at publish time.
 
@@ -130,8 +140,8 @@ git commit -m "release: 1.0.0"
 git tag -a v1.0.0 -m "Coherent.js 1.0.0"
 git push origin main v1.0.0
 
-# Publish — defaults to 'latest' dist-tag
-pnpm run publish:latest
+# Publish the GitHub release v1.0.0 (not pre-release): publish.yml
+# publishes under the 'latest' dist-tag.
 
 # VS Code extension
 pnpm --filter coherent-language-support run clean
