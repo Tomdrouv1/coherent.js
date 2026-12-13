@@ -6,7 +6,7 @@
  *   pnpm build && OLLAMA_MODEL=qwen3:8b node examples/ai-agent/bench.js
  *
  * Writes one JSON line per run to stdout (with the validation errors of
- * invalid blocks) and a summary per mode to stderr. OLLAMA_NUM_CTX and
+ * invalid blocks and the model's raw answer, to compare content) and a summary per mode to stderr. OLLAMA_NUM_CTX and
  * OLLAMA_NUM_PREDICT override the context and output limits (see
  * model-options.js); an answer that takes over two minutes counts as failed.
  */
@@ -60,7 +60,10 @@ async function runOnce(mode, prompt) {
       row.errors.push(...event.errors);
     }
     if (event.type === 'failed') row.failed = event.error;
-    if (event.type === 'done') row.totalMs = event.stats.ms;
+    if (event.type === 'done') {
+      row.totalMs = event.stats.ms;
+      row.answer = event.stats.raw;
+    }
   }
   row.totalMs ??= Date.now() - started;
   row.outputTokens = model.lastStats?.outputTokens ?? null;
