@@ -89,9 +89,3 @@ says nested `$ref`s are broken and unsupported keywords are skipped without a
 warning. A flat catalog schema is one the grammar can actually enforce; the
 node schema is probably only partly enforced, so the validator and untrusted
 render are what keep a free tree safe. The agent app measures both.
-
-## Limits
-
-- `untrusted: true` still renders `<form>`, `formaction` and `form=` until
-  #235 lands, so a free tree can show a button that posts to one of the app's
-  own routes. The catalog mode has no form component.
