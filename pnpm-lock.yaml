@@ -258,6 +258,21 @@ importers:
         specifier: 5.3.0
         version: 5.3.0(supports-color@8.1.1)
 
+  examples/ai-agent:
+    dependencies:
+      '@coherent.js/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
+      '@coherent.js/app':
+        specifier: workspace:*
+        version: link:../../packages/app
+      '@coherent.js/client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@coherent.js/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+
   examples/ecommerce-fullstack:
     dependencies:
       '@coherent.js/api':
@@ -294,6 +309,15 @@ importers:
       express:
         specifier: 5.3.0
         version: 5.3.0(supports-color@8.1.1)
+
+  packages/ai:
+    devDependencies:
+      '@coherent.js/api':
+        specifier: workspace:*
+        version: link:../api
+      '@coherent.js/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/api:
     dependencies:

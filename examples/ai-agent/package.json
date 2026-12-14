@@ -1,0 +1,17 @@
+{
+  "name": "coherent-example-ai-agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A local agent on Ollama that answers with UI: catalog components or Coherent elements, validated and rendered in untrusted mode as they stream.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@coherent.js/ai": "workspace:*",
+    "@coherent.js/app": "workspace:*",
+    "@coherent.js/client": "workspace:*",
+    "@coherent.js/core": "workspace:*"
+  }
+}
