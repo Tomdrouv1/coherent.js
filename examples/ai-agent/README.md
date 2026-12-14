@@ -65,6 +65,9 @@ and refused `http://localhost:11434` without inventing an answer.
 
 To compare models: `OLLAMA_MODEL=<name> node examples/ai-agent/bench.js`
 (5 prompts in both modes, one JSON line per run, a summary on stderr). The server
-listens on 127.0.0.1 only: there is no login.
+listens on 127.0.0.1 only and answers only requests addressed to
+`localhost`, `127.0.0.1` or `[::1]` on its port: there is no login, and a
+website that points its own domain at 127.0.0.1 (DNS rebinding) would
+otherwise pass the Origin check and could ask the agent to read your files.
 
 Tests run on a scripted model: `pnpm --filter coherent-example-ai-agent test`.

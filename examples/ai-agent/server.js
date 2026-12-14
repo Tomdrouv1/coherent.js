@@ -14,6 +14,7 @@ import { ollama } from '@coherent.js/ai';
 import { createAgentApp } from './app.js';
 import { modelOptions, thinkOption } from './model-options.js';
 import { createTools } from './tools.js';
+import { localOnly } from './local-only.js';
 
 const port = Number(process.env.PORT ?? 3100);
 const app = createAgentApp({
@@ -41,14 +42,17 @@ const client = await readFile(
 
 serve(
   {
-    fetch(request) {
-      if (new URL(request.url).pathname === '/coherent-partial.js') {
-        return new Response(client, {
-          headers: { 'content-type': 'text/javascript; charset=utf-8' },
-        });
-      }
-      return app.fetch(request);
-    },
+    fetch: localOnly(
+      (request) => {
+        if (new URL(request.url).pathname === '/coherent-partial.js') {
+          return new Response(client, {
+            headers: { 'content-type': 'text/javascript; charset=utf-8' },
+          });
+        }
+        return app.fetch(request);
+      },
+      { port }
+    ),
   },
   { port, host: '127.0.0.1' }
 );
