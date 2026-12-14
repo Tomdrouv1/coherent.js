@@ -8,7 +8,7 @@ const CSS = `
 body { margin: 0; }
 header { display: flex; gap: 1rem; align-items: center; padding: .75rem 1.5rem; border-bottom: 1px solid #8884; }
 header nav { display: flex; gap: 1rem; margin-left: auto; }
-main { max-width: 52rem; margin: 0 auto; padding: 1rem 1.5rem 8rem; }
+main { max-width: 52rem; margin: 0 auto; padding: 1rem 1.5rem 0; }
 .meta { color: #888; font-size: .85rem; }
 .turn { margin: 1.5rem 0; }
 .question { background: #8882; border-radius: .75rem; padding: .5rem .9rem; width: fit-content; max-width: 80%; margin-left: auto; white-space: pre-wrap; }
@@ -29,12 +29,23 @@ main { max-width: 52rem; margin: 0 auto; padding: 1rem 1.5rem 8rem; }
 .invalid, .failed { border: 1px dashed #dc2626; border-radius: .6rem; padding: .5rem 1rem; color: #dc2626; }
 details { margin-top: .5rem; font-size: .85rem; }
 pre { overflow: auto; background: #8881; padding: .75rem; border-radius: .5rem; max-height: 24rem; }
-form.ask { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: .5rem; padding: 1rem max(1.5rem, calc(50% - 26rem)); background: Canvas; border-top: 1px solid #8884; }
+.composer { position: sticky; bottom: 0; margin-top: 1.5rem; padding: 1rem 0; background: Canvas; border-top: 1px solid #8884; }
+form.ask { display: flex; gap: .5rem; }
 form.ask textarea { flex: 1; font: inherit; padding: .5rem; min-height: 2.5rem; }
+form.suggestions { display: flex; flex-wrap: wrap; gap: .5rem; padding-bottom: .75rem; }
+@media (max-width: 40rem) {
+  #log:not(:empty) ~ .composer form.suggestions { flex-wrap: nowrap; overflow-x: auto; }
+  #log:not(:empty) ~ .composer form.suggestions button { white-space: nowrap; }
+}
+form.suggestions button { text-align: left; border: 1px solid #8886; border-radius: 1rem; padding: .3rem .8rem; background: none; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
+.notice { background: #2563eb1a; border-bottom: 1px solid #2563eb55; padding: .6rem 1.5rem; font-size: .9rem; }
+.notice p { max-width: 52rem; margin: 0 auto; }
+dl.settings { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.5rem; }
+dl.settings dd { margin: 0; }
 label { display: block; margin: .75rem 0 .25rem; }
 `;
 
-export const Layout = ({ title, children }) => ({
+export const Layout = ({ title, children, base = '', notice = null }) => ({
   html: {
     lang: 'en',
     children: [
@@ -53,7 +64,7 @@ export const Layout = ({ title, children }) => ({
             {
               script: {
                 type: 'module',
-                html: "import { enablePartials } from '/coherent-partial.js'; enablePartials();",
+                html: `import { enablePartials } from '${base}/coherent-partial.js'; enablePartials();`,
               },
             },
           ],
@@ -69,12 +80,19 @@ export const Layout = ({ title, children }) => ({
                   {
                     nav: {
                       children: [
-                        { a: { href: '/', text: 'Chat' } },
-                        { a: { href: '/settings', text: 'Settings' } },
+                        { a: { href: `${base}/`, text: 'Chat' } },
+                        { a: { href: `${base}/settings`, text: 'Settings' } },
                       ],
                     },
                   },
                 ],
+              },
+            },
+            notice && {
+              div: {
+                className: 'notice',
+                role: 'note',
+                children: { p: { children: notice } },
               },
             },
             { main: { children } },
@@ -85,14 +103,22 @@ export const Layout = ({ title, children }) => ({
   },
 });
 
-/** @param {{ turns: object[], settings: object, tools: Record<string, object>, defer: Function, pending: Map<number, Promise<void>> }} props */
-export const ChatPage = ({ turns, settings, tools, defer, pending }) => [
+/** @param {{ turns: object[], settings: object, tools: Record<string, object>, defer: Function, pending: Map<number, Promise<void>>, base?: string, suggestions?: string[] }} props */
+export const ChatPage = ({
+  turns,
+  settings,
+  tools,
+  defer,
+  pending,
+  base = '',
+  suggestions = [],
+}) => [
   {
     p: {
       className: 'meta',
       children: [
         `${settings.model || 'no model chosen'} · ${settings.mode === 'free-tree' ? 'free tree' : 'catalog'} mode · ${toolSummary(tools)} · `,
-        { a: { href: '/settings', text: 'change' } },
+        { a: { href: `${base}/settings`, text: 'settings' } },
       ],
     },
   },
@@ -101,39 +127,58 @@ export const ChatPage = ({ turns, settings, tools, defer, pending }) => [
       id: 'log',
       children: turns.map((turn) =>
         pending.has(turn.id)
-          ? defer(pending.get(turn.id), () => Turn(turn), {
-              fallback: Turn(turn),
+          ? defer(pending.get(turn.id), () => Turn(turn, base), {
+              fallback: Turn(turn, base),
             })
-          : Turn(turn)
+          : Turn(turn, base)
       ),
     },
   },
   turns.length > 0 && {
     form: {
       method: 'post',
-      action: '/reset',
+      action: `${base}/reset`,
       'data-coherent-partial': true,
       children: [{ button: { text: 'Clear the conversation' } }],
     },
   },
   {
-    form: {
-      className: 'ask',
-      method: 'post',
-      action: '/',
-      'data-coherent-partial': true,
-      'data-coherent-reset': true,
+    div: {
+      className: 'composer',
       children: [
-        {
-          textarea: {
-            name: 'message',
-            required: true,
-            placeholder:
-              'Ask for something to look at: a plan, a comparison, a checklist…',
-            'aria-label': 'Message',
+        suggestions.length > 0 && {
+          form: {
+            className: 'suggestions',
+            method: 'post',
+            action: `${base}/`,
+            'data-coherent-partial': true,
+            'aria-label': 'Suggested questions',
+            children: suggestions.map((question) => ({
+              button: { name: 'message', value: question, text: question },
+            })),
           },
         },
-        { button: { text: 'Send' } },
+        {
+          form: {
+            className: 'ask',
+            method: 'post',
+            action: `${base}/`,
+            'data-coherent-partial': true,
+            'data-coherent-reset': true,
+            children: [
+              {
+                textarea: {
+                  name: 'message',
+                  required: true,
+                  placeholder:
+                    'Ask for something to look at: a plan, a comparison, a checklist…',
+                  'aria-label': 'Message',
+                },
+              },
+              { button: { text: 'Send' } },
+            ],
+          },
+        },
       ],
     },
   },
@@ -144,14 +189,14 @@ export const isFinished = (turn) =>
   turn.finished ||
   turn.events.some(({ type }) => type === 'done' || type === 'failed');
 
-export const Turn = (turn) => {
+export const Turn = (turn, base = '') => {
   const finished = isFinished(turn);
   return {
     article: {
       id: `turn-${turn.id}`,
       className: 'turn',
       ...(!finished && {
-        'data-coherent-events': `/turns/${turn.id}`,
+        'data-coherent-events': `${base}/turns/${turn.id}`,
         'aria-busy': 'true',
       }),
       children: [
@@ -291,13 +336,48 @@ export const SettingsPage = ({
   models,
   modelsError,
   form,
+  base = '',
+  fixedSettings = false,
 }) => [
   { h1: 'Settings' },
   form?.status === 'ok' && { p: { role: 'status', text: 'Saved.' } },
-  {
+  fixedSettings
+    ? FixedSettings(settings)
+    : SettingsForm({ settings, models, modelsError, base }),
+  ToolList(tools),
+];
+
+const MODES = {
+  catalog: 'Catalog: the model fills components',
+  'free-tree': 'Free tree: the model writes elements',
+};
+
+function FixedSettings(settings) {
+  const rows = [
+    ['Model', settings.model],
+    ['Answer mode', MODES[settings.mode]],
+    ['Temperature', String(settings.temperature)],
+    ['Repairs per invalid block', String(settings.retries)],
+  ];
+  return [
+    { p: "These settings can't be changed here." },
+    {
+      dl: {
+        className: 'settings',
+        children: rows.flatMap(([term, value]) => [
+          { dt: term },
+          { dd: value },
+        ]),
+      },
+    },
+  ];
+}
+
+function SettingsForm({ settings, models, modelsError, base }) {
+  return {
     form: {
       method: 'post',
-      action: '/settings',
+      action: `${base}/settings`,
       children: [
         { label: { for: 'url', text: 'Ollama URL' } },
         {
@@ -342,22 +422,9 @@ export const SettingsPage = ({
           select: {
             id: 'mode',
             name: 'mode',
-            children: [
-              {
-                option: {
-                  value: 'catalog',
-                  selected: settings.mode === 'catalog',
-                  text: 'Catalog: the model fills components',
-                },
-              },
-              {
-                option: {
-                  value: 'free-tree',
-                  selected: settings.mode === 'free-tree',
-                  text: 'Free tree: the model writes elements',
-                },
-              },
-            ],
+            children: Object.entries(MODES).map(([value, text]) => ({
+              option: { value, selected: settings.mode === value, text },
+            })),
           },
         },
         { label: { for: 'temperature', text: 'Temperature' } },
@@ -386,20 +453,25 @@ export const SettingsPage = ({
         { p: { children: { button: { text: 'Save' } } } },
       ],
     },
-  },
-  { h2: 'Tools' },
-  Object.keys(tools).length > 0
-    ? {
-        ul: {
-          children: Object.entries(tools).map(([name, tool]) => ({
-            li: { children: [{ code: name }, `: ${tool.description}`] },
-          })),
+  };
+}
+
+function ToolList(tools) {
+  return [
+    { h2: 'Tools' },
+    Object.keys(tools).length > 0
+      ? {
+          ul: {
+            children: Object.entries(tools).map(([name, tool]) => ({
+              li: { children: [{ code: name }, `: ${tool.description}`] },
+            })),
+          },
+        }
+      : {
+          p: 'None. Start the server with AGENT_FOLDER=<folder> to let the model read the files in that folder, and AGENT_WEB=1 to let it open web pages.',
         },
-      }
-    : {
-        p: 'None. Start the server with AGENT_FOLDER=<folder> to let the model read the files in that folder, and AGENT_WEB=1 to let it open web pages.',
-      },
-];
+  ];
+}
 
 export const ErrorPage = ({ status, error }) => [
   { h1: `Error ${status}` },
