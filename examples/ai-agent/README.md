@@ -11,25 +11,35 @@ Built on `@coherent.js/app` (an `events` route streams the blocks,
 `ctx.defer` covers browsers without JavaScript) and `@coherent.js/ai`.
 
 ```bash
-ollama pull mistral-nemo         # any model works, pick one on /settings
+ollama pull gemma4:26b           # any model works, pick one on /settings
 pnpm install && pnpm build
-OLLAMA_MODEL=mistral-nemo node examples/ai-agent/server.js
+OLLAMA_MODEL=gemma4:26b OLLAMA_THINK=0 node examples/ai-agent/server.js
 # http://localhost:3100
 ```
 
-`OLLAMA_URL` (default `http://localhost:11434`), `PORT` (default 3100) and
-`OLLAMA_THINK=1` (let a thinking model think first) are optional, and so
-are `OLLAMA_NUM_CTX` (default 16384) and `OLLAMA_NUM_PREDICT` (default 4096):
-without them Ollama loads a model at its full context length, which on a
-36 GB Mac pushed mistral-nemo half onto the CPU. An answer that takes more
-than two minutes is shown as failed.
+`OLLAMA_URL` (default `http://localhost:11434`) and `PORT` (default 3100)
+are optional. `OLLAMA_THINK=0` or `1` turns a thinking model's thinking off
+or on; unset, the model keeps its own default, and gemma4 thinks by default.
+`OLLAMA_NUM_CTX` (default 16384) and `OLLAMA_NUM_PREDICT` (default 4096)
+cap the context and the output: without them Ollama loads a model at its
+full context length, which on a 36 GB Mac pushed mistral-nemo half onto the
+CPU. An answer that takes more than two minutes is shown as failed.
 
-Measured on an M4 Max with 36 GB (5 prompts per mode, 16k context):
-mistral-nemo gave 23/23 valid catalog blocks and 34/34 free-tree blocks
-after repairs, answers in 8 to 10 s. qwen3 and devstral were as good in
-catalog mode but left blocks invalid in free-tree mode, mostly elements with
-more than one key: the grammar Ollama builds from the schema does not
-enforce `maxProperties` or `propertyNames`.
+Measured on an M4 Max with 36 GB (5 prompts, 16k context, thinking off):
+
+| Model (size)          | Catalog: invalid / failed | First block | Answer | Free tree: failed |
+| --------------------- | ------------------------- | ----------- | ------ | ----------------- |
+| gemma4:26b (16 GB)    | 0 / 0 (33 blocks)         | 1.3 s       | 8.2 s  | 2/5               |
+| mistral-nemo (7 GB)   | 0 / 0 (23 blocks)         | 2.7 s       | 7.8 s  | 0/5               |
+| qwen3.8:27b (18 GB)   | 0 / 0 (21 blocks)         | 7.4 s       | 15 s   | 1/5               |
+
+gemma4 shows the first block soonest and writes the richest answers (stats,
+tables and warnings beside the checklists); with thinking on, its first
+block took 15 s. mistral-nemo is the pick for a smaller machine. In free
+tree mode, failures are answers that kept writing blocks until the output
+cap, and invalid blocks are mostly elements with more than one key: the
+grammar Ollama builds from the schema does not enforce `maxProperties` or
+`propertyNames`.
 
 To compare models: `OLLAMA_MODEL=<name> node examples/ai-agent/bench.js`
 (5 prompts in both modes, one JSON line per run, a summary on stderr). The server
