@@ -39,7 +39,7 @@ const html = render({
 | Option | Default | |
 | --- | --- | --- |
 | `onError` | none | `(error, { path }) => replacement`, called when a function component throws; its return value is rendered instead (`null` omits the component). Without it the error propagates out of `render()` as a `RenderingError` with the component's path and the original error as `cause`. |
-| `untrusted` | `false` | The tree is data (parsed JSON, user input, a model's output). `render()` throws instead of rendering `html`, `on*` attributes, functions, trusted content, unsafe URLs, directive attributes (`x-*`, `hx-*`, `@click`…) and tags that run script or load documents. |
+| `untrusted` | `false` | The tree is data (parsed JSON, user input, a model's output). `render()` throws instead of rendering `html`, `on*` attributes, functions, trusted content, unsafe URLs, directive attributes (`x-*`, `hx-*`, `@click`…), forms (`form`, `formaction`…) and tags that run script or load documents. |
 | `enableCache` | `false` | Cache whole renders, keyed on the complete tree. Trees containing functions, class instances or Dates are never cached. |
 | `cache` | shared in-memory cache | Any object with `get(key)` (returns the HTML, or `null`) and `set(key, html, type, { ttlMs })`, such as a wrapper around Redis. |
 | `cacheTTL` | 300000 | TTL in ms for entries this render adds |

@@ -89,10 +89,13 @@ const UNTRUSTED_URL_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
 
 /**
  * Tags an untrusted tree may not contain: they run script, load other
- * documents or plugins, change how the page resolves URLs, or animate an
- * attribute (SVG `<set attributeName="href" to="javascript:...">`).
+ * documents or plugins, change how the page resolves URLs, animate an
+ * attribute (SVG `<set attributeName="href" to="javascript:...">`), or
+ * submit to the page's own origin: a same-origin `<form action="/logout"
+ * method="post">` passes an Origin-based CSRF check.
  */
 const UNTRUSTED_FORBIDDEN_TAGS = new Set([
+  'form',
   'script',
   'style',
   'iframe',
@@ -186,6 +189,18 @@ const SAFE_NAMESPACED_ATTRIBUTES = new Set([
   'xmlns:xlink',
 ]);
 
+// A control outside any form still joins the page's form named by `form`,
+// adding its name and value to that form's submission, and `formaction` &
+// co. send that form somewhere else.
+const FORM_OWNER_ATTRIBUTES = new Set([
+  'form',
+  'formaction',
+  'formmethod',
+  'formenctype',
+  'formtarget',
+  'formnovalidate',
+]);
+
 function isDirectiveAttribute(name) {
   if (name === 'data-state' || name.startsWith('@')) return true;
   if (name.includes(':') && !SAFE_NAMESPACED_ATTRIBUTES.has(name)) return true;
@@ -216,6 +231,11 @@ function assertUntrustedAttribute(attributeName, value) {
   }
   if (name === 'srcdoc') {
     throw new Error('Untrusted render: "srcdoc" is not allowed');
+  }
+  if (FORM_OWNER_ATTRIBUTES.has(name)) {
+    throw new Error(
+      `Untrusted render: "${attributeName}" is not allowed (it submits or joins one of the page's forms)`
+    );
   }
   const urls = URL_ATTRIBUTES.has(name)
     ? [value]
