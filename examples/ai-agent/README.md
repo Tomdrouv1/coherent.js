@@ -56,6 +56,13 @@ private address, redirects included, since the agent runs next to Ollama and
 other local services. Each answer lists the tools the model called, with
 what they returned. All tools only read.
 
+With `BENCH_TOOLS=1` (5 prompts, 3 needing a file, 2 needing none), gemma4
+called the right tools every time and quoted the files in all 3 answers, in
+3.2 s per answer. qwen3.8 also read files for the 2 prompts that needed none
+and took 28 s. mistral-nemo once called a tool with a wrong path, then made
+up the file's content. gemma4 also read a live web page into a correct table
+and refused `http://localhost:11434` without inventing an answer.
+
 To compare models: `OLLAMA_MODEL=<name> node examples/ai-agent/bench.js`
 (5 prompts in both modes, one JSON line per run, a summary on stderr). The server
 listens on 127.0.0.1 only: there is no login.

@@ -30,7 +30,8 @@ const PROMPTS = [
 
 // With BENCH_TOOLS=1, a third mode: catalog answers with the file tools on
 // a folder of known notes. `expects` is the tool the prompt needs (null for
-// none) and `mentions` a word the answer can only have from the file.
+// none), which must succeed, and `mentions` a word from the file that the
+// answer should carry.
 const TOOL_PROMPTS = [
   {
     prompt: "What's in notes.txt? Turn it into a checklist.",
@@ -131,11 +132,13 @@ if (process.env.BENCH_TOOLS === '1') {
   const tools = createTools({ folder: await notesFolder() });
   for (const { prompt, expects, mentions } of TOOL_PROMPTS) {
     const row = await runOnce('tools', prompt, tools);
-    const names = row.toolCalls.map((call) => call.name);
-    row.toolsAsExpected = expects
-      ? names.includes(expects)
-      : names.length === 0;
-    row.mentions = mentions ? (row.answer ?? '').includes(mentions) : null;
+    const read = row.toolCalls.some((call) => call.name === expects && call.ok);
+    row.toolsAsExpected = expects ? read : row.toolCalls.length === 0;
+    // Only counts when the tool worked: a model that never read the file can
+    // still guess a likely word.
+    row.mentions = mentions
+      ? read && (row.answer ?? '').includes(mentions)
+      : null;
     rows.push(row);
     console.log(JSON.stringify(row));
   }
