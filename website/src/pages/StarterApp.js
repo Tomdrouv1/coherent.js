@@ -229,7 +229,7 @@ hydrate(Counter, document.querySelector('.counter'), { initialState: { count: 0 
                 className: 'starter-section',
                 children: [
                   { h2: { text: 'Ready to Start?', className: 'starter-section-title' } },
-                  { p: { text: 'Get the starter app and build your first Coherent.js application in minutes. For a full app with routes, forms, accounts and live updates, try the live todo demo of @coherent.js/app: it runs right in your browser.', className: 'starter-code-intro' } },
+                  { p: { text: 'Get the starter app and build your first Coherent.js application in minutes. For a full app with routes, forms, accounts and live updates, try the live todo demo of @coherent.js/app: it runs right in your browser. The agent demo plays back recorded answers of a local model that answers with UI.', className: 'starter-code-intro' } },
                   {
                     div: {
                       className: 'starter-cta-buttons',
@@ -247,6 +247,13 @@ hydrate(Counter, document.querySelector('.counter'), { initialState: { count: 0 
                             href: '/demo/',
                             className: 'button secondary',
                             text: 'Try the Todo App Live'
+                          }
+                        },
+                        {
+                          a: {
+                            href: '/demo/agent/',
+                            className: 'button secondary',
+                            text: 'See the AI Agent Demo'
                           }
                         },
                         {

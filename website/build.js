@@ -236,12 +236,15 @@ async function copyPublic() {
 // ---------------------------------------------------------------------------
 
 // packages/app/demo runs in a service worker (website/src/demo/sw.js): this
-// static site has no server. demo/index.html registers the worker.
+// static site has no server. demo/index.html registers the worker. The agent
+// demo (website/src/agent-demo/sw.js) does the same at /demo/agent, on
+// recorded model answers.
 async function buildDemo() {
-  console.log('Building the live demo...');
+  console.log('Building the live demos...');
   const { buildDemo: build } = await import('./src/demo/build-demo.js');
   await build(DIST_DIR);
   console.log('  /demo');
+  console.log('  /demo/agent');
 }
 
 // ---------------------------------------------------------------------------
@@ -264,7 +267,8 @@ async function main() {
   // Build docs with Shiki highlighting
   await buildDocs();
 
-  // Live demo: the todo app of @coherent.js/app in a service worker
+  // Live demos in service workers: the todo app of @coherent.js/app, and
+  // the agent on recorded answers
   await buildDemo();
 
   // Sitemap covers every page written above
