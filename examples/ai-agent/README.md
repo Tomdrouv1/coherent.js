@@ -41,6 +41,21 @@ cap, and invalid blocks are mostly elements with more than one key: the
 grammar Ollama builds from the schema does not enforce `maxProperties` or
 `propertyNames`.
 
+## Tools
+
+```bash
+AGENT_FOLDER=~/notes AGENT_WEB=1 OLLAMA_MODEL=gemma4:26b OLLAMA_THINK=0 node examples/ai-agent/server.js
+```
+
+`AGENT_FOLDER` lets the model list and read the files of that folder
+(`list_files`, `read_file`): paths that lead outside it, through `..` or a
+symbolic link, are refused, and so are binary files and files over 1 MB.
+`AGENT_WEB=1` lets it open web pages (`fetch_page`): http and https only,
+text only, 2 MB at most, and never a host that resolves to a local or
+private address, redirects included, since the agent runs next to Ollama and
+other local services. Each answer lists the tools the model called, with
+what they returned. All tools only read.
+
 To compare models: `OLLAMA_MODEL=<name> node examples/ai-agent/bench.js`
 (5 prompts in both modes, one JSON line per run, a summary on stderr). The server
 listens on 127.0.0.1 only: there is no login.

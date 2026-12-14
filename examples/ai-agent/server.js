@@ -13,9 +13,14 @@ import { serve } from '@coherent.js/app/node';
 import { ollama } from '@coherent.js/ai';
 import { createAgentApp } from './app.js';
 import { modelOptions, thinkOption } from './model-options.js';
+import { createTools } from './tools.js';
 
 const port = Number(process.env.PORT ?? 3100);
 const app = createAgentApp({
+  tools: createTools({
+    folder: process.env.AGENT_FOLDER,
+    web: process.env.AGENT_WEB === '1',
+  }),
   settings: {
     ...(process.env.OLLAMA_URL && { url: process.env.OLLAMA_URL }),
     ...(process.env.OLLAMA_MODEL && { model: process.env.OLLAMA_MODEL }),

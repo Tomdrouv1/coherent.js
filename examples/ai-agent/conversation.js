@@ -7,7 +7,7 @@
 import { generate } from '@coherent.js/ai';
 
 /**
- * @param {{ settings: () => { model: object, catalog: object, retries?: number } }} options
+ * @param {{ settings: () => { model: object, catalog: object, retries?: number, tools?: Record<string, object> } }} options
  */
 export function createConversation({ settings }) {
   const turns = [];
@@ -21,19 +21,23 @@ export function createConversation({ settings }) {
     },
     /** Start answering `text`; resolves nothing, the turn runs on its own. */
     ask(text) {
-      const { model, catalog, retries = 1 } = settings();
+      const { model, catalog, retries = 1, tools = {} } = settings();
       const turn = createTurn(turns.length + 1, text, catalog.mode, model.name);
       const messages = history(turns, text);
       turns.push(turn);
       run(
         turn,
-        generate({
-          model,
-          catalog,
-          messages,
-          retries,
-          signal: turn.controller.signal,
-        })
+        labelled(
+          generate({
+            model,
+            catalog,
+            messages,
+            tools,
+            retries,
+            signal: turn.controller.signal,
+          }),
+          tools
+        )
       );
       return turn;
     },
@@ -68,6 +72,14 @@ async function run(turn, events) {
   turn.finished = true;
   turn.finish();
   for (const listener of turn.listeners) listener();
+}
+
+/** Each tool call with the words the page shows for it ("Read notes.txt"). */
+async function* labelled(events, tools) {
+  for await (const event of events) {
+    const label = event.type === 'tool-call' && tools[event.name]?.label;
+    yield label ? { ...event, label: label(event.arguments ?? {}) } : event;
+  }
 }
 
 /**

@@ -5,11 +5,12 @@ import { createAgentApp } from '../app.js';
 
 const answer = (...blocks) => JSON.stringify({ blocks });
 
-function setup({ answers, settings = { model: 'mock' }, fetch } = {}) {
+function setup({ answers, settings = { model: 'mock' }, fetch, tools } = {}) {
   const model = { ...mockModel({ answers, chunkSize: 5 }), name: 'mock' };
   const created = [];
   const app = createAgentApp({
     settings,
+    tools,
     fetch:
       fetch ??
       (async () =>
@@ -218,5 +219,77 @@ describe('the agent app', () => {
     await readEvents(browser, '/turns/1');
     await browser.post('/reset', {});
     expect((await browser.get('/')).text).not.toContain('Gone');
+  });
+
+  it('shows the tools the model called above its answer, with their results', async () => {
+    const tools = {
+      read_file: {
+        description: 'Read a file',
+        parameters: {
+          type: 'object',
+          required: ['path'],
+          properties: { path: { type: 'string' } },
+        },
+        label: ({ path }) => `Read ${path}`,
+        run: () => 'Buy milk. <b>Call Anna</b> on Friday.',
+      },
+    };
+    const { browser, model } = setup({
+      tools,
+      answers: [
+        {
+          toolCalls: [{ name: 'read_file', arguments: { path: 'notes.txt' } }],
+        },
+        'ready',
+        answer({ type: 'callout', tone: 'tip', text: 'Call Anna on Friday.' }),
+      ],
+    });
+    const settingsPage = await browser.get('/settings');
+    expect(settingsPage.text).toContain('<code>read_file</code>: Read a file');
+
+    await browser.post(
+      '/',
+      { message: "What's in notes.txt?" },
+      { partial: true }
+    );
+    const { events } = await readEvents(browser, '/turns/1');
+    const last = events.at(-1).data;
+
+    expect(last).toContain('<summary>Read notes.txt</summary>');
+    expect(last).toContain('Buy milk. &lt;b&gt;Call Anna&lt;/b&gt; on Friday.');
+    expect(last).toContain('Call Anna on Friday.');
+    expect(last).toContain('1 tool call, 1 blocks');
+    expect(model.calls[0].tools[0].name).toBe('read_file');
+    expect((await browser.get('/')).text).toContain('tools: read_file');
+  });
+
+  it('says so when a tool fails, and still answers', async () => {
+    const tools = {
+      read_file: {
+        description: 'Read a file',
+        parameters: {
+          type: 'object',
+          properties: { path: { type: 'string' } },
+        },
+        label: ({ path }) => `Read ${path}`,
+        run: () => {
+          throw new Error('No such file or folder: nope.txt');
+        },
+      },
+    };
+    const { browser } = setup({
+      tools,
+      answers: [
+        { toolCalls: [{ name: 'read_file', arguments: { path: 'nope.txt' } }] },
+        'ready',
+        answer({ type: 'callout', tone: 'warning', text: 'No such file.' }),
+      ],
+    });
+    await browser.post('/', { message: 'Read nope.txt' }, { partial: true });
+    const { events } = await readEvents(browser, '/turns/1');
+    const last = events.at(-1).data;
+
+    expect(last).toContain('<summary>Read nope.txt: failed</summary>');
+    expect(last).toContain('Error: No such file or folder: nope.txt');
   });
 });

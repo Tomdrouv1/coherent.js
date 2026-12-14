@@ -38,11 +38,13 @@ const settingsInput = {
  * @param {(settings: object) => { name: string, stream: Function }} options.createModel
  * @param {object} [options.settings] - initial settings
  * @param {typeof fetch} [options.fetch] - used to list Ollama's models
+ * @param {Record<string, object>} [options.tools] - tools the model may call (see tools.js)
  */
 export function createAgentApp({
   createModel,
   settings: initial = {},
   fetch: fetchImpl = fetch,
+  tools = {},
 }) {
   const settings = {
     url: 'http://localhost:11434',
@@ -57,6 +59,7 @@ export function createAgentApp({
       model: createModel(settings),
       catalog: catalogs[settings.mode],
       retries: settings.retries,
+      tools,
     }),
   });
 
@@ -76,7 +79,8 @@ export function createAgentApp({
           );
           return { turns, pending };
         },
-        view: ({ data, defer }) => ChatPage({ ...data, settings, defer }),
+        view: ({ data, defer }) =>
+          ChatPage({ ...data, settings, tools, defer }),
         input: {
           type: 'object',
           required: ['message'],
@@ -135,7 +139,8 @@ export function createAgentApp({
             return { models: [], modelsError: error.message };
           }
         },
-        view: ({ data, form }) => SettingsPage({ settings, form, ...data }),
+        view: ({ data, form }) =>
+          SettingsPage({ settings, tools, form, ...data }),
         input: settingsInput,
         action: ({ input }) => {
           Object.assign(settings, input);

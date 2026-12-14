@@ -23,6 +23,9 @@ main { max-width: 52rem; margin: 0 auto; padding: 1rem 1.5rem 8rem; }
 .ui-callout.warning { border-color: #d97706; }
 .ui-callout.tip { border-color: #059669; }
 .pending { color: #888; font-style: italic; }
+.steps { margin: 0; padding-left: 1.25rem; color: #888; font-size: .9rem; }
+.steps details { margin: 0; }
+.failed-step summary { color: #dc2626; }
 .invalid, .failed { border: 1px dashed #dc2626; border-radius: .6rem; padding: .5rem 1rem; color: #dc2626; }
 details { margin-top: .5rem; font-size: .85rem; }
 pre { overflow: auto; background: #8881; padding: .75rem; border-radius: .5rem; max-height: 24rem; }
@@ -82,13 +85,13 @@ export const Layout = ({ title, children }) => ({
   },
 });
 
-/** @param {{ turns: object[], settings: object, defer: Function, pending: Map<number, Promise<void>> }} props */
-export const ChatPage = ({ turns, settings, defer, pending }) => [
+/** @param {{ turns: object[], settings: object, tools: Record<string, object>, defer: Function, pending: Map<number, Promise<void>> }} props */
+export const ChatPage = ({ turns, settings, tools, defer, pending }) => [
   {
     p: {
       className: 'meta',
       children: [
-        `${settings.model || 'no model chosen'} · ${settings.mode === 'free-tree' ? 'free tree' : 'catalog'} mode · `,
+        `${settings.model || 'no model chosen'} · ${settings.mode === 'free-tree' ? 'free tree' : 'catalog'} mode · ${toolSummary(tools)} · `,
         { a: { href: '/settings', text: 'change' } },
       ],
     },
@@ -166,15 +169,55 @@ export const Blocks = (turn) => ({
   div: {
     id: `turn-${turn.id}-blocks`,
     className: 'blocks',
-    children: slots(turn.events).map(Slot),
+    children: [Steps(turn.events), ...slots(turn.events).map(Slot)],
   },
 });
+
+/** The tools the model called, each with its result once it has one. */
+function Steps(events) {
+  const results = new Map(
+    events
+      .filter(({ type }) => type === 'tool-result')
+      .map((result) => [result.id, result])
+  );
+  const calls = events.filter(({ type }) => type === 'tool-call');
+  if (calls.length === 0) return null;
+  return {
+    ol: {
+      className: 'steps',
+      children: calls.map((call) => Step(call, results.get(call.id))),
+    },
+  };
+}
+
+function Step(call, result) {
+  const label = call.label ?? call.name;
+  if (!result) return { li: { className: 'pending', text: `${label}…` } };
+  return {
+    li: {
+      className: result.ok ? 'step' : 'step failed-step',
+      children: {
+        details: {
+          children: [
+            { summary: result.ok ? label : `${label}: failed` },
+            { pre: { text: clip(result.content, 2000) } },
+          ],
+        },
+      },
+    },
+  };
+}
+
+function clip(text, max) {
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
 
 /** The latest state of each block, in answer order, and the failure if any. */
 function slots(events) {
   const byIndex = new Map();
   const rest = [];
   for (const event of events) {
+    if (event.type === 'tool-call' || event.type === 'tool-result') continue;
     if ('index' in event) byIndex.set(event.index, event);
     else if (event.type === 'failed') rest.push(event);
   }
@@ -213,8 +256,11 @@ function Inspector(turn) {
   const done = turn.events.find(({ type }) => type === 'done');
   const failed = turn.events.find(({ type }) => type === 'failed');
   const raw = done?.stats.raw ?? failed?.raw ?? '';
+  const tools = done?.stats.toolCalls
+    ? `${done.stats.toolCalls} tool ${done.stats.toolCalls === 1 ? 'call' : 'calls'}, `
+    : '';
   const summary = done
-    ? `${done.stats.blocks} blocks, ${done.stats.invalid} invalid, ${done.stats.retries} ${done.stats.retries === 1 ? 'retry' : 'retries'}, ${(done.stats.ms / 1000).toFixed(1)} s`
+    ? `${tools}${done.stats.blocks} blocks, ${done.stats.invalid} invalid, ${done.stats.retries} ${done.stats.retries === 1 ? 'retry' : 'retries'}, ${(done.stats.ms / 1000).toFixed(1)} s`
     : 'failed';
   return {
     details: {
@@ -234,7 +280,18 @@ function pretty(raw) {
   }
 }
 
-export const SettingsPage = ({ settings, models, modelsError, form }) => [
+function toolSummary(tools) {
+  const names = Object.keys(tools);
+  return names.length > 0 ? `tools: ${names.join(', ')}` : 'no tools';
+}
+
+export const SettingsPage = ({
+  settings,
+  tools,
+  models,
+  modelsError,
+  form,
+}) => [
   { h1: 'Settings' },
   form?.status === 'ok' && { p: { role: 'status', text: 'Saved.' } },
   {
@@ -330,6 +387,18 @@ export const SettingsPage = ({ settings, models, modelsError, form }) => [
       ],
     },
   },
+  { h2: 'Tools' },
+  Object.keys(tools).length > 0
+    ? {
+        ul: {
+          children: Object.entries(tools).map(([name, tool]) => ({
+            li: { children: [{ code: name }, `: ${tool.description}`] },
+          })),
+        },
+      }
+    : {
+        p: 'None. Start the server with AGENT_FOLDER=<folder> to let the model read the files in that folder, and AGENT_WEB=1 to let it open web pages.',
+      },
 ];
 
 export const ErrorPage = ({ status, error }) => [
