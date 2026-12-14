@@ -16,3 +16,21 @@ export function modelOptions(extra = {}) {
     ...extra,
   };
 }
+
+/**
+ * Whether a thinking model thinks before answering, from `OLLAMA_THINK`:
+ * `0` turns it off, `1` turns it on, unset leaves the model's own default.
+ *
+ * Some models think by default: `ollama show gemma4:26b` lists thinking with
+ * `default true`, and with it the agent's first block took 15 s instead of
+ * 1.3 s. Models without thinking never get the field.
+ *
+ * @returns {{ think?: boolean }}
+ */
+export function thinkOption() {
+  const value = process.env.OLLAMA_THINK;
+  if (value === undefined || value === '') return {};
+  if (value === '0') return { think: false };
+  if (value === '1') return { think: true };
+  throw new Error(`OLLAMA_THINK must be 0 or 1, got "${value}"`);
+}

@@ -13,7 +13,7 @@
 
 import { freeTree, generate, ollama } from '@coherent.js/ai';
 import { catalog } from './catalog.js';
-import { modelOptions } from './model-options.js';
+import { modelOptions, thinkOption } from './model-options.js';
 
 const PROMPTS = [
   'Help me plan moving to a new flat in three weeks.',
@@ -27,7 +27,7 @@ const model = ollama({
   url: process.env.OLLAMA_URL,
   model: process.env.OLLAMA_MODEL,
   options: modelOptions({ temperature: 0 }),
-  ...(process.env.OLLAMA_THINK && { think: process.env.OLLAMA_THINK === '1' }),
+  ...thinkOption(),
 });
 
 /** One prompt in one mode, as a result row. */

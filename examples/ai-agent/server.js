@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@coherent.js/app/node';
 import { ollama } from '@coherent.js/ai';
 import { createAgentApp } from './app.js';
-import { modelOptions } from './model-options.js';
+import { modelOptions, thinkOption } from './model-options.js';
 
 const port = Number(process.env.PORT ?? 3100);
 const app = createAgentApp({
@@ -25,7 +25,7 @@ const app = createAgentApp({
       url,
       model,
       options: modelOptions({ temperature }),
-      think: process.env.OLLAMA_THINK === '1' ? true : undefined,
+      ...thinkOption(),
     }),
 });
 
