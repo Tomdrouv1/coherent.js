@@ -9,7 +9,7 @@
 import { Buffer } from 'node:buffer';
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { lookup as dnsLookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import { join, relative, resolve, sep } from 'node:path';
 
 const MAX_FILE_BYTES = 1_000_000;
@@ -165,7 +165,14 @@ async function publicUrl(value, lookup) {
   return url.href;
 }
 
-const PRIVATE_V4 = [
+/**
+ * Loopback, private, link-local, carrier-grade NAT, multicast or reserved.
+ * BlockList also matches an IPv4-mapped IPv6 address against the IPv4
+ * ranges, in the hex form the URL parser writes: `http://[::ffff:127.0.0.1]/`
+ * has the hostname `[::ffff:7f00:1]`.
+ */
+const PRIVATE = new BlockList();
+for (const [base, bits] of [
   ['0.0.0.0', 8],
   ['10.0.0.0', 8],
   ['100.64.0.0', 10],
@@ -174,23 +181,19 @@ const PRIVATE_V4 = [
   ['172.16.0.0', 12],
   ['192.168.0.0', 16],
   ['224.0.0.0', 3],
-];
+])
+  PRIVATE.addSubnet(base, bits, 'ipv4');
+// ::/96 holds ::, ::1 and the IPv4-compatible ::a.b.c.d.
+for (const [base, bits] of [
+  ['::', 96],
+  ['fc00::', 7],
+  ['fe80::', 10],
+  ['ff00::', 8],
+])
+  PRIVATE.addSubnet(base, bits, 'ipv6');
 
-/** Loopback, private, link-local, carrier-grade NAT, multicast or reserved. */
 export function isPrivateAddress(address) {
-  const lower = address.toLowerCase();
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-  if (mapped) return isPrivateAddress(mapped[1]);
-  if (isIP(lower) === 6)
-    return lower === '::' || lower === '::1' || /^f[cd]|^fe[89ab]/.test(lower);
-  const value = toInt(lower);
-  return PRIVATE_V4.some(
-    ([base, bits]) => value >>> (32 - bits) === toInt(base) >>> (32 - bits)
-  );
-}
-
-function toInt(ipv4) {
-  return ipv4.split('.').reduce((sum, part) => sum * 256 + Number(part), 0);
+  return PRIVATE.check(address, isIP(address) === 6 ? 'ipv6' : 'ipv4');
 }
 
 async function readCapped(body, max) {

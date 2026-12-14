@@ -99,6 +99,16 @@ describe('fetch_page', () => {
     ['a private address', 'http://192.168.1.1/', /local or private/],
     ['an IPv6 loopback', 'http://[::1]:3100/', /local or private/],
     [
+      'loopback written as an IPv4-mapped IPv6 address',
+      'http://[::ffff:127.0.0.1]:11434/api/tags',
+      /local or private/,
+    ],
+    [
+      'a mapped private address in hex',
+      'http://[::ffff:a00:1]/',
+      /local or private/,
+    ],
+    [
       'a host that does not resolve',
       'https://nowhere.test/',
       /local or private/,
@@ -126,6 +136,19 @@ describe('fetch_page', () => {
     await expect(
       fetchPage.run({ url: 'https://example.com/go' })
     ).rejects.toThrow(/127.0.0.1 is a local or private address/);
+    expect(fetched).toHaveLength(1);
+  });
+
+  it('checks a redirect to a mapped IPv6 loopback too', async () => {
+    const { fetchPage, fetched } = webTools({
+      'https://example.com/go': page('', {
+        status: 302,
+        location: 'http://[::ffff:7f00:1]:11434/api/tags',
+      }),
+    });
+    await expect(
+      fetchPage.run({ url: 'https://example.com/go' })
+    ).rejects.toThrow(/local or private address/);
     expect(fetched).toHaveLength(1);
   });
 
@@ -165,6 +188,10 @@ describe('isPrivateAddress', () => {
     ['fd00::1', true],
     ['fe80::1', true],
     ['::ffff:127.0.0.1', true],
+    ['::ffff:7f00:1', true],
+    ['::ffff:a9fe:a9fe', true],
+    ['::7f00:1', true],
+    ['::ffff:808:808', false],
     ['2606:4700::1111', false],
   ])('%s is private: %s', (address, expected) => {
     expect(isPrivateAddress(address)).toBe(expected);
