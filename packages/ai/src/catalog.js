@@ -103,7 +103,7 @@ function describeCatalog(entries) {
     .join('\n');
 }
 
-function schemaErrors(schema, value) {
+export function schemaErrors(schema, value) {
   const { errors } = validateAgainstSchema(schema, value);
   return errors.map(({ field, message }) =>
     field ? `${field}: ${message}` : message

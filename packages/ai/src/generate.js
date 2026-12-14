@@ -1,5 +1,6 @@
 import { render } from '@coherent.js/core';
 import { streamBlocks } from './stream-blocks.js';
+import { callTools, toolSpecs } from './tools.js';
 
 /**
  * Ask a model for an answer made of blocks, and yield each block as HTML as
@@ -22,13 +23,19 @@ import { streamBlocks } from './stream-blocks.js';
  * minutes, `0` for none): a local model can loop on whitespace or repeat
  * itself until it fills its context, and the answer would never end.
  *
- * @param {{ model: { stream: Function }, catalog: import('./catalog.js').Catalog, messages: object[], retries?: number, signal?: AbortSignal, timeoutMs?: number, system?: string }} options
+ * With `tools`, the model may first call them (see `callTools`, which needs
+ * `model.chat`): their `tool-call` and `tool-result` events come before the
+ * blocks, and the answer is written with their results in view.
+ *
+ * @param {{ model: { stream: Function, chat?: Function }, catalog: import('./catalog.js').Catalog, messages: object[], tools?: Record<string, import('./tools.js').Tool>, maxToolRounds?: number, retries?: number, signal?: AbortSignal, timeoutMs?: number, system?: string }} options
  * @returns {AsyncGenerator<GenerateEvent>}
  */
 export async function* generate({
   model,
   catalog,
   messages,
+  tools = {},
+  maxToolRounds = 4,
   retries = 1,
   signal: outer,
   timeoutMs = 120_000,
@@ -38,17 +45,40 @@ export async function* generate({
   const timeout =
     timeoutMs > 0 ? globalThis.AbortSignal.timeout(timeoutMs) : undefined;
   const signal = globalThis.AbortSignal.any([outer, timeout].filter(Boolean));
+  const withTools = Object.keys(tools).length > 0;
   const prompt = [
     { role: 'system', content: systemPrompt(catalog, system) },
     ...messages,
   ];
   const raw = { text: '' };
-  const stats = { blocks: 0, invalid: 0, retries: 0 };
+  const stats = { blocks: 0, invalid: 0, retries: 0, toolCalls: 0 };
   const broken = [];
   let index = 0;
   try {
+    if (withTools) {
+      const calls = callTools({
+        model,
+        tools,
+        messages,
+        system,
+        signal,
+        maxRounds: maxToolRounds,
+      });
+      let step = await calls.next();
+      while (!step.done) {
+        if (step.value.type === 'tool-call') stats.toolCalls += 1;
+        yield step.value;
+        step = await calls.next();
+      }
+      prompt.push(...step.value);
+    }
     const chunks = tee(
-      model.stream({ messages: prompt, schema: catalog.schema, signal }),
+      model.stream({
+        messages: prompt,
+        schema: catalog.schema,
+        ...(withTools && { tools: toolSpecs(tools) }),
+        signal,
+      }),
       raw
     );
     for await (const block of streamBlocks(chunks)) {
@@ -97,6 +127,7 @@ export async function* generate({
  * @typedef {{ type: 'block', index: number, block: object, html: string, attempts: number }
  *   | { type: 'retrying', index: number, block: object, errors: string[] }
  *   | { type: 'invalid', index: number, block: object, errors: string[], attempts: number }
+ *   | import('./tools.js').ToolEvent
  *   | { type: 'done', stats: object }
  *   | { type: 'failed', error: string, raw: string }} GenerateEvent
  */

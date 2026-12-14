@@ -39,13 +39,45 @@ for await (const event of generate({
   flat `anyOf` of objects told apart by a `type` const, with no `$ref`.
 - `freeTree()`: the model writes Coherent elements, checked against
   `@coherent.js/core/schema.json`. Its schema has nested `$ref`s.
-- `generate({ model, catalog, messages, retries = 1, signal, system })`
+- `generate({ model, catalog, messages, tools, maxToolRounds = 4, retries = 1, signal, system })`
   yields `block` (with `html`), `retrying`, `invalid`, then `done` (stats and
   the raw text) or `failed`. Invalid blocks are repaired after the answer is
-  complete, with the validation errors fed back to the model.
-- `ollama({ url, model, options, think })`: streams `/api/chat` with the
-  answer's schema as `format`. `listOllamaModels({ url })` reads `/api/tags`.
-- `mockModel({ answers })`: a scripted model for tests.
+  complete, with the validation errors fed back to the model. With `tools`,
+  `tool-call` and `tool-result` events come first (see below).
+- `ollama({ url, model, options, think })`: `stream()` posts `/api/chat`
+  with the answer's schema as `format`; `chat()` posts the tools without
+  one. `listOllamaModels({ url })` reads `/api/tags`.
+- `mockModel({ answers })`: a scripted model for tests; an answer can be
+  `{ toolCalls: [{ name, arguments }] }`.
+
+## Tools
+
+```js
+const tools = {
+  read_file: {
+    description: 'Read a file from the notes folder',
+    parameters: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
+    run: ({ path }, { signal }) => readNote(path),
+  },
+};
+for await (const event of generate({ model, catalog, messages, tools })) ...
+```
+
+Ollama (0.40.22, measured on gemma4, qwen3.8 and mistral-nemo) returns no
+tool call when the request also has a `format` schema: the models wrote the
+call, or a made-up answer, as JSON text. So the tools run first, in calls
+without `format`, until the model stops calling them (at most
+`maxToolRounds`), and the answer is then asked for with their results in
+view. A tool call arrived whole in the first streamed chunk on all three, so
+a reply that starts with text ends that phase at once instead of being
+written out.
+
+A tool's arguments are checked against its `parameters` schema. An unknown
+tool, invalid arguments or a tool that throws gives a `tool-result` with
+`ok: false` and the reason, which the model reads. Results are cut at 8,000
+characters. What a tool returns is untrusted text the model reads: the
+answer is still rendered in untrusted mode, but a page can steer what the
+model says.
 - `streamBlocks(chunks)` / `createScanner()`: the incremental parser of
   `{ "blocks": [...] }`.
 
@@ -60,6 +92,6 @@ render are what keep a free tree safe. The agent app measures both.
 
 ## Limits
 
-- `untrusted: true` still renders `<form>`, `formaction` and `form=`, so a
-  free tree can show a button that posts to one of the app's own routes. The
-  catalog mode has no form component.
+- `untrusted: true` still renders `<form>`, `formaction` and `form=` until
+  #235 lands, so a free tree can show a button that posts to one of the app's
+  own routes. The catalog mode has no form component.
