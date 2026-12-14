@@ -114,7 +114,9 @@ export interface RenderOptions {
    * instead of rendering `html`, `on*` attributes, function components or
    * values, trusted content, URLs other than http, https, mailto, tel or
    * relative, `srcdoc`, directive attributes that client libraries run as
-   * code (`x-*`, `v-*`, `hx-*`, `@click`, `:href`, `data-coherent-*`...), and tags that run script or load other documents
+   * code (`x-*`, `v-*`, `hx-*`, `@click`, `:href`, `data-coherent-*`...), forms (`form`
+   * tags and the `form`, `formaction`... attributes, which post from the page's own origin),
+   * and tags that run script or load other documents
    * (script, style, iframe, object, embed, base, link, meta, template...).
    */
   untrusted?: boolean;

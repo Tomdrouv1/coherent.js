@@ -82,7 +82,7 @@ render(StaticPage(), { enableCache: true, cache });
 
 Text and attribute values are always escaped. Raw markup goes through the `html:` key or `dangerouslySetInnerContent()`; markers from that function carry a symbol brand, so objects parsed from JSON are never treated as trusted. Attribute names that could break out of the tag (whitespace, quotes, `<`, `>`, `/`, `=`) make `render()` throw.
 
-A tree that comes from data (parsed JSON, a CMS, a model's output) should be rendered with `render(tree, { untrusted: true })`, which throws on raw HTML, functions, event-handler attributes, script URLs and script-running tags. See the [security guide](../../docs/deployment/security.md).
+A tree that comes from data (parsed JSON, a CMS, a model's output) should be rendered with `render(tree, { untrusted: true })`, which throws on raw HTML, functions, event-handler attributes, script URLs, forms and script-running tags. See the [security guide](../../docs/deployment/security.md).
 
 ### Event handlers
 

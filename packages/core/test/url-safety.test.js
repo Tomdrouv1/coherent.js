@@ -244,8 +244,51 @@ describe('render(tree, { untrusted: true })', () => {
       { SCRIPT: { text: 'alert(1)' } },
       '<SCRIPT> is not allowed',
     ],
+    [
+      'same-origin form',
+      {
+        form: {
+          action: '/logout',
+          method: 'post',
+          children: [{ button: 'Show more' }],
+        },
+      },
+      '<form> is not allowed',
+    ],
+    [
+      'button posting a page form elsewhere',
+      { button: { form: 'chat-form', formaction: '/settings', text: 'Go' } },
+      /"form" is not allowed/,
+    ],
+    [
+      'input joining a page form',
+      { input: { form: 'chat-form', name: 'message', value: 'x' } },
+      /"form" is not allowed/,
+    ],
+    [
+      'formaction alone',
+      { button: { formaction: '/settings', text: 'Go' } },
+      /"formaction" is not allowed/,
+    ],
+    [
+      'mixed-case formMethod',
+      { button: { formMethod: 'post', text: 'Go' } },
+      /"formMethod" is not allowed/,
+    ],
   ])('throws on %s', (_label, tree, message) => {
     expect(() => render(tree, { untrusted: true })).toThrow(message);
+  });
+
+  it('keeps form controls that belong to no form', () => {
+    const controls = {
+      div: {
+        children: [
+          { button: { type: 'button', text: 'Copy' } },
+          { input: { type: 'checkbox', checked: true, disabled: true } },
+        ],
+      },
+    };
+    expect(render(controls, { untrusted: true })).toBe(render(controls));
   });
 
   it('names where in the tree the problem is', () => {
