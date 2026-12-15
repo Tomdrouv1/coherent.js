@@ -13,5 +13,6 @@ generate
 listOllamaModels
 mockModel
 ollama
+openaiCompatible
 streamBlocks
 toHtml

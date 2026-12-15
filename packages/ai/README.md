@@ -47,6 +47,14 @@ for await (const event of generate({
 - `ollama({ url, model, options, think })`: `stream()` posts `/api/chat`
   with the answer's schema as `format`; `chat()` posts the tools without
   one. `listOllamaModels({ url })` reads `/api/tags`.
+- `openaiCompatible({ baseUrl, model, apiKey, headers, body, strict, usage })`:
+  the same two calls against any OpenAI-compatible Chat Completions API
+  (`baseUrl` defaults to `https://api.openai.com/v1`; llama.cpp's
+  `llama-server`, vLLM, LM Studio and Ollama's `/v1` serve one too).
+  `stream()` sends the schema as `response_format` (`json_schema`, `strict`
+  off by default: OpenAI's strict mode wants every property in `required`)
+  and the tools with `tool_choice: "none"`; `chat()` assembles the streamed
+  tool calls. `body` adds fields to every request, such as `temperature`.
 - `mockModel({ answers })`: a scripted model for tests; an answer can be
   `{ toolCalls: [{ name, arguments }] }`.
 

@@ -17,6 +17,16 @@ OLLAMA_MODEL=gemma4:26b OLLAMA_THINK=0 node examples/ai-agent/server.js
 # http://localhost:3100
 ```
 
+Any server with an OpenAI-compatible Chat Completions API works too
+(llama.cpp's `llama-server`, vLLM, LM Studio, OpenAI): set `OPENAI_BASE_URL`
+and `OPENAI_MODEL`, and `OPENAI_API_KEY` if the server wants one. The model is
+then fixed and /settings only shows it. With a hosted API, the questions, and
+the files and pages the tools read, leave your machine.
+
+```bash
+OPENAI_BASE_URL=http://localhost:8080/v1 OPENAI_MODEL=gemma node examples/ai-agent/server.js
+```
+
 `OLLAMA_URL` (default `http://localhost:11434`) and `PORT` (default 3100)
 are optional. `OLLAMA_THINK=0` or `1` turns a thinking model's thinking off
 or on; unset, the model keeps its own default, and gemma4 thinks by default.
