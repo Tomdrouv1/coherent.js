@@ -86,6 +86,8 @@ OLLAMA_MODEL=gemma4:26b OLLAMA_THINK=0 \
   node examples/ai-agent/record.js examples/ai-agent/recordings/gemma4-26b.json
 ```
 
+`--only 2` records the second question again and keeps the other answers,
+as long as the model, Ollama version, machine and settings haven't changed.
 The file tools read a folder of made-up notes created for the run, and the
 web tool opens coherentjs.dev. `createAgentApp` takes the options the demo
 needs: `base` (the path it is mounted under), `notice` (shown on every page),

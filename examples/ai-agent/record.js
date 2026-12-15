@@ -9,11 +9,16 @@
  * Each question runs once, with the app's default settings (catalog mode,
  * temperature 0.2, one repair per invalid block), the file tools on a
  * folder of made-up notes and the web tool. Progress goes to stderr.
+ *
+ * `--only 2,5` records those questions again (numbered from 1) and keeps the
+ * other answers of the existing recording, which must come from the same
+ * model, Ollama version, machine and settings.
  */
 
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { cpus, tmpdir, totalmem } from 'node:os';
 import { dirname, join } from 'node:path';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { generate, ollama } from '@coherent.js/ai';
 import { catalog } from './catalog.js';
 import { modelOptions, thinkOption } from './model-options.js';
@@ -40,17 +45,29 @@ const NOTES = {
 
 const SETTINGS = { mode: 'catalog', temperature: 0.2, retries: 1 };
 
-const output = process.argv[2];
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { only: { type: 'string' } },
+});
+const output = positionals[0];
 if (!output) {
-  console.error('Usage: node examples/ai-agent/record.js <output.json>');
-  process.exit(1);
+  fail('Usage: node examples/ai-agent/record.js <output.json> [--only 2,5]');
+}
+const only = values.only?.split(',').map(Number) ?? null;
+if (only?.some((n) => !Number.isInteger(n) || n < 1 || n > QUESTIONS.length)) {
+  fail(`--only takes question numbers from 1 to ${QUESTIONS.length}.`);
 }
 const url = process.env.OLLAMA_URL ?? 'http://localhost:11434';
 const modelName = process.env.OLLAMA_MODEL;
-if (!modelName) {
-  console.error('Set OLLAMA_MODEL, for example gemma4:26b.');
-  process.exit(1);
-}
+if (!modelName) fail('Set OLLAMA_MODEL, for example gemma4:26b.');
+
+const header = {
+  model: modelName,
+  ollama: await ollamaVersion(),
+  machine: `${cpus()[0]?.model ?? 'unknown CPU'}, ${Math.round(totalmem() / 2 ** 30)} GB`,
+  settings: { ...SETTINGS, ...thinkOption() },
+};
+const kept = only ? await keptSessions() : new Map();
 
 const folder = await mkdtemp(join(tmpdir(), 'agent-record-'));
 try {
@@ -68,6 +85,11 @@ try {
 
   const sessions = [];
   for (const question of QUESTIONS) {
+    if (kept.has(question)) {
+      console.error(`${question}\n  kept`);
+      sessions.push(kept.get(question));
+      continue;
+    }
     const recordedModel = recordModel(model);
     const recordedTools = recordTools(tools);
     let summary = 'no answer';
@@ -93,11 +115,11 @@ try {
   }
 
   const recording = {
-    model: modelName,
+    model: header.model,
     recordedAt: new Date().toISOString(),
-    ollama: await ollamaVersion(),
-    machine: `${cpus()[0]?.model ?? 'unknown CPU'}, ${Math.round(totalmem() / 2 ** 30)} GB`,
-    settings: { ...SETTINGS, ...thinkOption() },
+    ollama: header.ollama,
+    machine: header.machine,
+    settings: header.settings,
     tools: Object.fromEntries(
       Object.entries(tools).map(([name, { description, parameters }]) => [
         name,
@@ -111,6 +133,34 @@ try {
   console.error(`Wrote ${output}`);
 } finally {
   await rm(folder, { recursive: true, force: true });
+}
+
+/** The existing recording's answers to the questions not named in --only. */
+async function keptSessions() {
+  const text = await readFile(output, 'utf8').catch(() =>
+    fail(`--only needs an existing recording at ${output}.`)
+  );
+  const previous = JSON.parse(text);
+  for (const key of ['model', 'ollama', 'machine', 'settings']) {
+    if (!isDeepStrictEqual(previous[key], header[key])) {
+      fail(
+        `${output} has ${key} ${JSON.stringify(previous[key])}, this run ${JSON.stringify(header[key])}: record every question instead of using --only.`
+      );
+    }
+  }
+  const kept = new Map();
+  QUESTIONS.forEach((question, index) => {
+    if (only.includes(index + 1)) return;
+    const session = previous.sessions.find((s) => s.question === question);
+    if (!session) fail(`${output} has no answer to "${question}".`);
+    kept.set(question, session);
+  });
+  return kept;
+}
+
+function fail(message) {
+  console.error(message);
+  process.exit(1);
 }
 
 async function ollamaVersion() {
