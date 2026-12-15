@@ -510,6 +510,17 @@ class HTMLRenderer extends BaseRenderer {
       );
     }
 
+    // Read as props, an array's indexes became attributes
+    // (`<li 0="[object Object]">`) and its content was lost.
+    if (Array.isArray(element)) {
+      throw new RenderingError(
+        `<${tagName}> has an array as its value: put child nodes under "children"`,
+        element,
+        { path: formatRenderPath(path), renderer: 'html' },
+        [`Write { ${tagName}: { children: [...] } }`]
+      );
+    }
+
     // Handle object elements (complex elements with props and children)
     if (element && typeof element === 'object') {
       return this.renderObjectElement(tagName, element, options, depth, path);
