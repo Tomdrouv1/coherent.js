@@ -17,11 +17,19 @@ Useful root files:
 - `eslint.config.js` – Lint rules and globals
 - `package.json` – Scripts used throughout the repo
 
-Primary packages (examples, not exhaustive):
-- `@coherent.js/core` – Core runtime and rendering
-- `@coherent.js/client` – Client-side hydration utilities
-- `@coherent.js/tooling/testing` – Testing helpers for components (subpath of `@coherent.js/tooling`)
-- Integration packages (Express/Fastify/Koa/Next, etc.) may be present
+Published packages (3.0): only these three; every other package under `packages/` is `private: true` (its 2.2.0 stays on npm) and stays in the repo until it is removed or moved.
+- `@coherent.js/core` – Renders plain-object trees to HTML (`render`, `renderToStream`, partials, `memo`, `Island`, `untrusted`). Its API is pinned in `packages/core/test/public-api.test.js`; `@coherent.js/core/validate` (JSON Schema `validate`, `validateTree`) and `@coherent.js/core/schema.json` are separate entry points.
+- `@coherent.js/app` – The application layer: `createApp({ routes })`, routes as `{ path, load, view, input, action, events }`, Web-standard `app.fetch`, sessions, Origin CSRF check, `/node`, `/testing`, `/mcp` (MCP server for coding agents).
+- `@coherent.js/client` – Partial page updates and hydration in the browser.
+- Private and experimental: `@coherent.js/ai` (a model answers with UI from a component catalog, rendered with core's untrusted rules; grown in `examples/ai-agent`).
+
+## Writing code that uses Coherent.js
+
+Code in docs, examples and READMEs is what agents copy, so it must be 3.0 code:
+- An element is `{ tag: { ...attributes, text, children } }`, one tag per object; siblings go in arrays, children under `children` (an array as an element's value throws).
+- Components are plain functions. Don't use the 2.x APIs removed in 3.0 (`withState`, `createComponent`, `h`, the event bus, `@coherent.js/integrations`...): `docs/migration/upgrading-to-3.0.md` lists their replacements.
+- A tree that is data (a model's answer, parsed JSON) is checked with `validateTree()` and rendered with `untrusted(tree)` or `render(tree, { untrusted: true })`, never through `html:`.
+- `website/llms.js` builds `/llms.txt` and `/llms-full.txt` on coherentjs.dev from `docs/`: a new doc must be added to its `LLMS_SECTIONS` (the website build and `test/website-llms.test.js` fail otherwise), and its primer must stay true when an API changes.
 
 ## Environment & Tooling Requirements
 
@@ -132,7 +140,12 @@ Safety/operational constraints:
       ".": {
         "types": "./types/index.d.ts",
         "default": "./dist/index.js"
-      }
+      },
+      "./validate": {
+        "types": "./types/validate.d.ts",
+        "default": "./dist/validate.js"
+      },
+      "./schema.json": "./schema/coherent-node.schema.json"
     }
   }
   ```
@@ -186,7 +199,7 @@ Don't:
 - Don't modify `dist/`, `coverage/`, or generated outputs.
 - Don't rely on cross-suite globals or shared state.
 - Don't switch package manager or Node version requirements.
-- Don't bump versions by hand. Add a changeset (`pnpm changeset`): the twelve public `@coherent.js/*` packages share one version (`fixed` in `.changeset/config.json`), and publishing runs from a GitHub release. The root `package.json` is private and has no version; `packages/core/package.json` holds the current one.
+- Don't bump versions by hand. Add a changeset (`pnpm changeset`): the public `@coherent.js/*` packages (core, app, client) share one version (`fixed` in `.changeset/config.json`), and publishing runs from a GitHub release. The root `package.json` is private and has no version; `packages/core/package.json` holds the current one.
 
 ## References
 
