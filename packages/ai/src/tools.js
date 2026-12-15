@@ -61,6 +61,7 @@ export async function* callTools({
       added.push({
         role: 'tool',
         tool_name: call.name,
+        ...(call.id && { tool_call_id: call.id }),
         content: result.content,
       });
     }

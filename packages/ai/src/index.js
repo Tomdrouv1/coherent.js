@@ -10,4 +10,5 @@ export { defineCatalog, freeTree } from './catalog.js';
 export { generate, toHtml } from './generate.js';
 export { streamBlocks, createScanner } from './stream-blocks.js';
 export { ollama, listOllamaModels } from './ollama.js';
+export { openaiCompatible } from './openai-compatible.js';
 export { mockModel } from './mock-model.js';

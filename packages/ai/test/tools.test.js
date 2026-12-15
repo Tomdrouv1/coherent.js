@@ -86,6 +86,7 @@ describe('generate with tools', () => {
     expect(second.messages.at(-1)).toEqual({
       role: 'tool',
       tool_name: 'read_file',
+      tool_call_id: 'call_1_0',
       content: 'Buy milk. Call Anna on Friday.',
     });
     expect(final.schema).toBe(catalog.schema);
