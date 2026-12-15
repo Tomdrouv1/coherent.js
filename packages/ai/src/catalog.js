@@ -1,7 +1,5 @@
-import { createRequire } from 'node:module';
 import { validateAgainstSchema } from '@coherent.js/api/validation';
-
-const require = createRequire(import.meta.url);
+import nodeSchema from '@coherent.js/core/schema.json' with { type: 'json' };
 
 /**
  * A catalog of components a model may answer with. Each entry has a JSON
@@ -49,13 +47,12 @@ export function defineCatalog(entries) {
  * @returns {Catalog}
  */
 export function freeTree() {
-  const node = require('@coherent.js/core/schema.json');
-  const element = { $ref: '#/$defs/CoherentElement', $defs: node.$defs };
+  const element = { $ref: '#/$defs/CoherentElement', $defs: nodeSchema.$defs };
   return {
     mode: 'free-tree',
     schema: {
       ...blocksSchema({ $ref: '#/$defs/CoherentElement' }),
-      $defs: node.$defs,
+      $defs: nodeSchema.$defs,
     },
     describe: () =>
       'Each block is one HTML element written as a JSON object with a single key, the tag name: ' +

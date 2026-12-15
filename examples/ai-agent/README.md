@@ -70,4 +70,27 @@ listens on 127.0.0.1 only and answers only requests addressed to
 website that points its own domain at 127.0.0.1 (DNS rebinding) would
 otherwise pass the Origin check and could ask the agent to read your files.
 
+## Recorded demo
+
+[coherentjs.dev/demo/agent](https://coherentjs.dev/demo/agent/) runs this
+app in a service worker, on a static site with no model: `record.js` ran the
+demo questions once on a real model and kept its output (each streamed chunk
+with when it came, each tool-call round) and the tools' results, and
+`recording.js` plays them back at the speed they came. Only the model is
+replaced: `@coherent.js/ai` still parses, validates and renders every block,
+and the app still streams them. A question that wasn't recorded gets a
+callout saying so.
+
+```bash
+OLLAMA_MODEL=gemma4:26b OLLAMA_THINK=0 \
+  node examples/ai-agent/record.js examples/ai-agent/recordings/gemma4-26b.json
+```
+
+`--only 2` records the second question again and keeps the other answers,
+as long as the model, Ollama version, machine and settings haven't changed.
+The file tools read a folder of made-up notes created for the run, and the
+web tool opens coherentjs.dev. `createAgentApp` takes the options the demo
+needs: `base` (the path it is mounted under), `notice` (shown on every page),
+`suggestions` (questions offered as buttons) and `fixedSettings`.
+
 Tests run on a scripted model: `pnpm --filter coherent-example-ai-agent test`.

@@ -15,6 +15,7 @@ on:
       - 'packages/api/**'
       - 'packages/client/**'
       - 'packages/app/**'
+      - 'packages/ai/**'
       - 'docs/**'
       - 'examples/**'
       - 'CHANGELOG.md'

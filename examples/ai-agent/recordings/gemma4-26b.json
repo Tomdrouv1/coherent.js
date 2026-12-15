@@ -1,0 +1,1545 @@
+{
+ "model": "gemma4:26b",
+ "recordedAt": "2026-12-15T12:49:22.522Z",
+ "ollama": "0.40.22",
+ "machine": "Apple M4 Max, 36 GB",
+ "settings": {
+  "mode": "catalog",
+  "temperature": 0.2,
+  "retries": 1,
+  "think": false
+ },
+ "tools": {
+  "list_files": {
+   "description": "List the files in the user's folder, or in one of its subfolders. Folder names end with /.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Subfolder, empty for the top"
+     }
+    }
+   }
+  },
+  "read_file": {
+   "description": "Read a text file from the user's folder, by its path relative to that folder.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "fetch_page": {
+   "description": "Open a web page (http or https) and read its text. Use it for a URL the user gave or one you know.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "url"
+    ],
+    "properties": {
+     "url": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ },
+ "sessions": [
+  {
+   "question": "Help me plan moving to a new flat in three weeks.",
+   "calls": [
+    {
+     "kind": "chat",
+     "ms": 170,
+     "content": "Moving",
+     "toolCalls": []
+    },
+    {
+     "kind": "stream",
+     "chunks": [
+      [
+       157,
+       "{\""
+      ],
+      [
+       211,
+       "blocks\":[{\"type\":\"card\",\"title\":\"Moving"
+      ],
+      [
+       270,
+       " Countdown:"
+      ],
+      [
+       330,
+       " 3 Weeks Out\",\"body\":\"Moving"
+      ],
+      [
+       388,
+       " is a high"
+      ],
+      [
+       448,
+       "-intensity project. To avoid"
+      ],
+      [
+       508,
+       " stress, we will break this down"
+      ],
+      [
+       568,
+       " into immediate packing"
+      ],
+      [
+       626,
+       ", logistics, and final"
+      ],
+      [
+       688,
+       " preparations. You have "
+      ],
+      [
+       751,
+       "21 days to get"
+      ],
+      [
+       808,
+       " everything ready.\"},{\"type\":\"stat"
+      ],
+      [
+       867,
+       "\",\"label\":\"Time"
+      ],
+      [
+       931,
+       " Remaining\",\"value\":\"21 Days\",\"note"
+      ],
+      [
+       990,
+       "\":\"Focus on high"
+      ],
+      [
+       1085,
+       "-impact tasks first.\"},{\""
+      ],
+      [
+       1142,
+       "type\":\"checklist\",\"title\":\""
+      ],
+      [
+       1206,
+       "Phase 1:"
+      ],
+      [
+       1257,
+       " Immediate Actions (Week 1)\",\""
+      ],
+      [
+       1334,
+       "tasks\":[{\"label\":\"Declutter:"
+      ],
+      [
+       1413,
+       " Sell,"
+      ],
+      [
+       1474,
+       " donate, or bin"
+      ],
+      [
+       1536,
+       " items you don't"
+      ],
+      [
+       1587,
+       " need\",\"done\":false"
+      ],
+      [
+       1643,
+       "},{\"label\":\"Order"
+      ],
+      [
+       1693,
+       " packing supplies (boxes,"
+      ],
+      [
+       1765,
+       " tape, bubble wrap)"
+      ],
+      [
+       1818,
+       "\",\"done\":false},{\"label\":\"Book a"
+      ],
+      [
+       1890,
+       " moving company or van rental\",\"done"
+      ],
+      [
+       1964,
+       "\":false},{\"label\":\"Notify utility companies"
+      ],
+      [
+       2036,
+       " (Electricity, Water, Internet"
+      ],
+      [
+       2110,
+       ")\",\"done\":false},{\""
+      ],
+      [
+       2162,
+       "label\":\"Update your"
+      ],
+      [
+       2218,
+       " address (Bank, Employer"
+      ],
+      [
+       2270,
+       ", Post Office)\",\""
+      ],
+      [
+       2320,
+       "done\":false}]"
+      ],
+      [
+       2370,
+       "},{\"type\":\"list"
+      ],
+      [
+       2420,
+       "\",\"title\":\"Packing"
+      ],
+      [
+       2470,
+       " Strategy\",\"items\":[\""
+      ],
+      [
+       2520,
+       "Pack non-ess"
+      ],
+      [
+       2593,
+       "entials first (books"
+      ],
+      [
+       2643,
+       ", seasonal clothes,"
+      ],
+      [
+       2693,
+       " decor)\",\"Label every"
+      ],
+      [
+       2767,
+       " box with the room"
+      ],
+      [
+       2817,
+       " it belongs in"
+      ],
+      [
+       2891,
+       "\",\"Create a 'Day"
+      ],
+      [
+       2954,
+       " One' box with essentials"
+      ],
+      [
+       3018,
+       " (kettle, charger"
+      ],
+      [
+       3076,
+       ", basic tools, toiletries"
+      ],
+      [
+       3135,
+       ")\",\"Use soft"
+      ],
+      [
+       3205,
+       " items like"
+      ],
+      [
+       3268,
+       " towels and linens to"
+      ],
+      [
+       3327,
+       " cushion fragile goods\"]},{\""
+      ],
+      [
+       3392,
+       "type\":\"callout"
+      ],
+      [
+       3444,
+       "\",\"tone\":\"tip"
+      ],
+      [
+       3505,
+       "\",\"text\":\"Label"
+      ],
+      [
+       3557,
+       " the sides of your"
+      ],
+      [
+       3614,
+       " boxes, not just"
+      ],
+      [
+       3668,
+       " the tops, so"
+      ],
+      [
+       3718,
+       " you can see what'"
+      ],
+      [
+       3780,
+       "s inside when they"
+      ],
+      [
+       3830,
+       " are stacked!\"},{\"type"
+      ],
+      [
+       3889,
+       "\":\"table\",\"title\":\""
+      ],
+      [
+       3949,
+       "Essential Checklist by Category\",\""
+      ],
+      [
+       4009,
+       "columns\":[\"Category\",\"Items"
+      ],
+      [
+       4069,
+       " to Pack/Prepare\",\""
+      ],
+      [
+       4129,
+       "Status\"],\"rows\":["
+      ],
+      [
+       4188,
+       "[\"Essentials\",\"Passport,"
+      ],
+      [
+       4250,
+       " Keys, Lease,"
+      ],
+      [
+       4308,
+       " Moving Contract\",\"Pending\"],"
+      ],
+      [
+       4369,
+       "[\"Kitchen\",\"Dishes"
+      ],
+      [
+       4431,
+       ", Cutlery,"
+      ],
+      [
+       4481,
+       " Small Appliances\",\"Pending"
+      ],
+      [
+       4531,
+       "\"],[\"Bedroom\",\""
+      ],
+      [
+       4581,
+       "Bedding, Pillows"
+      ],
+      [
+       4641,
+       ", Clothes\",\"Pending\"],"
+      ],
+      [
+       4700,
+       "[\"Electronics\",\"Cables"
+      ],
+      [
+       4760,
+       ", Chargers, Router\",\""
+      ],
+      [
+       4820,
+       "Pending\"]]},{\"type"
+      ],
+      [
+       4879,
+       "\":\"checklist\",\"title\":\""
+      ],
+      [
+       4939,
+       "Phase 2: The"
+      ],
+      [
+       4997,
+       " Final Push (Week "
+      ],
+      [
+       5056,
+       "2-3)\",\""
+      ],
+      [
+       5116,
+       "tasks\":[{\"label\":\"Pack"
+      ],
+      [
+       5175,
+       " remaining items and seal boxes"
+      ],
+      [
+       5235,
+       "\",\"done\":false},{\""
+      ],
+      [
+       5294,
+       "label\":\"Defrost freezer"
+      ],
+      [
+       5354,
+       " and empty fridge\",\"done"
+      ],
+      [
+       5414,
+       "\":false},{\"label\":\""
+      ],
+      [
+       5473,
+       "Clean the old flat ("
+      ],
+      [
+       5533,
+       "or schedule professional clean)"
+      ],
+      [
+       5592,
+       "\",\"done\":false},{\""
+      ],
+      [
+       5652,
+       "label\":\"Confirm arrival time"
+      ],
+      [
+       5712,
+       " with movers\",\"done\":"
+      ],
+      [
+       5771,
+       "false},{\"label\":\"Prepare"
+      ],
+      [
+       5831,
+       " cash for tipping or small"
+      ],
+      [
+       5890,
+       " expenses\",\"done\":false"
+      ],
+      [
+       5950,
+       "}]},{\"type\":\"call"
+      ],
+      [
+       6009,
+       "out\",\"tone\":\"warning"
+      ],
+      [
+       6069,
+       "\",\"text\":\"Don'"
+      ],
+      [
+       6129,
+       "t leave your important documents"
+      ],
+      [
+       6188,
+       " (lease, ID,"
+      ],
+      [
+       6249,
+       " birth certificates) in a"
+      ],
+      [
+       6308,
+       " random moving box. Keep"
+      ],
+      [
+       6368,
+       " them in a secure bag"
+      ],
+      [
+       6429,
+       " with you personally.\"}]}"
+      ]
+     ]
+    }
+   ],
+   "runs": []
+  },
+  {
+   "question": "Compare three ways to back up a laptop.",
+   "calls": [
+    {
+     "kind": "chat",
+     "ms": 355,
+     "content": "There",
+     "toolCalls": []
+    },
+    {
+     "kind": "stream",
+     "chunks": [
+      [
+       575,
+       "{\"blocks\":[{\"type"
+      ],
+      [
+       627,
+       "\":\"card\",\"title"
+      ],
+      [
+       679,
+       "\":\"Backup Overview\",\""
+      ],
+      [
+       731,
+       "body\":\"Backing"
+      ],
+      [
+       782,
+       " up your laptop is"
+      ],
+      [
+       834,
+       " essential to protect against"
+      ],
+      [
+       884,
+       " hardware failure, theft"
+      ],
+      [
+       936,
+       ", or accidental deletion."
+      ],
+      [
+       1000,
+       " There are three primary methods"
+      ],
+      [
+       1069,
+       ": Local External"
+      ],
+      [
+       1129,
+       " Drives, Cloud Storage"
+      ],
+      [
+       1193,
+       ", and System Images"
+      ],
+      [
+       1244,
+       ".\"},{\"type\":\"table"
+      ],
+      [
+       1315,
+       "\",\"title\":\"Comparison"
+      ],
+      [
+       1365,
+       " of Backup Methods\",\"columns"
+      ],
+      [
+       1427,
+       "\":[\"Method\",\"Pros\",\""
+      ],
+      [
+       1488,
+       "Cons\",\"Best For\"],\""
+      ],
+      [
+       1548,
+       "rows\":[[\"External"
+      ],
+      [
+       1600,
+       " Hard Drive\",\"Fast recovery"
+      ],
+      [
+       1662,
+       ", one-time cost"
+      ],
+      [
+       1723,
+       "\",\"Physical theft risk,"
+      ],
+      [
+       1784,
+       " hardware failure\",\"Occasional"
+      ],
+      [
+       1845,
+       " manual backups\"],[\"Cloud"
+      ],
+      [
+       1906,
+       " Storage\",\"Automatic,"
+      ],
+      [
+       1968,
+       " accessible anywhere\",\"Monthly"
+      ],
+      [
+       2019,
+       " subscription, internet dependent"
+      ],
+      [
+       2071,
+       "\",\"Photos, documents"
+      ],
+      [
+       2122,
+       ", and small files"
+      ],
+      [
+       2172,
+       "\"],[\"System Image"
+      ],
+      [
+       2224,
+       "\",\"Full OS recovery"
+      ],
+      [
+       2274,
+       ", exact clone\",\""
+      ],
+      [
+       2324,
+       "Slowest, requires"
+      ],
+      [
+       2375,
+       " large storage\",\"Complete"
+      ],
+      [
+       2425,
+       " disaster recovery\"]]},"
+      ],
+      [
+       2476,
+       "{\"type\":\"stat\",\""
+      ],
+      [
+       2538,
+       "label\":\"Recovery Speed"
+      ],
+      [
+       2589,
+       "\",\"value\":\"High"
+      ],
+      [
+       2640,
+       "\",\"note\":\"Local"
+      ],
+      [
+       2690,
+       " drives are significantly faster"
+      ],
+      [
+       2740,
+       " than downloading from the cloud"
+      ],
+      [
+       2800,
+       ".\"},{\"type\":\""
+      ],
+      [
+       2850,
+       "callout\",\"tone"
+      ],
+      [
+       2900,
+       "\":\"tip\",\"text"
+      ],
+      [
+       2950,
+       "\":\"Follow the 3"
+      ],
+      [
+       3011,
+       "-2-1"
+      ],
+      [
+       3064,
+       " rule: Keep 3"
+      ],
+      [
+       3124,
+       " copies of your data,"
+      ],
+      [
+       3185,
+       " on 2 different media"
+      ],
+      [
+       3246,
+       " types, with 1"
+      ],
+      [
+       3308,
+       " copy off-site ("
+      ],
+      [
+       3369,
+       "Cloud).\"},{\"type\":\""
+      ],
+      [
+       3430,
+       "checklist\",\"title\":\"Backup"
+      ],
+      [
+       3491,
+       " Readiness Checklist\",\"tasks\":[{\""
+      ],
+      [
+       3552,
+       "label\":\"Verify external drive"
+      ],
+      [
+       3614,
+       " is plugged in\",\"done"
+      ],
+      [
+       3675,
+       "\":true},{\"label\":\""
+      ],
+      [
+       3737,
+       "Check if cloud sync is"
+      ],
+      [
+       3798,
+       " active\",\"done\":"
+      ],
+      [
+       3848,
+       "false},{\"label\":\"Confirm"
+      ],
+      [
+       3910,
+       " backup completed successfully\",\"done"
+      ],
+      [
+       3972,
+       "\":false},{\"label\":\""
+      ],
+      [
+       4033,
+       "Test a file restoration"
+      ],
+      [
+       4083,
+       "\",\"done\":false}]"
+      ],
+      [
+       4143,
+       "}]}"
+      ]
+     ]
+    }
+   ],
+   "runs": []
+  },
+  {
+   "question": "How much should I budget per month for a cat? Show the main costs.",
+   "calls": [
+    {
+     "kind": "chat",
+     "ms": 109,
+     "content": "Budget",
+     "toolCalls": []
+    },
+    {
+     "kind": "stream",
+     "chunks": [
+      [
+       138,
+       "{\"blocks\":[{\"type\":\""
+      ],
+      [
+       198,
+       "card\",\"title\":\"Monthly"
+      ],
+      [
+       258,
+       " Cat Budget Overview\",\"body"
+      ],
+      [
+       318,
+       "\":\"Budgeting for a"
+      ],
+      [
+       378,
+       " cat involves both predictable monthly"
+      ],
+      [
+       437,
+       " expenses and occasional variable costs"
+      ],
+      [
+       497,
+       ". On average, a"
+      ],
+      [
+       557,
+       " healthy adult cat costs between"
+      ],
+      [
+       617,
+       " $50 and $"
+      ],
+      [
+       676,
+       "100 per month"
+      ],
+      [
+       736,
+       ", though high-quality"
+      ],
+      [
+       796,
+       " food and specialized medical needs"
+      ],
+      [
+       855,
+       " can increase this figure.\""
+      ],
+      [
+       915,
+       "},{\"type\":\"stat\",\""
+      ],
+      [
+       975,
+       "label\":\"Average Monthly Cost"
+      ],
+      [
+       1034,
+       "\",\"value\":\"$7"
+      ],
+      [
+       1093,
+       "5\",\"note\":\"Estimated"
+      ],
+      [
+       1153,
+       " range: $50"
+      ],
+      [
+       1212,
+       " - $125"
+      ],
+      [
+       1272,
+       "\"},{\"type\":\"table\",\""
+      ],
+      [
+       1332,
+       "title\":\"Recurring Monthly Expenses"
+      ],
+      [
+       1391,
+       "\",\"columns\":[\"Category\",\""
+      ],
+      [
+       1451,
+       "Estimated Cost\",\"Frequency\"],\""
+      ],
+      [
+       1511,
+       "rows\":[[\"High-"
+      ],
+      [
+       1570,
+       "Quality Food\",\"$3"
+      ],
+      [
+       1630,
+       "0 - $50"
+      ],
+      [
+       1690,
+       "\",\"Monthly\"],[\"L"
+      ],
+      [
+       1750,
+       "itter\",\"$15"
+      ],
+      [
+       1810,
+       " - $25\",\""
+      ],
+      [
+       1870,
+       "Monthly\"],[\"Treats"
+      ],
+      [
+       1930,
+       " & Toys\",\"$5"
+      ],
+      [
+       1989,
+       " - $15\",\""
+      ],
+      [
+       2049,
+       "Monthly\"],[\"Pet Insurance"
+      ],
+      [
+       2109,
+       "\",\"$20 -"
+      ],
+      [
+       2169,
+       " $40\",\"Monthly"
+      ],
+      [
+       2229,
+       "\"]]},{\"type\":\""
+      ],
+      [
+       2289,
+       "list\",\"title\":\"Occ"
+      ],
+      [
+       2349,
+       "asional & Annual Costs\",\""
+      ],
+      [
+       2410,
+       "items\":[\"Annual Veterinary Exams"
+      ],
+      [
+       2470,
+       " & Vaccinations\",\"F"
+      ],
+      [
+       2530,
+       "lea, Tick, and"
+      ],
+      [
+       2590,
+       " Heartworm Prevention\",\"Dental"
+      ],
+      [
+       2651,
+       " Cleanings\",\"Emergency Medical"
+      ],
+      [
+       2711,
+       " Fund/Savings\"]},{\"type"
+      ],
+      [
+       2770,
+       "\":\"callout\",\"tone"
+      ],
+      [
+       2830,
+       "\":\"tip\",\"text\":\""
+      ],
+      [
+       2890,
+       "Always set aside a small"
+      ],
+      [
+       2951,
+       " 'emergency fund'"
+      ],
+      [
+       3001,
+       " each month to cover unexpected"
+      ],
+      [
+       3061,
+       " vet visits or sudden illnesses"
+      ],
+      [
+       3120,
+       ".\"},{\"type\":\"checklist"
+      ],
+      [
+       3180,
+       "\",\"title\":\"New Cat"
+      ],
+      [
+       3241,
+       " Owner Checklist\",\"tasks\":[{\""
+      ],
+      [
+       3301,
+       "label\":\"Purchase litter box"
+      ],
+      [
+       3361,
+       " and scoop\",\"done\":"
+      ],
+      [
+       3421,
+       "true},{\"label\":\"Stock"
+      ],
+      [
+       3481,
+       " up on food and litter"
+      ],
+      [
+       3541,
+       "\",\"done\":false},{\""
+      ],
+      [
+       3600,
+       "label\":\"Schedule first wellness"
+      ],
+      [
+       3660,
+       " exam\",\"done\":false"
+      ],
+      [
+       3721,
+       "},{\"label\":\"Set up"
+      ],
+      [
+       3781,
+       " pet insurance policy\",\"done"
+      ],
+      [
+       3842,
+       "\":false}]}]}"
+      ]
+     ]
+    }
+   ],
+   "runs": []
+  },
+  {
+   "question": "What's in notes.txt? Turn it into a checklist.",
+   "calls": [
+    {
+     "kind": "chat",
+     "ms": 270,
+     "content": "",
+     "toolCalls": [
+      {
+       "name": "list_files",
+       "arguments": {
+        "path": "."
+       }
+      }
+     ]
+    },
+    {
+     "kind": "chat",
+     "ms": 389,
+     "content": "",
+     "toolCalls": [
+      {
+       "name": "read_file",
+       "arguments": {
+        "path": "notes.txt"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "chat",
+     "ms": 325,
+     "content": "The",
+     "toolCalls": []
+    },
+    {
+     "kind": "stream",
+     "chunks": [
+      [
+       277,
+       "{\"blocks\":[{\"type\":\""
+      ],
+      [
+       335,
+       "checklist\",\"title\":\"Notes"
+      ],
+      [
+       394,
+       " Checklist\",\"tasks\":[{\"label"
+      ],
+      [
+       455,
+       "\":\"Buy milk\",\"done"
+      ],
+      [
+       512,
+       "\":false},{\"label\":\""
+      ],
+      [
+       573,
+       "Call Anna about the flat"
+      ],
+      [
+       634,
+       " on Friday\",\"done\":"
+      ],
+      [
+       693,
+       "false},{\"label\":\"Book"
+      ],
+      [
+       753,
+       " the van for the"
+      ],
+      [
+       805,
+       " 2nd\",\"done"
+      ],
+      [
+       867,
+       "\":false},{\"label"
+      ],
+      [
+       918,
+       "\":\"Cancel the gym"
+      ],
+      [
+       968,
+       " membership before the move\",\""
+      ],
+      [
+       1029,
+       "done\":false}]"
+      ],
+      [
+       1080,
+       "}]}"
+      ]
+     ]
+    }
+   ],
+   "runs": [
+    {
+     "name": "list_files",
+     "arguments": {
+      "path": "."
+     },
+     "label": "Listed .",
+     "result": "notes.txt\ntrips/",
+     "ms": 1
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "notes.txt"
+     },
+     "label": "Read notes.txt",
+     "result": "Buy milk.\nCall Anna about the flat on Friday.\nBook the van for the 2nd.\nCancel the gym membership before the move.\n",
+     "ms": 2
+    }
+   ]
+  },
+  {
+   "question": "Summarise my Rome trip notes as a card.",
+   "calls": [
+    {
+     "kind": "chat",
+     "ms": 255,
+     "content": "",
+     "toolCalls": [
+      {
+       "name": "list_files",
+       "arguments": {
+        "path": ""
+       }
+      }
+     ]
+    },
+    {
+     "kind": "chat",
+     "ms": 432,
+     "content": "",
+     "toolCalls": [
+      {
+       "name": "list_files",
+       "arguments": {
+        "path": "trips/"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "chat",
+     "ms": 531,
+     "content": "",
+     "toolCalls": [
+      {
+       "name": "read_file",
+       "arguments": {
+        "path": "trips/rome.md"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "chat",
+     "ms": 203,
+     "content": "###",
+     "toolCalls": []
+    },
+    {
+     "kind": "stream",
+     "chunks": [
+      [
+       229,
+       "{\n  \""
+      ],
+      [
+       282,
+       "blocks\": [\n"
+      ],
+      [
+       332,
+       "    {\n      \""
+      ],
+      [
+       393,
+       "type\": \"card\","
+      ],
+      [
+       453,
+       "\n      \"title\":"
+      ],
+      [
+       518,
+       " \"Rome Trip Summary"
+      ],
+      [
+       568,
+       " - May\",\n"
+      ],
+      [
+       623,
+       "      \"body\": \""
+      ],
+      [
+       696,
+       "Accommodation"
+      ],
+      [
+       753,
+       ": Traste"
+      ],
+      [
+       803,
+       "vere\\n\\n"
+      ],
+      [
+       861,
+       "Key Activities"
+      ],
+      [
+       920,
+       ":\\n- Colosseum"
+      ],
+      [
+       974,
+       " visit scheduled for the "
+      ],
+      [
+       1042,
+       "12th at 0"
+      ],
+      [
+       1100,
+       "9:30\\n"
+      ],
+      [
+       1158,
+       "- Dinner planned near Campo"
+      ],
+      [
+       1223,
+       " de Fiori\\n-"
+      ],
+      [
+       1283,
+       " Potential day trip to Ostia"
+      ],
+      [
+       1342,
+       " Antica (weather permitting"
+      ],
+      [
+       1400,
+       ")\"\n    }\n  "
+      ],
+      [
+       1457,
+       "]\n}"
+      ]
+     ]
+    }
+   ],
+   "runs": [
+    {
+     "name": "list_files",
+     "arguments": {
+      "path": ""
+     },
+     "label": "Listed the folder",
+     "result": "notes.txt\ntrips/",
+     "ms": 1
+    },
+    {
+     "name": "list_files",
+     "arguments": {
+      "path": "trips/"
+     },
+     "label": "Listed trips/",
+     "result": "lisbon.md\nrome.md",
+     "ms": 1
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "trips/rome.md"
+     },
+     "label": "Read trips/rome.md",
+     "result": "# Rome, May\nStay in Trastevere. Colosseum tickets booked for the 12th, 9:30.\nDinner at a place near Campo de Fiori.\nDay trip to Ostia Antica if the weather is good.\n",
+     "ms": 1
+    }
+   ]
+  },
+  {
+   "question": "Open https://coherentjs.dev and tell me what Coherent.js is.",
+   "calls": [
+    {
+     "kind": "chat",
+     "ms": 353,
+     "content": "",
+     "toolCalls": [
+      {
+       "name": "fetch_page",
+       "arguments": {
+        "url": "https://coherentjs.dev"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "chat",
+     "ms": 542,
+     "content": "Based",
+     "toolCalls": []
+    },
+    {
+     "kind": "stream",
+     "chunks": [
+      [
+       1428,
+       "{\"blocks\":[{\"type\":\""
+      ],
+      [
+       1487,
+       "card\",\"title\":\"What"
+      ],
+      [
+       1547,
+       " is Coherent.js?\",\"body\":\"Co"
+      ],
+      [
+       1616,
+       "herent.js is a modern, object"
+      ],
+      [
+       1690,
+       "-based UI framework designed to build server"
+      ],
+      [
+       1762,
+       "-side applications using plain JavaScript objects and functions. It"
+      ],
+      [
+       1839,
+       " focuses on high performance and web"
+      ],
+      [
+       1912,
+       " standards, utilizing"
+      ],
+      [
+       1986,
+       " an 'Islands Architecture"
+      ],
+      [
+       2047,
+       "' to minimize client-"
+      ],
+      [
+       2112,
+       "side JavaScript usage.\"},{\""
+      ],
+      [
+       2176,
+       "type\":\"list"
+      ],
+      [
+       2237,
+       "\",\"title\":\"Core Features\",\""
+      ],
+      [
+       2308,
+       "items\":[\""
+      ],
+      [
+       2359,
+       "\\\"Plain Objects,"
+      ],
+      [
+       2415,
+       " No Build Step\\\": Views"
+      ],
+      [
+       2473,
+       " are defined as JavaScript objects"
+      ],
+      [
+       2524,
+       " and functions without the need for"
+      ],
+      [
+       2574,
+       " JSX or a compiler."
+      ],
+      [
+       2631,
+       "\",\"\\\"Islands Architecture"
+      ],
+      [
+       2681,
+       "\\\": Ships zero JavaScript by default"
+      ],
+      [
+       2733,
+       ", only hydrating interactive"
+      ],
+      [
+       2783,
+       " components ("
+      ],
+      [
+       2837,
+       "islands) as needed.\",\""
+      ],
+      [
+       2912,
+       "\\\"Routes as Data\\\": Routes"
+      ],
+      [
+       2964,
+       " are defined as structured"
+      ],
+      [
+       3029,
+       " data (path, load,"
+      ],
+      [
+       3094,
+       " view, action), making"
+      ],
+      [
+       3146,
+       " them easily readable"
+      ],
+      [
+       3202,
+       " by tools and AI agents.\",\""
+      ],
+      [
+       3254,
+       "\\\"Web Standards\\\": Built"
+      ],
+      [
+       3304,
+       " on web standards, compatible"
+      ],
+      [
+       3355,
+       " with Node, Bun, and"
+      ],
+      [
+       3410,
+       " Workers, and supports streaming and server"
+      ],
+      [
+       3477,
+       "-sent events.\"]},"
+      ],
+      [
+       3528,
+       "{\"type\":\"call"
+      ],
+      [
+       3583,
+       "out\",\"tone\":\"info\",\""
+      ],
+      [
+       3633,
+       "text\":\"The framework is designed"
+      ],
+      [
+       3684,
+       " to be highly efficient by"
+      ],
+      [
+       3734,
+       " only hydrating the"
+      ],
+      [
+       3790,
+       " interactive parts of a page, leaving"
+      ],
+      [
+       3841,
+       " the rest of the page static"
+      ],
+      [
+       3891,
+       " and zero-JS.\"}]}"
+      ]
+     ]
+    }
+   ],
+   "runs": [
+    {
+     "name": "fetch_page",
+     "arguments": {
+      "url": "https://coherentjs.dev"
+     },
+     "label": "Opened coherentjs.dev",
+     "result": "Coherent.js - Modern Object-Based UI Framework\n\nHome Docs Starter App Examples Playground Changelog\n🌙\n☰\nCoherent.js\nA server framework in plain objects and functions: routes, forms, sessions and streaming, with pages that work without JavaScript.\nGet Started Live Demo Documentation Examples\nconst app = createApp ({\nroutes: [{\npath: '/todos' ,\nload : () => ({ todos: db.todos. all () }),\nview : ({ data }) => ({\nul: { children: data.todos. map (( t ) => ({ li: { text: t.title } })) }\n}),\ninput: { type: 'object' , properties: { title: { type: 'string' , minLength: 1 } }, required: [ 'title' ] },\naction : async ({ input }) => { await db.todos. add (input); return redirect ( '/todos' ); }\n}]\n});\nInstall\npnpm npm yarn\npnpm add @coherent.js/core @coherent.js/app Copy\nWhy Coherent.js?\n🧩 Plain Objects, No Build Step\nViews are JavaScript objects and functions. No JSX, no compiler, escaped by default.\n🏝️ Islands Architecture\nShip zero JavaScript by default. Only hydrate the interactive parts of your page.\n🧭 Routes as Data\nA route is { path, load, view, input, action }. Forms are validated by JSON Schema, and the app publishes a manifest that tools and AI agents can read.\n⚡ Web Standards\napp.fetch(Request) runs on Node, Bun and Workers. Streaming with ctx.defer(), live updates over server-sent events.\n🏝️ Live Island Demo\nThis counter is an \"Island\". Only this component is hydrated, while the rest of the page remains static and zero-JS.\nCount: 0\n− + Reset\nOnly this Island is interactive. Check DevTools console for hydration logs.\nQuick Links\nGetting Started\nAPI Reference\nApp Guide\nChangelog\nResources\nDocumentation\nExamples\nStarter App\nChangelog\nCommunity\nGitHub\nnpm\nTools\nPlayground\nPerformance\nCoverage\n© 2026 Coherent.js\n↑ Back to top",
+     "ms": 133
+    }
+   ]
+  }
+ ]
+}

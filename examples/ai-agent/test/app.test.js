@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createAppClient } from '@coherent.js/app/testing';
 import { mockModel } from '@coherent.js/ai';
 import { createAgentApp } from '../app.js';
+import { replayRecording } from '../recording.js';
 
 const answer = (...blocks) => JSON.stringify({ blocks });
 
@@ -291,5 +292,95 @@ describe('the agent app', () => {
 
     expect(last).toContain('<summary>Read nope.txt: failed</summary>');
     expect(last).toContain('Error: No such file or folder: nope.txt');
+  });
+});
+
+describe('the agent app as a recorded demo', () => {
+  const recording = {
+    model: 'gemma4:26b',
+    tools: {},
+    sessions: [
+      {
+        question: 'Plan my move',
+        calls: [
+          {
+            kind: 'stream',
+            chunks: [
+              [0, answer({ type: 'stat', label: 'Days left', value: '21' })],
+            ],
+          },
+        ],
+        runs: [],
+      },
+    ],
+  };
+
+  function demo() {
+    const replay = replayRecording(recording, {
+      fallback: answer({
+        type: 'callout',
+        tone: 'info',
+        text: 'Only recorded questions have answers.',
+      }),
+      speed: 1000,
+    });
+    const app = createAgentApp({
+      base: '/demo/agent',
+      notice: ['A recording of ', { strong: 'gemma4:26b' }],
+      suggestions: replay.questions,
+      fixedSettings: true,
+      settings: { model: 'gemma4:26b' },
+      tools: replay.tools,
+      createModel: replay.createModel,
+    });
+    return createAppClient(app);
+  }
+
+  it('lives under its base path, with the notice and the questions to ask', async () => {
+    const browser = demo();
+    const page = await browser.get('/demo/agent/');
+    expect(page.status).toBe(200);
+    expect(page.text).toContain('A recording of <strong>gemma4:26b</strong>');
+    expect(page.text).toContain("from '/demo/agent/coherent-partial.js'");
+    expect(page.text).toContain('href="/demo/agent/settings"');
+    expect(page.text).toContain(
+      '<button name="message" value="Plan my move">Plan my move</button>'
+    );
+    expect((await browser.get('/')).status).toBe(404);
+  });
+
+  it('answers a suggested question from the recording, and others with the fallback', async () => {
+    const browser = demo();
+    const sent = await browser.post(
+      '/demo/agent/',
+      { message: 'Plan my move' },
+      { partial: true }
+    );
+    expect(sent.text).toContain('data-coherent-events="/demo/agent/turns/1"');
+    const first = await readEvents(browser, '/demo/agent/turns/1');
+    expect(first.events.at(-1).data).toContain('Days left');
+
+    await browser.post('/demo/agent/', { message: 'Hi' }, { partial: true });
+    const second = await readEvents(browser, '/demo/agent/turns/2');
+    expect(second.events.at(-1).data).toContain(
+      'Only recorded questions have answers.'
+    );
+
+    await browser.post('/demo/agent/reset', {});
+    expect((await browser.get('/demo/agent/')).text).not.toContain('Days left');
+  });
+
+  it('shows the settings without a form to change them', async () => {
+    const browser = demo();
+    const page = await browser.get('/demo/agent/settings');
+    expect(page.text).toContain('These settings can&#39;t be changed here.');
+    expect(page.text).toContain('<dt>Model</dt><dd>gemma4:26b</dd>');
+    expect(page.text).not.toContain('<form');
+    const sent = await browser.post('/demo/agent/settings', {
+      url: 'http://example.com',
+      model: 'other',
+      mode: 'catalog',
+    });
+    expect(sent.status).toBe(405);
   });
 });

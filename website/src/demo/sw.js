@@ -8,8 +8,11 @@
  *
  * Two things a server gets for free are done by hand: a service worker cannot
  * set cookies or read them, so this file keeps the session cookie itself, and
- * same-origin fetch() requests reach it without an Origin header, which the
- * app's CSRF check needs, so it adds the page's origin to those.
+ * app-request.js adds the Origin header that same-origin fetch() requests
+ * reach it without.
+ *
+ * /demo/agent/ is the agent demo, which has a worker of its own
+ * (website/src/agent-demo/sw.js): this one leaves it alone.
  */
 
 import { createTodoApp } from '../../../packages/app/demo/app.js';
@@ -18,8 +21,10 @@ import {
   createBrowserDb,
   createSessionStore,
 } from './browser-db.js';
+import { toAppRequest } from './app-request.js';
 
 const BASE = '/demo';
+const AGENT_DEMO = `${BASE}/agent`;
 const PASS_THROUGH = new Set([
   `${BASE}/coherent-partial.js`,
   `${BASE}/index.html`,
@@ -56,18 +61,6 @@ function cookieJar(state, save) {
   };
 }
 
-/** A Request whose headers can carry Cookie and Origin, which `new Request()` drops. */
-class DemoRequest extends Request {
-  #headers;
-  constructor(url, init, headers) {
-    super(url, init);
-    this.#headers = headers;
-  }
-  get headers() {
-    return this.#headers;
-  }
-}
-
 let appPromise;
 function getApp() {
   appPromise ??= openState().then(({ state, save }) => {
@@ -91,26 +84,7 @@ function getApp() {
 
 async function answer(request) {
   const { app, jar } = await getApp();
-  const headers = new Headers(request.headers);
-  const cookie = jar.header();
-  if (cookie) headers.set('cookie', cookie);
-  // Only this site's own pages are controlled by this worker, so a request
-  // without Origin that is not a navigation comes from one of them. A form
-  // posted from another site is a navigation and carries its own Origin.
-  if (!headers.has('origin') && request.mode !== 'navigate') {
-    headers.set('origin', self.location.origin);
-  }
-  const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
-  const demoRequest = new DemoRequest(
-    request.url,
-    {
-      method: request.method,
-      body: hasBody ? await request.arrayBuffer() : undefined,
-      signal: request.signal,
-    },
-    headers
-  );
-  return app.fetch(demoRequest);
+  return app.fetch(await toAppRequest(request, { cookie: jar.header() }));
 }
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -122,5 +96,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname !== BASE && !url.pathname.startsWith(`${BASE}/`)) return;
   if (PASS_THROUGH.has(url.pathname)) return;
+  if (url.pathname === AGENT_DEMO || url.pathname.startsWith(`${AGENT_DEMO}/`))
+    return;
   event.respondWith(answer(event.request));
 });
