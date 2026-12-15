@@ -16,6 +16,7 @@ import {
   validateComponent,
   dangerouslySetInnerContent,
   isTrustedContent,
+  untrusted,
   createErrorBoundary,
   memo,
   VERSION,
@@ -28,6 +29,7 @@ import type {
   RenderCache,
   CoherentComponent,
   TrustedContent,
+  UntrustedTree,
 } from '@coherent.js/core';
 
 // ============================================================================
@@ -95,6 +97,9 @@ const unknownValue: unknown = trusted;
 if (isTrustedContent(unknownValue)) {
   expectTypeOf(unknownValue).toMatchTypeOf<TrustedContent>();
 }
+const answer: unknown = JSON.parse('{"p":"x"}');
+expectTypeOf(untrusted(answer)).toMatchTypeOf<UntrustedTree>();
+render({ main: { children: [{ h1: 'Answer' }, untrusted(answer)] } });
 expectTypeOf(createErrorBoundary()).toMatchTypeOf<CoherentComponent>();
 expectTypeOf(VERSION).toBeString();
 

@@ -250,6 +250,20 @@ export interface TrustedContent {
  */
 export function isTrustedContent(value: unknown): value is TrustedContent;
 
+/**
+ * Render a subtree that is data (a model's answer, user input, JSON) with
+ * the rules of `render(tree, { untrusted: true })` inside a trusted tree.
+ * Place the marker where a child node goes.
+ */
+export function untrusted(tree: unknown): UntrustedTree;
+
+/** A subtree wrapped with untrusted() (frozen, symbol-branded) */
+export interface UntrustedTree {
+  readonly tree: unknown;
+  readonly [untrustedTreeBrand]: true;
+}
+declare const untrustedTreeBrand: unique symbol;
+
 // ============================================================================
 // Utility Types and Constants
 // ============================================================================

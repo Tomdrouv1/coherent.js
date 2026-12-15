@@ -140,3 +140,14 @@ describe('dangerouslySetInnerContent', () => {
     expect(html).not.toContain('html=');
   });
 });
+
+describe('trusted content in a scoped render', () => {
+  it('is emitted, not dropped', () => {
+    expect(
+      render(
+        { div: { children: [dangerouslySetInnerContent('<b>x</b>')] } },
+        { scoped: true }
+      )
+    ).toMatch(/^<div coh-\w+=""><b>x<\/b><\/div>$/);
+  });
+});

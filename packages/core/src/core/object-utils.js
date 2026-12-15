@@ -3,7 +3,7 @@
  * Handles object validation, manipulation, and analysis
  */
 
-import { isTrustedContent } from './html-utils.js';
+import { isTrustedContent, isUntrustedTree } from './html-utils.js';
 
 /**
  * Deep clone an object with optimizations for common patterns
@@ -283,6 +283,10 @@ export function validateComponent(component, path = 'root') {
     return true;
   }
 
+  if (isUntrustedTree(component)) {
+    return validateComponent(component.tree, path);
+  }
+
   // Handle arrays
   if (Array.isArray(component)) {
     component.forEach((child, index) => {
@@ -355,6 +359,10 @@ export function validateComponentGraceful(component, path = 'root') {
   // names, and the boolean throws — so a valid public API failed validation.
   if (isTrustedContent(component)) {
     return { valid: true };
+  }
+
+  if (isUntrustedTree(component)) {
+    return validateComponentGraceful(component.tree, path);
   }
 
   // Handle arrays

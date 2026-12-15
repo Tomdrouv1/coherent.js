@@ -141,6 +141,11 @@ function flatten(node, out) {
     out.push({ type: 'opaque', html: node.__html });
     return;
   }
+  // A subtree wrapped with core's untrusted(): rendered as its tree.
+  if (node[Symbol.for('coherent.js.untrustedTree')] === true) {
+    flatten(node.tree, out);
+    return;
+  }
   // A lazy() value: core renders what evaluate() returns.
   if (node.__isLazy === true && typeof node.evaluate === 'function') {
     const called = callFunctionComponent(() => node.evaluate());

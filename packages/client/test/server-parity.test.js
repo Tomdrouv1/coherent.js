@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render } from '@coherent.js/core';
+import { render, untrusted } from '@coherent.js/core';
 import { hydrate } from '../src/hydrate.js';
 import { eventDelegation } from '../src/events/index.js';
 import { detectMismatch } from '../src/hydration/index.js';
@@ -186,6 +186,12 @@ describe('mismatch detection reads trees the way render() writes them', () => {
 });
 
 describe('getRenderedChildren() lists what render() renders', () => {
+  it("lists an untrusted() subtree's own nodes", () => {
+    expect(
+      getRenderedChildren('div', { children: [untrusted({ p: 'x' }), 'y'] })
+    ).toEqual(getRenderedChildren('div', { children: [{ p: 'x' }, 'y'] }));
+  });
+
   it('lists no text for text: null or undefined', () => {
     expect(getRenderedChildren('span', { text: null })).toEqual([]);
     expect(getRenderedChildren('span', { text: undefined })).toEqual([]);
