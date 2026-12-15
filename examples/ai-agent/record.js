@@ -13,7 +13,7 @@
 
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { cpus, tmpdir, totalmem } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { generate, ollama } from '@coherent.js/ai';
 import { catalog } from './catalog.js';
 import { modelOptions, thinkOption } from './model-options.js';
@@ -106,6 +106,7 @@ try {
     ),
     sessions,
   };
+  await mkdir(dirname(output), { recursive: true });
   await writeFile(output, `${JSON.stringify(recording, null, 1)}\n`);
   console.error(`Wrote ${output}`);
 } finally {
