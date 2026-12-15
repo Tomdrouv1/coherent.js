@@ -4,7 +4,7 @@
  * before any code is written for it.
  */
 
-import { validateAgainstSchema } from '@coherent.js/api/validation';
+import { validate } from '@coherent.js/core/validate';
 import { manifestSchema } from './manifest-schema.js';
 
 export { manifestSchema };
@@ -21,7 +21,7 @@ export { manifestSchema };
  *   `path` locates the problem, as in `routes[2].params`.
  */
 export function validateManifest(manifest) {
-  const result = validateAgainstSchema(manifestSchema, manifest);
+  const result = validate(manifestSchema, manifest);
   const errors = result.errors.map(({ field, message }) => ({
     path: field || '(root)',
     message,

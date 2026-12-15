@@ -17,7 +17,6 @@
     "@coherent.js/core": "workspace:^"
   },
   "devDependencies": {
-    "@coherent.js/api": "workspace:*",
     "@coherent.js/core": "workspace:*"
   },
   "license": "MIT",

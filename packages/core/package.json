@@ -11,6 +11,10 @@
       "types": "./types/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./validate": {
+      "types": "./types/validate.d.ts",
+      "default": "./dist/validate.js"
+    },
     "./schema.json": "./schema/coherent-node.schema.json"
   },
   "scripts": {

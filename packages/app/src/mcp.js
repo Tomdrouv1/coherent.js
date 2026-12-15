@@ -26,7 +26,7 @@
 import { createRequire } from 'node:module';
 import { createInterface } from 'node:readline';
 import { render } from '@coherent.js/core';
-import { validateAgainstSchema } from '@coherent.js/api/validation';
+import { validate } from '@coherent.js/core/validate';
 import { validateManifest, manifestSchema } from './manifest.js';
 
 /** Protocol revisions with per-request metadata. */
@@ -67,7 +67,7 @@ function nodeSchema() {
 
 /** Errors of `tree` against the node schema, with checkTree's paths. */
 function schemaErrors(tree) {
-  const { errors } = validateAgainstSchema(nodeSchema(), tree);
+  const { errors } = validate(nodeSchema(), tree);
   return errors.map(({ field, message }) => ({
     path: !field
       ? '(tree)'
@@ -294,7 +294,7 @@ export function createMcpServer(app, options = {}) {
           throw new RpcError(INVALID_PARAMS, `Unknown tool: ${params?.name}`);
         }
         const args = params.arguments ?? {};
-        const check = validateAgainstSchema(tool.inputSchema, args);
+        const check = validate(tool.inputSchema, args);
         if (!check.valid) {
           return text(
             `Invalid arguments: ${check.errors

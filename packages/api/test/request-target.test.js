@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { parse as legacyParse } from 'node:url';
 import { SimpleRouter } from '../src/router.js';
 import { parseRequestTarget } from '../src/request-target.js';
+import { SOURCE_HOOKS_IMPORT } from '../../../scripts/test/coherent-sources.mjs';
 
 describe('parseRequestTarget', () => {
   it.each([
@@ -200,7 +201,13 @@ describe('deprecation', () => {
     `;
     const out = execFileSync(
       process.execPath,
-      ['--throw-deprecation', '--input-type=module', '-e', script],
+      [
+        SOURCE_HOOKS_IMPORT,
+        '--throw-deprecation',
+        '--input-type=module',
+        '-e',
+        script,
+      ],
       { encoding: 'utf8' }
     );
     expect(JSON.parse(out)).toEqual({ q: '1' });

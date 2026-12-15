@@ -312,9 +312,6 @@ importers:
 
   packages/ai:
     devDependencies:
-      '@coherent.js/api':
-        specifier: workspace:*
-        version: link:../api
       '@coherent.js/core':
         specifier: workspace:*
         version: link:../core
@@ -335,9 +332,6 @@ importers:
         specifier: workspace:^
         version: link:../core
     devDependencies:
-      '@coherent.js/api':
-        specifier: workspace:*
-        version: link:../api
       '@coherent.js/client':
         specifier: workspace:*
         version: link:../client

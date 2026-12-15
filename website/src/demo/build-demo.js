@@ -31,6 +31,10 @@ export async function buildDemo(outDir) {
     outfile: path.join(outDir, 'demo-sw.js'),
     alias: {
       '@coherent.js/app': path.join(repoRoot, 'packages/app/dist/index.js'),
+      '@coherent.js/core/validate': path.join(
+        repoRoot,
+        'packages/core/dist/validate.js'
+      ),
       '@coherent.js/core': path.join(repoRoot, 'packages/core/dist/index.js'),
     },
   });
@@ -44,6 +48,10 @@ export async function buildDemo(outDir) {
       '@coherent.js/core/schema.json': path.join(
         repoRoot,
         'packages/core/schema/coherent-node.schema.json'
+      ),
+      '@coherent.js/core/validate': path.join(
+        repoRoot,
+        'packages/core/dist/validate.js'
       ),
       '@coherent.js/core': path.join(repoRoot, 'packages/core/dist/index.js'),
     },
