@@ -33,7 +33,7 @@ export function openaiCompatible({
   fetch: fetchImpl = globalThis.fetch,
 }) {
   if (!model) throw new TypeError('openaiCompatible: `model` is required');
-  const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  const endpoint = `${trimTrailingSlashes(baseUrl)}/chat/completions`;
 
   async function* chunks({ messages, schema, tools, toolChoice, signal }) {
     const started = Date.now();
@@ -193,6 +193,12 @@ function toWire(messages) {
     }
     return message;
   });
+}
+
+function trimTrailingSlashes(url) {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end -= 1;
+  return url.slice(0, end);
 }
 
 function asText(value) {
