@@ -11,7 +11,8 @@
  *
  *   OPENAI_BASE_URL=http://localhost:8080/v1 OPENAI_MODEL=gemma node examples/ai-agent/server.js
  *
- * OPENAI_API_KEY is sent as a bearer token when set.
+ * OPENAI_API_KEY is sent as a bearer token when set. OPENAI_REASONING_EFFORT
+ * is sent as `reasoning_effort` (`none` turns gemma4's thinking off on Ollama).
  */
 
 import { readFile } from 'node:fs/promises';
@@ -41,7 +42,12 @@ const app = openaiUrl
           baseUrl: url,
           model,
           apiKey: process.env.OPENAI_API_KEY,
-          body: { temperature },
+          body: {
+            temperature,
+            ...(process.env.OPENAI_REASONING_EFFORT && {
+              reasoning_effort: process.env.OPENAI_REASONING_EFFORT,
+            }),
+          },
         }),
     })
   : createAgentApp({

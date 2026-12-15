@@ -17,7 +17,11 @@
  * hold the answer to it either way.
  *
  * The last chunk's counters are kept in `lastStats`, when the server sends
- * them (`stream_options.include_usage`, set unless `usage` is false).
+ * them (`stream_options.include_usage`, set unless `usage` is false), with
+ * `reasoningChars`: the length of the reasoning a thinking model streamed
+ * (`delta.reasoning` or `delta.reasoning_content`) and that the answer
+ * leaves out. Ollama's `/v1` lets gemma4 think by default, which doubled
+ * its output tokens; `body: { reasoning_effort: 'none' }` turned it off.
  *
  * @param {{ baseUrl?: string, model: string, apiKey?: string, headers?: Record<string, string>, body?: object, strict?: boolean, usage?: boolean, fetch?: typeof fetch }} settings
  * @returns {{ name: string, stream: (request: { messages: object[], schema?: object, tools?: object[], signal?: AbortSignal }) => AsyncGenerator<string>, chat: (request: { messages: object[], tools: object[], signal?: AbortSignal, stopAtText?: boolean }) => Promise<{ message: object, toolCalls: { id?: string, name: string, arguments: unknown }[] }>, lastStats: object | null }}
@@ -70,6 +74,7 @@ export function openaiCompatible({
       );
     }
     let finish;
+    let reasoningChars = 0;
     for await (const data of serverSentData(response.body)) {
       if (data === '[DONE]') break;
       const chunk = JSON.parse(data);
@@ -77,6 +82,11 @@ export function openaiCompatible({
         throw new Error(`Model server: ${chunk.error.message ?? data}`);
       const choice = chunk.choices?.[0];
       if (choice?.finish_reason) finish = choice.finish_reason;
+      reasoningChars += (
+        choice?.delta?.reasoning ??
+        choice?.delta?.reasoning_content ??
+        ''
+      ).length;
       if (choice?.delta?.refusal)
         throw new Error(`The model refused: ${choice.delta.refusal}`);
       adapter.lastStats = {
@@ -84,6 +94,7 @@ export function openaiCompatible({
         promptTokens: chunk.usage?.prompt_tokens,
         outputTokens: chunk.usage?.completion_tokens,
         totalMs: Date.now() - started,
+        reasoningChars,
       };
       if (choice?.delta) yield choice.delta;
     }

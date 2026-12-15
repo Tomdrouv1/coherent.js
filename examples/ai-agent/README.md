@@ -20,7 +20,9 @@ OLLAMA_MODEL=gemma4:26b OLLAMA_THINK=0 node examples/ai-agent/server.js
 Any server with an OpenAI-compatible Chat Completions API works too
 (llama.cpp's `llama-server`, vLLM, LM Studio, OpenAI): set `OPENAI_BASE_URL`
 and `OPENAI_MODEL`, and `OPENAI_API_KEY` if the server wants one. The model is
-then fixed and /settings only shows it. With a hosted API, the questions, and
+then fixed and /settings only shows it. `OPENAI_REASONING_EFFORT` is sent as
+`reasoning_effort`: on Ollama's `/v1`, gemma4 thinks by default, and `none`
+halved its output tokens (checked on Ollama 0.40.22). With a hosted API, the questions, and
 the files and pages the tools read, leave your machine.
 
 ```bash

@@ -43,7 +43,8 @@ describe('openaiCompatible', () => {
   it('streams the content of a chat completion asked for with the answer schema', async () => {
     const { fetch, requests } = recordingFetch([
       sseResponse([
-        delta({ role: 'assistant', content: '' }),
+        delta({ role: 'assistant', content: '', reasoning: 'Hmm.' }),
+        delta({ reasoning_content: 'OK' }),
         delta({ content: '{"blocks"' }),
         delta({ content: ':[]}' }),
         delta({}, 'stop'),
@@ -87,6 +88,7 @@ describe('openaiCompatible', () => {
       doneReason: 'stop',
       promptTokens: 40,
       outputTokens: 9,
+      reasoningChars: 6,
     });
   });
 

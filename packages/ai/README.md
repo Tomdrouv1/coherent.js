@@ -54,7 +54,10 @@ for await (const event of generate({
   `stream()` sends the schema as `response_format` (`json_schema`, `strict`
   off by default: OpenAI's strict mode wants every property in `required`)
   and the tools with `tool_choice: "none"`; `chat()` assembles the streamed
-  tool calls. `body` adds fields to every request, such as `temperature`.
+  tool calls. `body` adds fields to every request, such as `temperature` or
+  `reasoning_effort`; `lastStats.reasoningChars` shows how much a thinking
+  model wrote before answering. Checked against Ollama 0.40.22's `/v1` with
+  gemma4:26b: catalog answers, tool calls and repairs all worked.
 - `mockModel({ answers })`: a scripted model for tests; an answer can be
   `{ toolCalls: [{ name, arguments }] }`.
 
