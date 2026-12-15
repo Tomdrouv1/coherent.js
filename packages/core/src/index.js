@@ -7,7 +7,12 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { createTrustedContent } from './core/html-utils.js';
+import {
+  createTrustedContent,
+  createUntrustedTree,
+  isTrustedContent,
+  isUntrustedTree,
+} from './core/html-utils.js';
 
 // Unified HTML renderer
 import {
@@ -142,6 +147,14 @@ function applyScopeToElement(element, scopeId) {
     return element.map((item) => applyScopeToElement(item, scopeId));
   }
 
+  // Markers keep their brand only as the same object: copied as a plain
+  // object they lost it, so trusted content and untrusted() subtrees
+  // rendered as nothing.
+  if (isTrustedContent(element)) return element;
+  if (isUntrustedTree(element)) {
+    return createUntrustedTree(applyScopeToElement(element.tree, scopeId));
+  }
+
   if (typeof element === 'object') {
     const scoped = {};
 
@@ -187,6 +200,23 @@ export function dangerouslySetInnerContent(content) {
 }
 
 export { isTrustedContent } from './core/html-utils.js';
+
+/**
+ * Render a subtree that is data (a model's answer, user input, JSON) with
+ * the rules of `render(tree, { untrusted: true })`, inside an otherwise
+ * trusted tree: no raw `html`, no event handler or directive attributes,
+ * no functions, no script-like tags or forms, only http(s)/mailto/tel URLs.
+ * A violation throws, as in an untrusted render.
+ *
+ * @example
+ * render({ main: { children: [{ h1: 'Answer' }, untrusted(modelTree)] } });
+ *
+ * @param {*} tree - The untrusted subtree
+ * @returns {Readonly<{tree: *}>} A marker to place where a child node goes
+ */
+export function untrusted(tree) {
+  return createUntrustedTree(tree);
+}
 
 // Hydration attribute injection
 function injectHydrationAttributes(component, options) {
@@ -346,6 +376,10 @@ function renderScopedComponent(component) {
     if (Array.isArray(element)) {
       return element.map(processScopedElement);
     }
+
+    // An untrusted subtree's style text isn't scoped (untrusted renders
+    // refuse <style>); applyScopeToElement still marks its elements.
+    if (isTrustedContent(element) || isUntrustedTree(element)) return element;
 
     const result = {};
 

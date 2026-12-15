@@ -18,6 +18,7 @@ import {
 import {
   escapeHtml,
   isTrustedContent,
+  isUntrustedTree,
   isVoidElement,
   formatAttributes,
   assertUntrustedTag,
@@ -246,6 +247,17 @@ class HTMLRenderer extends BaseRenderer {
     }
     if (Array.isArray(component) && component.length === 0) {
       return '';
+    }
+
+    // An untrusted() subtree renders with the untrusted rules; nothing in it
+    // can turn them off again.
+    if (isUntrustedTree(component)) {
+      return this.renderComponent(
+        component.tree,
+        options.untrusted ? options : { ...options, untrusted: true },
+        depth + 1,
+        path
+      );
     }
 
     // Before cycle tracking: a marker is an inert leaf, so the same one
@@ -510,6 +522,15 @@ class HTMLRenderer extends BaseRenderer {
       );
     }
 
+    if (isUntrustedTree(element)) {
+      throw new RenderingError(
+        `<${tagName}> has an untrusted() subtree as its value: put it under "children"`,
+        undefined,
+        { path: formatRenderPath(path), renderer: 'html' },
+        [`Write { ${tagName}: { children: [untrusted(tree)] } }`]
+      );
+    }
+
     // Read as props, an array's indexes became attributes
     // (`<li 0="[object Object]">`) and its content was lost.
     if (Array.isArray(element)) {
@@ -577,6 +598,15 @@ class HTMLRenderer extends BaseRenderer {
     // functions returning functions overflowed the stack instead of
     // reporting maxDepth.
     this.validateDepth(depth);
+    if (isUntrustedTree(component)) {
+      yield* this.streamComponent(
+        component.tree,
+        options.untrusted ? options : { ...options, untrusted: true },
+        depth + 1,
+        path
+      );
+      return;
+    }
     if (options.untrusted) assertUntrustedNode(component);
 
     if (typeof component === 'function') {

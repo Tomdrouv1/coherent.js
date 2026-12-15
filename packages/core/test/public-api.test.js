@@ -18,6 +18,7 @@ const PUBLIC_API = [
   'render',
   'renderPartialStream',
   'renderToStream',
+  'untrusted',
   'validateComponent',
 ];
 

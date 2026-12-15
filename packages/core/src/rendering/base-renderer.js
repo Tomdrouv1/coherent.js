@@ -10,7 +10,7 @@ import {
   hasChildren,
   normalizeChildren,
 } from '../core/object-utils.js';
-import { isTrustedContent } from '../core/html-utils.js';
+import { isTrustedContent, isUntrustedTree } from '../core/html-utils.js';
 
 import { performanceMonitor } from '../performance/monitor.js';
 
@@ -179,6 +179,7 @@ export class BaseRenderer {
     // Trusted-content markers and lazy() values render anywhere else in a
     // tree, so they're accepted at the root (or in a root array) too.
     if (isTrustedContent(component)) return true;
+    if (isUntrustedTree(component)) return true;
     if (
       typeof component === 'object' &&
       component.__isLazy === true &&
@@ -431,6 +432,8 @@ function serialize(value, ancestors) {
     case 'object': {
       if (value === null) return 'z';
       if (isTrustedContent(value)) return `T${JSON.stringify(value.__html)}`;
+      // Its tree is non-enumerable: serialized as an object it would be {}
+      if (isUntrustedTree(value)) return `U${serialize(value.tree, ancestors)}`;
       if (ancestors.has(value)) throw UNCACHEABLE;
 
       const isArray = Array.isArray(value);

@@ -55,6 +55,20 @@ Text and attribute values are escaped as always, and the render **throws** on an
 - tags that run script, load another document or plugin, or rewrite URLs: `script`, `style`, `iframe`, `frame`, `frameset`, `object`, `embed`, `applet`, `base`, `link`, `meta`, `noscript`, `template`, and the SVG animation tags `animate`, `set`, `animateMotion`, `animateTransform`;
 - forms: the `form` tag, and the `form`, `formaction`, `formmethod`, `formenctype`, `formtarget` and `formnovalidate` attributes. A form the tree adds posts from the page's own origin, so it passes the cross-site check below: `<form action="/logout" method="post">` behind a "Show more" button would run one of your actions with the visitor's session. A control with `form="..."` joins a form already on the page and adds its own name and value to what that form sends.
 
+When only part of a page is data, such as a model's answer inside your own layout, wrap that part with `untrusted()` instead of rendering it to a string and passing it back through `html:`:
+
+```javascript
+import { render, untrusted } from '@coherent.js/core';
+
+render({
+  main: {
+    children: [{ h1: 'Answer' }, untrusted(answerTree), Footer()],
+  },
+});
+```
+
+The wrapped subtree follows every rule below and the rest of the page doesn't, and the rules can't be turned off from inside it. `renderToStream()` applies them too. The marker carries a symbol brand, so a tree parsed from JSON can't contain one.
+
 Throwing, rather than quietly dropping the offending part, keeps a planted payload from turning into a page that looks right: catch the error and render a fallback. Some markup stays allowed because it is ordinary HTML: `style` attributes, links to any http(s) URL, and form controls that belong to no form. A tree can therefore still show a link to any site, styled as a button. Don't place an untrusted render inside one of your own `<form>` elements, where its inputs would be submitted with it. Validate the tree against your own schema first if layout must be constrained too.
 
 ## Cross-site form posts (CSRF)

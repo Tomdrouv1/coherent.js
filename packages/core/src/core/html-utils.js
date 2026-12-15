@@ -43,6 +43,44 @@ export function createTrustedContent(content) {
 }
 
 /**
+ * Brand for untrusted-subtree markers, a symbol for the same reasons as
+ * TRUSTED_CONTENT: JSON can't forge one.
+ */
+const UNTRUSTED_TREE = Symbol.for('coherent.js.untrustedTree');
+
+/**
+ * Wrap a tree that is data (a model's answer, user input, JSON) so that it
+ * renders with the rules of `render(tree, { untrusted: true })` inside an
+ * otherwise trusted tree. Use `untrusted()`.
+ *
+ * The tree is kept in a non-enumerable property: an enumerable `tree` key
+ * would read as a `<tree>` element to code that walks element keys.
+ *
+ * @param {*} tree - The untrusted subtree
+ * @returns {Readonly<{tree: *}>} Frozen marker
+ */
+export function createUntrustedTree(tree) {
+  const marker = {};
+  Object.defineProperty(marker, 'tree', { value: tree });
+  Object.defineProperty(marker, UNTRUSTED_TREE, { value: true });
+  return Object.freeze(marker);
+}
+
+/**
+ * Detect a subtree wrapped with `untrusted()`.
+ *
+ * @param {*} value - Candidate value
+ * @returns {boolean} True when the value is an untrusted-subtree marker
+ */
+export function isUntrustedTree(value) {
+  return (
+    Boolean(value) &&
+    typeof value === 'object' &&
+    value[UNTRUSTED_TREE] === true
+  );
+}
+
+/**
  * Detect content marked trusted by `dangerouslySetInnerContent()`.
  * Such values are emitted verbatim instead of being escaped.
  *

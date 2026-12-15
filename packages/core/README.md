@@ -82,7 +82,7 @@ render(StaticPage(), { enableCache: true, cache });
 
 Text and attribute values are always escaped. Raw markup goes through the `html:` key or `dangerouslySetInnerContent()`; markers from that function carry a symbol brand, so objects parsed from JSON are never treated as trusted. Attribute names that could break out of the tag (whitespace, quotes, `<`, `>`, `/`, `=`) make `render()` throw.
 
-A tree that comes from data (parsed JSON, a CMS, a model's output) should be rendered with `render(tree, { untrusted: true })`, which throws on raw HTML, functions, event-handler attributes, script URLs, forms and script-running tags. See the [security guide](../../docs/deployment/security.md).
+A tree that comes from data (parsed JSON, a CMS, a model's output) should be rendered with `render(tree, { untrusted: true })`, which throws on raw HTML, functions, event-handler attributes, script URLs, forms and script-running tags. Inside a page of your own, wrap only that part: `untrusted(tree)` renders it with the same rules. See the [security guide](../../docs/deployment/security.md).
 
 ### Event handlers
 
@@ -108,7 +108,7 @@ The node types (`CoherentNode`, `CoherentElement`, `ElementProps`, ...) are gene
 
 The whole 3.0 API (pinned by `test/public-api.test.js`):
 
-- Rendering: `render`, `renderToStream`, `escapeHtml`, `jsonScript`, `dangerouslySetInnerContent`, `isTrustedContent`, `validateComponent`
+- Rendering: `render`, `renderToStream`, `escapeHtml`, `jsonScript`, `dangerouslySetInnerContent`, `isTrustedContent`, `untrusted`, `validateComponent`
 - Partial updates: `partial`, `renderPartialStream`, `isPartialRequest`, `PARTIAL_HEADER`
 - Components: `memo`, `Island`, `createErrorBoundary`
 - `VERSION`

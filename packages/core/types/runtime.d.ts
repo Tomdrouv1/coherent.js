@@ -5,7 +5,7 @@
  * scripts/generate-node-types.mjs).
  *
  * Keep this file to values JSON can't carry: functions, component values,
- * trusted-content markers and `undefined`. A new data shape belongs in the
+ * trusted-content and untrusted-subtree markers and `undefined`. A new data shape belongs in the
  * schema instead, so that the types, the validator and the AI format stay one.
  */
 
@@ -18,20 +18,23 @@ import type {
 import type {
   CoherentComponent,
   TrustedContent,
+  UntrustedTree,
 } from './index.js';
 import type { StrictCoherentElement } from './elements.js';
 
 /**
  * Functions are called with no arguments and their result rendered;
  * components and context providers are functions too. Content marked with
- * dangerouslySetInnerContent() is emitted as is.
+ * dangerouslySetInnerContent() is emitted as is; a subtree wrapped with
+ * untrusted() is rendered with the untrusted rules.
  */
 export type RuntimeCoherentNode =
   | undefined
   | StrictCoherentElement
   | CoherentComponent
   | (() => CoherentNode)
-  | TrustedContent;
+  | TrustedContent
+  | UntrustedTree;
 
 /** A function value is called and its result used as the element's value. */
 export type RuntimeElementValue = undefined | (() => ElementValue);
