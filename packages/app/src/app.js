@@ -8,7 +8,7 @@
  */
 
 import { render, partial, isPartialRequest } from '@coherent.js/core';
-import { validateAgainstSchema } from '@coherent.js/api/validation';
+import { validate } from '@coherent.js/core/validate';
 import { compileRoute, matchRoute } from './routes.js';
 import { HttpError, isFail } from './responses.js';
 import { manifestSchema } from './manifest.js';
@@ -273,7 +273,7 @@ async function act(app, ctx, route) {
 
   const values = await readBody(ctx.request, app.maxBodySize);
   const result = route.input
-    ? validateAgainstSchema(route.input, values, {
+    ? validate(route.input, values, {
         coerceTypes: true,
         stripUnknown: true,
       })
@@ -665,7 +665,7 @@ async function readLimited(request, limit) {
 
 function validateOrThrow(schema, data, status) {
   if (!schema) return data;
-  const result = validateAgainstSchema(schema, data, { coerceTypes: true });
+  const result = validate(schema, data, { coerceTypes: true });
   if (!result.valid) throw new HttpError(status);
   return result.data;
 }

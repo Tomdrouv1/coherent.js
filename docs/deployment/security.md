@@ -69,7 +69,7 @@ render({
 
 The wrapped subtree follows every rule below and the rest of the page doesn't, and the rules can't be turned off from inside it. `renderToStream()` applies them too. The marker carries a symbol brand, so a tree parsed from JSON can't contain one.
 
-Throwing, rather than quietly dropping the offending part, keeps a planted payload from turning into a page that looks right: catch the error and render a fallback. Some markup stays allowed because it is ordinary HTML: `style` attributes, links to any http(s) URL, and form controls that belong to no form. A tree can therefore still show a link to any site, styled as a button. Don't place an untrusted render inside one of your own `<form>` elements, where its inputs would be submitted with it. Validate the tree against your own schema first if layout must be constrained too.
+Throwing, rather than quietly dropping the offending part, keeps a planted payload from turning into a page that looks right: catch the error and render a fallback. Some markup stays allowed because it is ordinary HTML: `style` attributes, links to any http(s) URL, and form controls that belong to no form. A tree can therefore still show a link to any site, styled as a button. Don't place an untrusted render inside one of your own `<form>` elements, where its inputs would be submitted with it. Validate the tree first if its shape must be constrained too: `validateTree(tree)` from `@coherent.js/core/validate` checks it against core's schema of the tree, and `validate(schema, tree)` against your own.
 
 ## Cross-site form posts (CSRF)
 

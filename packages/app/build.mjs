@@ -3,8 +3,6 @@ import { build } from 'esbuild';
 
 rmSync('dist', { recursive: true, force: true });
 
-// The JSON Schema validator comes from @coherent.js/api and is bundled in,
-// so the published package depends on @coherent.js/core alone.
 for (const entry of [
   'src/index.js',
   'src/node.js',

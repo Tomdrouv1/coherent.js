@@ -133,6 +133,15 @@ On the server a boundary starts from a clean state on every call. Function compo
 - `untrusted(tree)`: wrap a subtree that is data (a model's answer, parsed JSON) so that it renders with the rules of `render(tree, { untrusted: true })` inside a trusted page. Place it where a child node goes; as an element's value it throws. The marker is symbol-branded, so JSON can't forge one.
 - `VERSION`: the installed version of `@coherent.js/core`.
 
+### `@coherent.js/core/validate`
+
+```javascript
+import { validate, validateTree } from '@coherent.js/core/validate';
+```
+
+- `validate(schema, value, options?)`: check `value` against a JSON Schema (type, required, enum, const, pattern, format, length and range keywords, items, properties, additionalProperties, min/maxProperties, propertyNames, anyOf/oneOf/allOf, local `$ref`). Returns `{ valid, errors, data }`; each error is `{ field, message, rule }`, and `data` has defaults and, with `coerceTypes: true`, form strings turned into numbers and booleans. Other options: `abortEarly`, `stripUnknown`, `allowUnknown`, `context`. It is the validator `@coherent.js/app` uses for route `input`.
+- `validateTree(tree, { abortEarly }?)`: `validate()` against `@coherent.js/core/schema.json`, for a tree that is data (a model's answer, parsed JSON). Functions and components aren't JSON, so they fail it. Validation is not sanitization: render the tree with `untrusted()` as well.
+
 ## `@coherent.js/client`: hydration
 
 ### `hydrate(component, container, options?)`

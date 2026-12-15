@@ -25,3 +25,7 @@ validateComponent
 
 == ./schema.json ==
 # JSON data export (no snapshot)
+
+== ./validate ==
+validate
+validateTree

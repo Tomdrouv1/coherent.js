@@ -93,12 +93,13 @@ Function-valued `on*` props render nothing on the server; `@coherent.js/client`'
 `@coherent.js/core/schema.json` is a JSON Schema (2020-12, self-contained) of the tree `render()` accepts, limited to what JSON can carry. Use it to validate a tree that comes from outside your code (a file, a request, a model's structured output) before rendering it:
 
 ```js
-import Ajv2020 from 'ajv/dist/2020.js';
-import schema from '@coherent.js/core/schema.json' with { type: 'json' };
+import { validateTree } from '@coherent.js/core/validate';
 
-const validate = new Ajv2020({ allowUnionTypes: true }).compile(schema);
-if (!validate(tree)) throw new Error('Not a Coherent tree');
+const { valid, errors } = validateTree(tree);
+if (!valid) throw new Error(errors.map((e) => `${e.field}: ${e.message}`).join('\n'));
 ```
+
+Any JSON Schema validator works with the schema too (Ajv: `new Ajv2020({ allowUnionTypes: true }).compile(schema)`).
 
 It is stricter than `render()` in one place: an element object holds exactly one tag (`{ div: ... }`), siblings go in an array.
 
@@ -112,6 +113,7 @@ The whole 3.0 API (pinned by `test/public-api.test.js`):
 - Partial updates: `partial`, `renderPartialStream`, `isPartialRequest`, `PARTIAL_HEADER`
 - Components: `memo`, `Island`, `createErrorBoundary`
 - `VERSION`
+- `@coherent.js/core/validate`: `validate(schema, value, options?)` checks a value against a JSON Schema (the validator `@coherent.js/app` uses for route input) and returns `{ valid, errors, data }`; `validateTree(tree)` checks a tree against `schema.json`. A separate entry point, so code that only renders doesn't load it.
 
 Version 3.0 removed the other 2.x exports (`withState`, `createComponent`, `lazy`, the event bus, `createCacheManager`, `performanceMonitor`, `streamingUtils`...). [Upgrading to 3.0](../../docs/migration/upgrading-to-3.0.md) lists a replacement for each.
 

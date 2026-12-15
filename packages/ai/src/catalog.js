@@ -1,4 +1,4 @@
-import { validateAgainstSchema } from '@coherent.js/api/validation';
+import { validate } from '@coherent.js/core/validate';
 import nodeSchema from '@coherent.js/core/schema.json' with { type: 'json' };
 
 /**
@@ -101,7 +101,7 @@ function describeCatalog(entries) {
 }
 
 export function schemaErrors(schema, value) {
-  const { errors } = validateAgainstSchema(schema, value);
+  const { errors } = validate(schema, value);
   return errors.map(({ field, message }) =>
     field ? `${field}: ${message}` : message
   );
