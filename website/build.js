@@ -5,15 +5,29 @@
  * so dev and production always produce identical output.
  */
 import fs from 'node:fs/promises';
-import { existsSync, readdirSync, statSync, readFileSync, cpSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  statSync,
+  readFileSync,
+  cpSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import { createHighlighter } from 'shiki';
 
 // Reuse the same rendering pipeline as the dev server
-import { renderFullPage, pageRoutes, getExamplesList, highlightCode, Layout, rewriteDocLinks } from './src/index.js';
+import {
+  renderFullPage,
+  pageRoutes,
+  getExamplesList,
+  highlightCode,
+  Layout,
+  rewriteDocLinks,
+} from './src/index.js';
 import { render } from '@coherent.js/core';
+import { buildLlmsFiles } from './llms.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -27,7 +41,19 @@ const DOCS_DIR = path.join(repoRoot, 'docs');
 // ---------------------------------------------------------------------------
 const highlighter = await createHighlighter({
   themes: ['github-dark', 'github-light'],
-  langs: ['javascript', 'typescript', 'html', 'css', 'json', 'bash', 'shell', 'yaml', 'markdown', 'jsx', 'tsx'],
+  langs: [
+    'javascript',
+    'typescript',
+    'html',
+    'css',
+    'json',
+    'bash',
+    'shell',
+    'yaml',
+    'markdown',
+    'jsx',
+    'tsx',
+  ],
 });
 
 marked.use({
@@ -42,11 +68,14 @@ marked.use({
           defaultColor: 'dark',
         });
       } catch {
-        const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const escaped = text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
         return `<pre class="shiki"><code>${escaped}</code></pre>`;
       }
-    }
-  }
+    },
+  },
 });
 
 // ---------------------------------------------------------------------------
@@ -78,11 +107,18 @@ async function writeSitemap() {
 }
 
 function escapeHtml(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function slugify(str) {
-  return str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  return str
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
 }
 
 // ---------------------------------------------------------------------------
@@ -133,7 +169,7 @@ async function collectDocs(dir, base = '') {
       if (entry.isDirectory()) {
         // Internal working documents, not user documentation
         if (!base && entry.name === 'superpowers') continue;
-        docs.push(...await collectDocs(path.join(dir, entry.name), rel));
+        docs.push(...(await collectDocs(path.join(dir, entry.name), rel)));
       } else if (entry.name.endsWith('.md')) {
         docs.push({ rel, full: path.join(dir, entry.name) });
       }
@@ -165,8 +201,16 @@ function buildSidebar(docs) {
     const section = parts.length > 1 ? parts[0] : null;
     if (!section) continue; // Skip root-level markdown files (README, etc.)
     if (!groups[section]) groups[section] = [];
-    const slug = d.rel.replace(/\.md$/i, '').replace(/\\/g, '/').split('/').map(slugify).join('/');
-    const label = path.basename(d.rel, '.md').replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    const slug = d.rel
+      .replace(/\.md$/i, '')
+      .replace(/\\/g, '/')
+      .split('/')
+      .map(slugify)
+      .join('/');
+    const label = path
+      .basename(d.rel, '.md')
+      .replace(/[-_]/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
     groups[section].push({ href: `docs/${slug}`, label });
   }
 
@@ -179,42 +223,73 @@ function buildSidebar(docs) {
     return ia - ib;
   });
 
-  return sortedKeys.map(key => ({
-    title: key.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
-    items: groups[key]
+  return sortedKeys.map((key) => ({
+    title: key.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    items: groups[key],
   }));
 }
 
 async function buildDocs() {
   console.log('Building docs...');
   const docs = await collectDocs(DOCS_DIR);
-  if (!docs.length) { console.log('  No docs found'); return; }
+  if (!docs.length) {
+    console.log('  No docs found');
+    return;
+  }
 
   const sidebar = buildSidebar(docs);
+  const forLlms = [];
 
   for (const d of docs) {
     const md = await fs.readFile(d.full, 'utf8');
     const rel = d.rel.replace(/\\/g, '/');
-    const docDir = rel.includes('/') ? rel.split('/').slice(0, -1).join('/') : '';
+    const docDir = rel.includes('/')
+      ? rel.split('/').slice(0, -1).join('/')
+      : '';
     const htmlBody = rewriteDocLinks(marked.parse(md), docDir);
     const title = (md.match(/^#\s+(.+)$/m) || [null, 'Documentation'])[1];
     const slug = rel.replace(/\.md$/i, '').split('/').map(slugify).join('/');
 
     // Docs pages still use placeholder approach for breadcrumbs/TOC
-    const page = Layout({ title: `${title} | Coherent.js Docs`, sidebar, currentPath: `docs/${slug}`, baseHref: '/' });
+    const page = Layout({
+      title: `${title} | Coherent.js Docs`,
+      sidebar,
+      currentPath: `docs/${slug}`,
+      baseHref: '/',
+    });
     let html = render(page);
     html = '<!DOCTYPE html>\n' + html;
-    html = html.replace('[[[COHERENT_CONTENT_PLACEHOLDER]]]', `<div class="markdown-body">${htmlBody}</div>`);
+    html = html.replace(
+      '[[[COHERENT_CONTENT_PLACEHOLDER]]]',
+      `<div class="markdown-body">${htmlBody}</div>`
+    );
     html = html.replace('[[[COHERENT_BREADCRUMBS_PLACEHOLDER]]]', '');
     html = html.replace('[[[COHERENT_TOC_PLACEHOLDER]]]', '');
 
     await writePage(path.join('docs', slug), html);
     console.log(`  /docs/${slug}`);
+    forLlms.push({ rel, markdown: md, title });
   }
+
+  const llms = buildLlmsFiles({ docs: forLlms, slugify });
+  for (const file of llms.markdown) {
+    await fs.writeFile(path.join(DIST_DIR, file.path), file.content);
+  }
+  await fs.writeFile(path.join(DIST_DIR, 'llms.txt'), llms.index);
+  await fs.writeFile(path.join(DIST_DIR, 'llms-full.txt'), llms.full);
+  console.log(
+    `  /llms.txt, /llms-full.txt and ${llms.markdown.length} /docs/*.md`
+  );
 
   // Docs index
   const { DocsIndexPage } = await import('./src/pages/DocsPage.js');
-  const indexPage = Layout({ title: 'Documentation | Coherent.js', sidebar, currentPath: 'docs', baseHref: '/', content: DocsIndexPage({}) });
+  const indexPage = Layout({
+    title: 'Documentation | Coherent.js',
+    sidebar,
+    currentPath: 'docs',
+    baseHref: '/',
+    content: DocsIndexPage({}),
+  });
   const indexHtml = '<!DOCTYPE html>\n' + render(indexPage);
   await writePage('docs', indexHtml);
   console.log('  /docs (index)');
@@ -277,7 +352,7 @@ async function main() {
   console.log(`\nBuilt website to ${DIST_DIR}`);
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('Build failed:', err);
   process.exit(1);
 });
