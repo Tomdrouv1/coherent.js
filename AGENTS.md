@@ -17,11 +17,11 @@ Useful root files:
 - `eslint.config.js` – Lint rules and globals
 - `package.json` – Scripts used throughout the repo
 
-Published packages (3.0): only these three; every other package under `packages/` is `private: true` (its 2.2.0 stays on npm) and stays in the repo until it is removed or moved.
+Published packages (3.0): these three, plus `@coherent.js/ai` below; every other package under `packages/` is `private: true` (its 2.2.0 stays on npm) and stays in the repo until it is removed or moved.
 - `@coherent.js/core` – Renders plain-object trees to HTML (`render`, `renderToStream`, partials, `memo`, `Island`, `untrusted`). Its API is pinned in `packages/core/test/public-api.test.js`; `@coherent.js/core/validate` (JSON Schema `validate`, `validateTree`) and `@coherent.js/core/schema.json` are separate entry points.
 - `@coherent.js/app` – The application layer: `createApp({ routes })`, routes as `{ path, load, view, input, action, events }`, Web-standard `app.fetch`, sessions, Origin CSRF check, `/node`, `/testing`, `/mcp` (MCP server for coding agents).
 - `@coherent.js/client` – Partial page updates and hydration in the browser.
-- Private and experimental: `@coherent.js/ai` (a model answers with UI from a component catalog, rendered with core's untrusted rules; grown in `examples/ai-agent`).
+- Experimental, versioned on its own (0.x, outside the `fixed` group): `@coherent.js/ai` (a model answers with UI from a component catalog, rendered with core's untrusted rules; grown in `examples/ai-agent`).
 
 ## Writing code that uses Coherent.js
 

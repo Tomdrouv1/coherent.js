@@ -24,9 +24,11 @@ const published = readdirSync(packagesDir, { withFileTypes: true })
   );
 
 describe('published package files', () => {
-  it('publishes exactly the three 3.0 packages', () => {
-    // Every other workspace package is private: 3.0 ships core, app and client.
+  it('publishes the three 3.0 packages and ai', () => {
+    // Every other workspace package is private: 3.0 ships core, app and
+    // client, and ai ships on its own 0.x versions.
     expect(published.map(({ manifest }) => manifest.name).sort()).toEqual([
+      '@coherent.js/ai',
       '@coherent.js/app',
       '@coherent.js/client',
       '@coherent.js/core',
