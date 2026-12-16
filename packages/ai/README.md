@@ -1,12 +1,17 @@
-# @coherent.js/ai (private, v0)
+# @coherent.js/ai (experimental, 0.x)
 
 A model answers with UI instead of prose. It fills the props of a component
 catalog (or writes Coherent elements directly), and every block is checked,
 rendered with `render(tree, { untrusted: true })` and handed over as soon as
 the model has finished writing it.
 
-Not published: it is grown in [examples/ai-agent](../../examples/ai-agent)
-until the API settles.
+Experimental: it is grown in [examples/ai-agent](../../examples/ai-agent),
+and its 0.x minor versions may break the API until it settles. It ships
+without TypeScript types for now.
+
+```bash
+npm install @coherent.js/ai @coherent.js/core
+```
 
 ```js
 import { defineCatalog, generate, ollama } from '@coherent.js/ai';
