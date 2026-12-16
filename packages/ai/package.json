@@ -1,6 +1,6 @@
 {
   "name": "@coherent.js/ai",
-  "version": "0.0.0",
+  "version": "0.1.0-rc.0",
   "description": "Let a model answer with UI: it fills props of a component catalog (or writes Coherent elements), Coherent validates every block and renders it in untrusted mode as it streams.",
   "keywords": [
     "coherent",

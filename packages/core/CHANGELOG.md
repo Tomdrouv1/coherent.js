@@ -1,5 +1,19 @@
 # @coherent.js/core
 
+## 3.0.0-rc.2
+
+### Minor Changes
+
+- ad02b39: New `untrusted(tree)`: renders a subtree with the rules of `render(tree, { untrusted: true })` inside an otherwise trusted tree, in `render()` and `renderToStream()`, so a model's answer or a parsed JSON tree can sit in your own layout without being rendered to a string and passed back through `html:`. The marker is symbol-branded (JSON can't forge one) and throws when used as an element's value instead of a child. `@coherent.js/client`'s hydration reads it as its subtree.
+  
+  Fixed in the same place: a `scoped: true` render dropped content from `dangerouslySetInnerContent()` (`<div coh-x=""></div>`), because scoping copied the marker into a plain object without its brand.
+- 9034dbc: New entry point `@coherent.js/core/validate`: `validate(schema, value, options?)` checks a value against a JSON Schema and returns `{ valid, errors, data }`, and `validateTree(tree)` checks a tree that is data (a model's answer, parsed JSON) against `@coherent.js/core/schema.json`. It is the validator `@coherent.js/app` already used for route input and manifests, which came from a private package and couldn't be called from outside. `@coherent.js/app` now imports it from core instead of bundling its own copy (its bundle shrinks by about 19 KB unminified).
+
+### Patch Changes
+
+- 6c8a038: `render()` and `renderToStream()` now throw when an element's value is an array (`{ li: [{ code: 'x' }, ': d'] }`), naming the element and its path. The array used to be read as props, so its indexes became attributes (`<li 0="[object Object]" 1=": d">`) and the content was lost without a warning. Child nodes go under `children`: `{ li: { children: [...] } }`. The tree's JSON Schema already rejected this shape.
+- 783db5b: Untrusted renders now also refuse forms: the `form` tag and the `form`, `formaction`, `formmethod`, `formenctype`, `formtarget` and `formnovalidate` attributes. A form in a tree built from data posts from the page's own origin, so an Origin-based CSRF check (such as `@coherent.js/app`'s) let it run the app's actions with the visitor's session; a control with `form="..."` could add fields to a form already on the page. Form controls that belong to no form still render.
+
 ## 3.0.0-rc.1
 
 ### Minor Changes
