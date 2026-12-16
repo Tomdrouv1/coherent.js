@@ -48,9 +48,12 @@ jobs:
           sha="$(git rev-parse HEAD)"
           echo "Publishing commit $sha"
 
+          # Filter on status in jq, not with the `status=` query parameter:
+          # GitHub's status-filtered run list can miss a finished run for a
+          # long time (seen for 25+ minutes on v3.0.0-rc.2).
           conclusions="$(gh api \
-            "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$sha&status=completed" \
-            --jq '[.workflow_runs[].conclusion] | join(" ")')"
+            "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$sha" \
+            --jq '[.workflow_runs[] | select(.status == "completed") | .conclusion] | join(" ")')"
 
           if [ -z "$conclusions" ]; then
             echo "::error::No completed CI run for $sha. Wait for CI to finish before publishing."
