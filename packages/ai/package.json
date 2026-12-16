@@ -21,7 +21,8 @@
   "scripts": {
     "build": "node build.mjs",
     "clean": "rm -rf dist",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "node ../../scripts/check-publish.mjs"
   },
   "peerDependencies": {
     "@coherent.js/core": "workspace:^"

@@ -20,7 +20,16 @@ Each published package needs, on npmjs.com > package > Settings > Trusted Publis
 - Allowed actions: tick `npm publish`. Entries created after 2026-09-03 default to `npm stage publish` only, and the run then fails with `403 OIDC permission denied for this action`.
 - A new entry expires unless a publish succeeds within 2 days.
 
-A brand-new package cannot be created through OIDC: publish its first version by hand (`npm publish` with your 2FA), then add the trusted publisher.
+A brand-new package cannot be created through OIDC: publish its first version by hand, then add the trusted publisher. Run the repo's own tools for it:
+
+```bash
+pnpm install                          # the repo pins @changesets/cli 3
+pnpm changeset version                # a global changesets 2.x stops on .changeset/pre/ (ENOENT changes.md)
+pnpm --filter @coherent.js/<pkg> build
+cd packages/<pkg> && pnpm publish --tag rc --access public   # asks for your 2FA code
+```
+
+Use `pnpm publish`, never `npm publish`: npm copies `workspace:^` ranges into the published package.json, and the version can't be installed. `scripts/check-publish.mjs` runs as `prepublishOnly` in every published package and refuses npm, and refuses version 0.0.0 (`changeset version` didn't run). Remember that npm points `latest` at a package's first version whatever `--tag` says.
 
 To move a dist-tag, run `npm dist-tag add @coherent.js/<pkg>@<version> <tag>` locally; npm asks for your 2FA code.
 
