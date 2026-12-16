@@ -9,9 +9,13 @@
  * - Version 0.0.0 means `changeset version` didn't run (or failed: the
  *   changesets 2.x CLI stops on `.changeset/pre/`, which only 3.x reads).
  *
- * @coherent.js/ai@0.0.0 went out with both problems on 2026-12-16.
+ * - A file named by `exports`, `main` or `bin` is missing: the package was
+ *   not built, and installs but can't be imported.
+ *
+ * @coherent.js/ai@0.0.0 went out with the first two problems on 2026-12-16,
+ * and 0.1.0-rc.0 the same day without its dist/.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
 const agent = process.env.npm_config_user_agent ?? '';
@@ -26,6 +30,20 @@ if (!agent.startsWith('pnpm/')) {
 if (manifest.version === '0.0.0') {
   problems.push(
     'Version is 0.0.0: run `pnpm changeset version` (the repo pins changesets 3; a global 2.x fails on .changeset/pre/).'
+  );
+}
+
+const entryFiles = (value) => {
+  if (typeof value === 'string') return [value];
+  if (value === null || typeof value !== 'object') return [];
+  return Object.values(value).flatMap(entryFiles);
+};
+const missing = [
+  ...new Set(entryFiles([manifest.exports, manifest.main, manifest.bin])),
+].filter((file) => !file.includes('*') && !existsSync(file));
+if (missing.length > 0) {
+  problems.push(
+    `Missing ${missing.join(', ')}: build the package first (\`pnpm run build\`).`
   );
 }
 
