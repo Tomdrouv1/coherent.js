@@ -27,9 +27,10 @@ allowBuilds:
 overrides:
   # rollup arbitrary file write via path traversal — fixed in 4.59.0.
   rollup: '^4.59.0'
-  # vite server.fs.deny bypass — scope to the affected 7.0–7.3.1 line so the
-  # already-safe 7.3.3 / 8.x resolutions are left untouched.
-  'vite@>=7.0.0 <8.0.0': '^7.3.2'
+  # vite server.fs.deny bypass (fixed in 7.3.2), then remote code execution
+  # through a network-exposed dev server (GHSA-p4f5-76q4-ffq7, fixed in 7.3.8).
+  # Scoped to the 7.x line so the already-safe 8.x resolutions are left untouched.
+  'vite@>=7.0.0 <8.0.0': '^7.3.8'
   # fastify request-handling DoS, then unbounded header buffering — 5.12.1.
   fastify: '^5.12.1'
   # find-my-way HTTP/2 DDoS — 9.6.1 was never published, 9.7.0 is the first fix.
