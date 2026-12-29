@@ -59,6 +59,15 @@ jobs:
       - name: Check for high+ vulnerabilities
         run: |
           AUDIT_JSON=$(pnpm audit --json 2>&1 || true)
+
+          # When the registry fails, pnpm prints {"error": ...} without counts,
+          # which the `// 0` defaults below would read as zero vulnerabilities.
+          if ! echo "$AUDIT_JSON" | jq -e '.metadata.vulnerabilities' > /dev/null; then
+            echo "❌ pnpm audit returned no result:"
+            echo "$AUDIT_JSON"
+            exit 1
+          fi
+
           CRITICAL=$(echo "$AUDIT_JSON" | jq -r '.metadata.vulnerabilities.critical // 0')
           HIGH=$(echo "$AUDIT_JSON" | jq -r '.metadata.vulnerabilities.high // 0')
           MODERATE=$(echo "$AUDIT_JSON" | jq -r '.metadata.vulnerabilities.moderate // 0')
